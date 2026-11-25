@@ -592,9 +592,9 @@ export class MyDataService {
       // raw signature entries so the actual shape becomes visible in logs.
       throw new Error(
         'CloudCashbox returned no MARK — myDATA submission may have failed. ' +
-        `Raw ftSignatures: ${sigs.map(s => JSON.stringify(s)).join(' | ') || '<none>'}. ` +
-        `ftState: ${JSON.stringify((data as unknown as Record<string, unknown>)?.ftState ?? null)}.`,
-
+        `Signatures received: ${sigs.map(s => `${s.ftSignatureCaption ?? '?'}=${String(s.ftSignature ?? '').slice(0, 40)}`).join(', ')}. ` +
+        `Response keys: ${Object.keys(data ?? {}).join(',')}.`,
+        `ftState: ${JSON.stringify((data as unknown as Record<string, unknown>)?.ftState ?? null)}.`
       );
     }
 
