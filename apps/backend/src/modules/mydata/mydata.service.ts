@@ -495,6 +495,7 @@ export class MyDataService {
         this.config.get<string>('MYDATA_POS_SYSTEM_ID') ??
         'df9dc44c-18ef-41c6-bf7e-c84ca65d0190',
 
+
       cbTerminalID: 'orderrestro-backend',
       cbReceiptReference: receipt.orderNumber,
       // Reuse the original checkout moment so the Belegzeitstempel doesn't drift on retry.
@@ -629,8 +630,8 @@ export class MyDataService {
     this.logger.log(`Cancelling receipt ${original.orderNumber} (MARK=${original.mark})...`);
 
     const cancelBody = {
-      ftCashBoxID: this.vatNumber,
-      ftQueueID: this.vatNumber,
+      ftCashBoxID: this.cashboxId,
+      ftQueueID: this.cashboxId,
       cbReceiptReference: `CANCEL-${original.orderNumber}`,
       cbReceiptMoment: new Date().toISOString(),
       cbReceiptCase: RECEIPT_CASE_VOID.toString(),
