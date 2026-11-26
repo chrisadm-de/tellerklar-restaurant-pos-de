@@ -4036,6 +4036,14 @@ model MyDataReceipt {
   // Cancellation
   cancelMark        String?
   cancelledAt       DateTime?
+  // What business case this row represents. A sale and its refund are two
+  // receipts, never one edited row: myDATA data cannot be corrected in place.
+  documentType      MyDataDocumentType @default(SALE)
+  // Set on a REFUND row: which Refund caused it. Also the idempotency key, so
+  // a retried refund cannot produce a second fiscal receipt.
+  refundId          String?  @unique
+  // Set on a REFUND row: the sale receipt it reverses, for cbPreviousReceiptReference.
+  originalReceiptId String?
   // Retry tracking (sendPending increments on failure, moves to FAILED after MAX_RETRIES)
   retryCount        Int      @default(0)
   lastError         String?
@@ -4142,3 +4150,4 @@ enum FtReceiptDocumentType {
   SALE    // Regular POS receipt (Beleg / Kassenbeleg)
   REFUND  // Return of a paid sale, referencing the original receipt
 }
+

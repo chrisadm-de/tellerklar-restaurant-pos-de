@@ -2674,6 +2674,7 @@ export class OrdersService {
         dto.method,
         dto.returnedItems,
       );
+
       await this.reverseRefundPoints(tx, {
         branchId,
         orderId,
