@@ -189,16 +189,27 @@ const RECEIPT_CASE_POS_RECEIPT = COUNTRY_GR | 0x2000000000000001n;
 const RECEIPT_CASE_VOID = COUNTRY_GR | 0x2000000000000002n;
 
 // ftChargeItemCase: CCCC_vlll_gggg_NNSV
-//   V (low nibble) = VAT rate, S = Service type
-//   S=1 (delivery/goods), V=0
-// Source: docs.fiskaltrust.cloud/.../ftchargeitemcase Table 1 (V) and Table 2 (S)
-const CHARGE_ITEM_BASE = COUNTRY_GR | 0x2000000000000000n; // v=2, NN=00, S=1, V=0
+//   V (lowest nibble) = VAT rate code, S (second nibble) = type of service,
+//   NN (bits 8-15) = nature of VAT (00 = usual VAT applies)
+//   S=1 (delivery/supply of goods) therefore sets 0x10.
+//
+// V is deliberately left at 0 ("Unknown VAT rate"): the documentation states
+// that the rate is then resolved from the saved VAT-rates table using the
+// VATRate field, and that omitting the case entirely falls back to the VATRate
+// at the point of sale. Guessing the code-percentage mapping produced
+// "VATRate '6' is invalid for the given Type of VAT '0000000000000004'",
+// because V=4 is not the 6% rate.
+// Source: docs.fiskaltrust.cloud/.../greece/reference-tables/ftchargeitemcase
+const CHARGE_ITEM_BASE = COUNTRY_GR | 0x0000200000000010n; // v=2, NN=00, S=1, V=0 (resolved from VATRate)
+
 const VAT_NORMAL        = 3n; // Normal VAT rate (24%)
 const VAT_DISCOUNTED_1  = 1n; // Discounted-1 VAT rate (13%)
 const VAT_DISCOUNTED_2  = 2n; // Discounted-2 VAT rate
-const VAT_SUPER_REDUCED = 4n; // Super-reduced-1 VAT rate (6%)
+const VAT_SUPER_REDUCED = 4n; // Super-reduced-1 VAT rate
 const VAT_ZERO          = 7n; // Zero VAT rate (0%)
 const VAT_NOT_TAXABLE   = 8n; // Not Taxable
+// NOTE: these are rate *codes*, not percentages. The percentage a code stands
+// for is defined by the fiscal VAT-rates table and must not be inferred here.
 
 // ftPayItemCase: CCCC_vlll_gggg_xxcc (same structure as receipt case)
 const PAY_CASH = COUNTRY_GR | 0x2000000000000001n; // cash
@@ -355,14 +366,21 @@ export class MyDataService {
     // taxRateSnapshot (Decimal), so VAT is derived per-line, not per-order.
     // This matches how verifactu.service.ts handles it (Number(i.taxRateSnapshot)).
     const chargeItems: FtChargeItem[] = order.items.map((item, idx) => {
-      const itemVatV = this.deriveVatV(Number(item.taxRateSnapshot));
+      const vatRate = Number(item.taxRateSnapshot);
+
       const desc = (item.nameSnapshot ?? `Item ${idx + 1}`).slice(0, 200);
       return {
         ftChargeLine: idx + 1,
         ftChargeText: desc,
         Description: desc,
-        ftChargeAmount: Number(item.lineTotal),
-        ftChargeItemCase: CHARGE_ITEM_BASE | itemVatV,
+        Amount: Number(item.lineTotal),
+        VATRate: vatRate,
+        Position: idx + 1,
+        // V stays 0 (unknown) so the middleware resolves the rate code from its
+        // own VAT-rates table using VATRate. Encoding the code ourselves put a
+        // 7% line on V=4 and the middleware rejected it as an invalid rate.
+        ftChargeItemCase: CHARGE_ITEM_BASE,
+
       };
     });
 
@@ -375,15 +393,44 @@ export class MyDataService {
       ftPayItemCase: pay.method === 'CASH' ? PAY_CASH : PAY_CARD,
     }));
 
-    // Aggregate amounts by VAT category for the receipt-level summary
-    const vatBuckets = new Map<bigint, number>();
+    // Per-VAT-rate totals, kept for local reporting. v2 requests carry a single
+    // gross cbReceiptAmount instead of this v0-style array.
+    const vatBuckets = new Map<number, number>();
     for (const ci of chargeItems) {
-      const v = ci.ftChargeItemCase! & 0xfn;
-      vatBuckets.set(v, (vatBuckets.get(v) ?? 0) + ci.ftChargeAmount);
+      vatBuckets.set(ci.VATRate, (vatBuckets.get(ci.VATRate) ?? 0) + ci.Amount);
     }
-    const amounts: FtAmount[] = [...vatBuckets.entries()].map(([v, amt]) => ({
+
+    // Discounts. The order total is already net of discountAmount and
+    // loyaltyDiscountAmount, so without an explicit discount line the charge
+    // items would sum to more than the payment (20.00 goods vs 18.00 paid) and
+    // fiskaltrust's "sum of charge items == sum of pay items" check fails.
+    // A discount is a negative charge item on the same VAT rate.
+    // Source: docs.fiskaltrust.cloud/.../greece/reference-tables/ftchargeitemcase Table 4
+    const discountTotal =
+      Number(order.discountAmount ?? 0) + Number(order.loyaltyDiscountAmount ?? 0);
+    const chargeSum = chargeItems.reduce((sum, ci) => sum + ci.Amount, 0);
+    if (discountTotal > 0 && chargeSum > 0) {
+      let position = chargeItems.length;
+      for (const [vatRate, bucketAmount] of vatBuckets.entries()) {
+        // Split the discount across VAT rates in proportion to each bucket, so
+        // every bucket keeps the tax it actually carries.
+        const share = Math.round((discountTotal * bucketAmount / chargeSum) * 100) / 100;
+        if (share <= 0) continue;
+        position += 1;
+        chargeItems.push({
+          Quantity: 1,
+          Description: 'Discount',
+          Amount: -share,
+          VATRate: vatRate,
+          Position: position,
+          ftChargeItemCase: CHARGE_ITEM_BASE | DISCOUNT_FLAG,
+        });
+      }
+
+    }
+    const amounts: FtAmount[] = [...vatBuckets.entries()].map(([rate, amt]) => ({
       ftAmount: amt,
-      ftTaxCR: Number(v),
+      ftTaxCR: rate,
     }));
 
     await tx.myDataReceipt.create({
@@ -507,6 +554,7 @@ export class MyDataService {
    */
   private async submitReceipt(receipt: {
     id: string;
+    orderId: string;
     orderNumber: string;
     receiptCase: bigint;
     amounts: string;
@@ -518,17 +566,76 @@ export class MyDataService {
   }): Promise<ReceiptMyData> {
     const amounts: FtAmount[] = JSON.parse(receipt.amounts);
 
-    // Charge/pay items were stored with BigInt case values as strings.
-    const chargeItems = JSON.parse(receipt.chargeItems).map((ci: any) => ({
-      ...ci,
-      Description: ci.Description ?? ci.ftChargeText ?? '',
-      ftChargeItemCase: ci.ftChargeItemCase ? BigInt(ci.ftChargeItemCase) : undefined,
-    }));
-    const payItems = JSON.parse(receipt.payItems).map((pi: any) => ({
-      ...pi,
-      Description: pi.Description ?? pi.ftPayText ?? '',
-      ftPayItemCase: pi.ftPayItemCase ? BigInt(pi.ftPayItemCase) : undefined,
-    }));
+    // Stored line items may be in either shape: rows written before the v2
+    // field fix carry ftChargeLine/ftChargeText/ftChargeAmount, newer rows
+    // carry Quantity/Amount/VATRate. Normalize to the v2 model here so
+    // already-queued receipts submit with real amounts instead of Amount=0.
+    //
+    // Rows queued before VATRate was transmitted carry no rate at all. The rate
+    // codes in ftChargeItemCase are not percentages, so deriving the percentage
+    // from them is guesswork — instead read the real rates from the order.
+    const storedItems: any[] = JSON.parse(receipt.chargeItems);
+    const missingRate = storedItems.some(ci => ci.VATRate == null);
+    const orderRates: number[] = missingRate
+      ? (
+          await this.prisma.orderItem.findMany({
+            where: { orderId: receipt.orderId },
+            orderBy: { id: 'asc' },
+            select: { taxRateSnapshot: true },
+          })
+        ).map(i => Number(i.taxRateSnapshot))
+      : [];
+
+    const chargeItems: FtChargeItem[] = storedItems.map(
+      (ci: any, idx: number) => {
+        const itemCase = this.repairItemCase(
+          ci.ftChargeItemCase ? BigInt(ci.ftChargeItemCase) : undefined,
+          'charge',
+        );
+        return {
+          Quantity: Number(ci.Quantity ?? 1),
+          Description: String(ci.Description ?? ci.ftChargeText ?? ''),
+          Amount: Number(ci.Amount ?? ci.ftChargeAmount ?? 0),
+          VATRate: Number(ci.VATRate ?? orderRates[idx] ?? 0),
+          Position: Number(ci.Position ?? ci.ftChargeLine ?? idx + 1),
+          ftChargeItemCase: itemCase,
+        };
+      },
+    );
+    const payItems: FtPayItem[] = JSON.parse(receipt.payItems).map(
+      (pi: any, idx: number) => ({
+        Description: String(pi.Description ?? pi.ftPayText ?? ''),
+        Amount: Number(pi.Amount ?? pi.ftPayAmount ?? 0),
+        Position: Number(pi.Position ?? pi.ftPayLine ?? idx + 1),
+        ftPayItemCase: this.repairItemCase(
+          pi.ftPayItemCase ? BigInt(pi.ftPayItemCase) : undefined,
+          'pay',
+        ),
+      }),
+    );
+
+    // v2 requires sum(chargeItems) == sum(payItems); fiskaltrust's basic
+    // receipt check reports a mismatch on the receipt. Receipts queued before
+    // discounts were transmitted carry the gross item sum but the discounted
+    // payment, so reconcile with an explicit negative discount line instead of
+    // shipping a receipt that fails validation.
+    const chargeSum = chargeItems.reduce((sum, ci) => sum + ci.Amount, 0);
+    const paySum = payItems.reduce((sum, pi) => sum + pi.Amount, 0);
+    const reconciliation = Math.round((paySum - chargeSum) * 100) / 100;
+    if (reconciliation < 0) {
+      const largest = chargeItems.reduce(
+        (max, ci) => (ci.Amount > max.Amount ? ci : max),
+        chargeItems[0],
+      );
+      chargeItems.push({
+        Quantity: 1,
+        Description: 'Discount',
+        Amount: reconciliation,
+        VATRate: largest.VATRate,
+        Position: chargeItems.length + 1,
+        ftChargeItemCase: CHARGE_ITEM_BASE | DISCOUNT_FLAG,
+      });
+    }
 
     const body: FtPosRequest = {
       // PosSystem API v2 validates ftCashBoxID/ftQueueID as GUIDs — header
@@ -540,7 +647,6 @@ export class MyDataService {
       ftPosSystemId:
         this.config.get<string>('MYDATA_POS_SYSTEM_ID') ??
         'df9dc44c-18ef-41c6-bf7e-c84ca65d0190',
-
 
       cbTerminalID: 'orderrestro-backend',
       cbReceiptReference: receipt.orderNumber,
@@ -739,22 +845,46 @@ export class MyDataService {
   // ─── Hilfsfunktionen ────────────────────────────────────────────────────────
 
   /**
-   * Leitet den ftChargeItemCase-VAT-Nibble (V) aus dem Steuersatz ab.
+   * Rebuilds a stored case value with the country code and version nibble
+   * forced to their correct positions.
    *
-   * Griechische Mehrwertsteuersätze und ihre ftChargeItemCase V-Werte:
-   *   24% → V=3 (Normal VAT rate)
-   *   13% → V=1 (Discounted-1 VAT rate)
-   *    6% → V=4 (Super-reduced-1 VAT rate)
-   *    0% → V=7 (Zero VAT rate)
+   * Receipts queued before the constant fix carry 0x6752… instead of 0x4752…:
+   * the old mask set bit 61 and ORed it into the country code, so fiskaltrust
+   * rejects the value as an invalid case. Keep the semantic low bits (nature of
+   * VAT, type of service, discount flags, payment type) and re-anchor them on
+   * 0x4752 + version 2.
    *
-   * Source: docs.fiskaltrust.cloud/.../ftchargeitemcase Table 1 (V - VAT)
+   * The V nibble is dropped on purpose: older rows carry a code derived from a
+   * wrong percentage mapping, and fiskaltrust resolves the rate from VATRate
+   * when V is 0 ("unknown").
    */
-  private deriveVatV(taxRate: number | string | null): bigint {
-    const rate = Number(taxRate ?? 0);
-    if (rate >= 20) return VAT_NORMAL;        // 24%
-    if (rate >= 10) return VAT_DISCOUNTED_1;  // 13%
-    if (rate > 0) return VAT_SUPER_REDUCED;   // 6%
-    return VAT_ZERO;                           // 0%
+  private repairItemCase(
+    itemCase: bigint | undefined,
+    kind: 'charge' | 'pay',
+  ): bigint | undefined {
+    if (!itemCase) return undefined;
+
+    const version = COUNTRY_GR | 0x0000200000000000n;
+    const flags = itemCase & 0xffff0000n; // gggg (discount, void, …)
+
+    if (kind === 'charge') {
+      // NNSV: keep nature-of-VAT (NN, bits 8-15), force S=1 (supply of goods)
+      // like every newly written line, and drop V (bits 0-3).
+      //
+      // Old rows carry a V code produced by a wrong percentage mapping (a 7%
+      // line was stored as V=4). Passing it on made fiskaltrust reject the
+      // receipt with "VATRate ... is invalid for the given Type of VAT". With
+      // V=0 (unknown) the middleware resolves the rate from VATRate instead.
+      const nn = itemCase & 0x0000ff00n;
+      return version | flags | nn | 0x10n;
+    }
+
+    // xxPP: the payment type byte. The pre-fix code encoded card as 0x10, which
+    // is not a defined GR payment type — POS/e-POS is 04.
+    let pp = Number(itemCase & 0xffn);
+    if (pp === 0x10) pp = 0x04;
+    return version | flags | BigInt(pp);
+
   }
 
   /**
