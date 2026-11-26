@@ -450,7 +450,47 @@ export class MyDataService {
     // Charge Items aus Bestellpositionen — each item carries its own
     // taxRateSnapshot (Decimal), so VAT is derived per-line, not per-order.
     // This matches how verifactu.service.ts handles it (Number(i.taxRateSnapshot)).
-    const chargeItems: FtChargeItem[] = order.items.map((item, idx) => {
+    // Charge items, each followed by its own discount line.
+    //
+    // GR doc (Data Structures → Discounts and extras): a charge item carrying
+    // the Discount flag is assigned to the charge item *before* it and
+    // transmitted as that line's deductionsAmount. "Send every discount
+    // directly after the position it belongs to." Appending all discounts at
+    // the end of the list instead attributes them to the last position, which
+    // is both wrong and can exceed that line's net value (myDATA error 241).
+    const discountTotal =
+      Number(order.discountAmount ?? 0) + Number(order.loyaltyDiscountAmount ?? 0);
+    const grossSum = order.items.reduce((sum, it) => sum + Number(it.lineTotal), 0);
+
+    // Split the discount across the lines in proportion to their value, then
+    // push the rounding remainder onto the largest line so the parts add up to
+    // exactly the discount that was granted.
+    const discountShares: number[] = order.items.map(() => 0);
+    if (discountTotal > 0 && grossSum > 0) {
+      let allocated = 0;
+      order.items.forEach((item, idx) => {
+        const share =
+          Math.round((discountTotal * Number(item.lineTotal) / grossSum) * 100) / 100;
+        // A discount may not exceed the line's own net value (myDATA 241).
+        discountShares[idx] = Math.min(share, Number(item.lineTotal));
+        allocated += discountShares[idx];
+      });
+      const drift = Math.round((discountTotal - allocated) * 100) / 100;
+      if (drift !== 0) {
+        let maxIdx = 0;
+        order.items.forEach((item, idx) => {
+          if (Number(item.lineTotal) > Number(order.items[maxIdx].lineTotal)) maxIdx = idx;
+        });
+        discountShares[maxIdx] = Math.min(
+          Math.round((discountShares[maxIdx] + drift) * 100) / 100,
+          Number(order.items[maxIdx].lineTotal),
+        );
+      }
+    }
+
+    const chargeItems: FtChargeItem[] = [];
+    let position = 0;
+    order.items.forEach((item, idx) => {
       const vatRate = Number(item.taxRateSnapshot);
 
       const desc = (item.nameSnapshot ?? `Item ${idx + 1}`).slice(0, 200);
@@ -465,7 +505,10 @@ export class MyDataService {
             'Fix the article master data — myDATA will reject this receipt.',
         );
       }
-      return {
+      const itemCase = this.chargeItemCase(vatRate);
+
+      position += 1;
+      chargeItems.push({
         Quantity: Number(item.quantity ?? 1),
         Description: desc,
         Amount: Number(item.lineTotal),
@@ -477,6 +520,7 @@ export class MyDataService {
         ftChargeItemCase: CHARGE_ITEM_BASE,
 
       };
+
     });
 
     // Pay Items aus Zahlungen — PaymentMethod is an uppercase enum (CASH, CARD, ...)
