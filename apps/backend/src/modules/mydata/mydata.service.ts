@@ -225,6 +225,12 @@ const VAT_NOT_TAXABLE   = 8n; // Not Taxable
 const PAY_CASH = COUNTRY_GR | 0x2000000000000001n; // cash
 const PAY_CARD = COUNTRY_GR | 0x2000000000000010n; // card / EFTPOS
 
+// Global flag (gggg) marking a charge item as a discount line (= 0x0004 at
+// hex positions 9-12, i.e. bits 16-19). A discount is a negative amount on the
+// same VAT rate as the discounted lines.
+// Source: docs.fiskaltrust.cloud/.../greece/reference-tables/ftchargeitemcase Table 4
+const DISCOUNT_FLAG = 0x0000000000040000n;
+
 const BATCH = 100;
 const API_TIMEOUT = 15_000; // CloudCashbox may take time for myDATA round-trip
 const MAX_RETRIES = 10;     // before a PENDING receipt moves to FAILED
@@ -431,7 +437,8 @@ export class MyDataService {
     const chargeSum = chargeItems.reduce((sum, ci) => sum + ci.Amount, 0);
     if (discountTotal > 0 && chargeSum > 0) {
       let position = chargeItems.length;
-      for (const [vatRate, bucketAmount] of vatBuckets.entries()) {
+      for (const [vat, bucketAmount] of vatBuckets.entries()) {
+
         // Split the discount across VAT rates in proportion to each bucket, so
         // every bucket keeps the tax it actually carries.
         const share = Math.round((discountTotal * bucketAmount / chargeSum) * 100) / 100;
@@ -441,14 +448,14 @@ export class MyDataService {
           Quantity: 1,
           Description: 'Discount',
           Amount: -share,
-          VATRate: vatRate,
+          VATRate: this.vatRateFromCase(vat),
           Position: position,
-          ftChargeItemCase: CHARGE_ITEM_BASE | DISCOUNT_FLAG,
+          ftChargeItemCase: CHARGE_ITEM_BASE | vat | DISCOUNT_FLAG,
         });
       }
-
     }
-    const amounts: FtAmount[] = [...vatBuckets.entries()].map(([rate, amt]) => ({
+    const amounts: FtAmount[] = [...vatBuckets.entries()].map(([v, amt]) => ({
+
       ftAmount: amt,
       ftTaxCR: rate,
     }));
@@ -653,7 +660,8 @@ export class MyDataService {
         Amount: reconciliation,
         VATRate: largest.VATRate,
         Position: chargeItems.length + 1,
-        ftChargeItemCase: CHARGE_ITEM_BASE | DISCOUNT_FLAG,
+        ftChargeItemCase: CHARGE_ITEM_BASE | (largest.ftChargeItemCase! & 0xfn) | DISCOUNT_FLAG,
+
       });
     }
 
@@ -929,6 +937,40 @@ export class MyDataService {
     if (pp === 0x10) pp = 0x04;
     return version | flags | BigInt(pp);
 
+  }
+
+  /**
+   * Rebuilds a stored case value with the country code and version nibble
+   * forced to their correct positions.
+   *
+   * Receipts queued before the constant fix carry 0x6752… instead of 0x4752…:
+   * the old mask set bit 61 and ORed it into the country code, so fiskaltrust
+   * rejects the value as an invalid case. Keep the semantic low bits (nature of
+   * VAT, type of service, discount flags, payment type) and re-anchor them on
+   * 0x4752 + version 2.
+   */
+  private repairItemCase(
+    itemCase: bigint | undefined,
+    kind: 'charge' | 'pay',
+  ): bigint | undefined {
+    if (!itemCase) return undefined;
+
+    const version = COUNTRY_GR | 0x0000200000000000n;
+    const flags = itemCase & 0xffff0000n; // gggg (discount, void, …)
+
+    if (kind === 'charge') {
+      // NNSV: keep nature-of-VAT (NN, bits 8-15) and VAT rate (V, bits 0-3),
+      // force S=1 (supply of goods) like every newly written line.
+      const nn = itemCase & 0x0000ff00n;
+      const vat = itemCase & 0x0fn;
+      return version | flags | nn | 0x10n | vat;
+    }
+
+    // xxPP: the payment type byte. The pre-fix code encoded card as 0x10, which
+    // is not a defined GR payment type — POS/e-POS is 04.
+    let pp = Number(itemCase & 0xffn);
+    if (pp === 0x10) pp = 0x04;
+    return version | flags | BigInt(pp);
   }
 
   /**
