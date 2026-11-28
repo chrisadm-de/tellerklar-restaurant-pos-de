@@ -1,0 +1,878 @@
+/**
+ * fiskaltrust-de.service.ts — KassenSichV fiscalisation via fiskaltrust.Middleware
+ *
+ * Every paid German sale must carry a TSE signature (§146a AO). The signing
+ * itself is done by fiskaltrust.Middleware, deployed either
+ *   - as BYODC (bring your own datacenter): a container in the same LAN,
+ *     called over plain HTTP at POST /json/v1/sign — the offline-first path, or
+ *   - as fiskaltrust Cloud: POST /v2/sign with CashBox headers.
+ * This module never signs anything itself; it builds the ReceiptRequest,
+ * stores the fiscal row inside the checkout transaction, and submits it.
+ *
+ * Structure mirrors mydata.service.ts (Greece), because both talk to the same
+ * fiskaltrust ReceiptRequest/ReceiptResponse shape. The *case values* are not
+ * shared: Germany's tables publish v=0 (0x4445_0000_…), Greece's v=2
+ * (0x4752_2000_…). See fiskaltrust-de.constants.ts.
+ *
+ * Guarantees, in the order they matter:
+ *   1. A paid sale never exists without a fiscal row: recordPaidOrder() writes
+ *      the PENDING row in the same $transaction as the OPEN→PAID update, so a
+ *      failure rolls the payment back.
+ *   2. Sandbox rows are never submitted to a production middleware after the
+ *      URL is switched (status filter carries the sandbox flag).
+ *   3. A provider outage never silently drops a receipt: retryCount increments,
+ *      FAILED only at MAX_RETRIES, the error is stored.
+ *
+ * Env:
+ *   FISKALTRUST_DE_ENABLED      "true" activates the module
+ *   FISKALTRUST_DE_MODE         "byodc" (default) | "cloud"
+ *   FISKALTRUST_DE_URL          BYODC base (http://fiskaltrust-middleware:80)
+ *                               or cloud base (https://pos-api.fiskaltrust.cloud)
+ *   FISKALTRUST_DE_CASHBOX_ID   cloud only: CashBox GUID (header x-cashbox-id)
+ *   FISKALTRUST_DE_ACCESS_TOKEN cloud only: CashBox access token
+ *   FISKALTRUST_DE_POS_SYSTEM_ID stable POS-software UUID (mandatory for the portal)
+ *   FISKALTRUST_DE_TERMINAL_ID  station id (default "orderrestro-backend")
+ *
+ * License: AGPL-3.0-only (same as OrderRestro)
+ */
+
+import { Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { round2 } from '../../common/money';
+import {
+  RECEIPT_CASE_POS,
+  RECEIPT_CASE_CANCEL,
+  RECEIPT_FLAG_IS_RETURN,
+  ITEM_RETURN_FLAG,
+  PAY_TIP,
+  GERMAN_VAT_RATES,
+  chargeItemCase,
+  payItemCase,
+} from './fiskaltrust-de.constants';
+
+type Tx = Prisma.TransactionClient;
+
+const BATCH = 100;
+const API_TIMEOUT = 15_000;
+const MAX_RETRIES = 10;
+
+// Global flag marking a charge item as a discount/extra for the previous
+// position (gggg = 0004). Negative amount = discount. Same flag value as the
+// general table, independent of the market's version nibble.
+// Source: general/reference-tables — ChargeItem flags.
+const DISCOUNT_FLAG = 0x0000000000040000n;
+
+// ─── Request / response shapes (fiskaltrust ReceiptRequest / ReceiptResponse) ──
+
+interface FtChargeItem {
+  Quantity: number;
+  Description: string;
+  Amount: number;
+  VATRate: number;
+  Position: number;
+  ftChargeItemCase?: bigint;
+}
+
+interface FtPayItem {
+  Description: string;
+  Amount: number;
+  Position: number;
+  ftPayItemCase: bigint;
+}
+
+interface FtSignature {
+  ftSignatureType: string; // kept as string → BigInt (Int64, unsafe as Number)
+  ftSignatureFormat: number;
+  data: string;
+  caption: string;
+}
+
+/** Parsed signature data for receipt printing (parallel to ReceiptMyData). */
+export interface ReceiptFt {
+  qrCodeData: string;          // KassenSichV QR content (0x…0001)
+  receiptIdentification: string;
+  receiptNumber: string;
+  receiptMoment: string;
+  tseSerial: string;
+  transactionNumber: string;
+  signatureCounter: string;
+  sandbox: boolean;
+}
+
+interface ReceiptResponse {
+  ftReceiptIdentification?: string;
+  ftReceiptMoment?: string;
+  ftSignatures?: Array<Record<string, unknown>>;
+  ftState?: string;
+  ftStateData?: unknown;
+  ftReceiptJournal?: {
+    ftReceiptNumber?: number | string;
+    ftReceiptMoment?: string;
+    ftReceiptIdentification?: string;
+    ftReceiptHash?: string;
+  };
+}
+
+/** Pre-process the raw JSON so Int64 fields survive as strings, not rounded doubles. */
+function parseResponse(raw: string): ReceiptResponse {
+  // 0x4445… is far above 2^53; JSON.parse would round the low bits, and the
+  // low 12 bits are exactly what identifies the signature kind. Quote the
+  // Int64 fields before parsing so they arrive intact.
+  const safe = raw.replace(
+    /"(ftSignatureType|ftState)"\s*:\s*(-?\d{10,})/g,
+    '"$1":"$2"',
+  );
+  return JSON.parse(safe) as ReceiptResponse;
+}
+
+/** Normalise the three spellings fiskaltrust uses for a signature entry. */
+function normaliseSignatures(
+  raw: Array<Record<string, unknown>> | undefined,
+): FtSignature[] {
+  return (raw ?? []).map((s) => ({
+    ftSignatureType: String(s.ftSignatureType ?? s.ftSignaturetype ?? '0'),
+    ftSignatureFormat: Number(s.ftSignatureFormat ?? s.format ?? 0),
+    data: String(s.data ?? s.Data ?? s.ftSignature ?? ''),
+    caption: String(s.caption ?? s.Caption ?? s.ftSignatureCaption ?? ''),
+  }));
+}
+
+/** Match a signature by the low 12 bits of its type (sss), with caption fallback. */
+function sigOf(sigs: FtSignature[], sss: bigint, captionFallback?: string) {
+  const byCase = sigs.find((s) => {
+    try {
+      return (BigInt(s.ftSignatureType) & 0xfffn) === sss;
+    } catch {
+      return false;
+    }
+  });
+  if (byCase) return byCase;
+  if (!captionFallback) return undefined;
+  const needle = captionFallback.toLowerCase();
+  return sigs.find((s) => s.caption.toLowerCase().includes(needle));
+}
+
+@Injectable()
+export class FiskaltrustDeService {
+  private readonly logger = new Logger(FiskaltrustDeService.name);
+  private sending = false;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
+
+  // ─── Configuration ─────────────────────────────────────────────────────────
+
+  private get mode(): 'byodc' | 'cloud' {
+    const explicit = this.config.get<string>('FISKALTRUST_DE_MODE')?.toLowerCase();
+    if (explicit === 'cloud') return 'cloud';
+    if (explicit === 'byodc') return 'byodc';
+    // Infer: a fiskaltrust.cloud host is the hosted PosSystem API; anything else
+    // (an in-cluster/LAN hostname) is BYODC.
+    return (this.config.get<string>('FISKALTRUST_DE_URL') ?? '').includes(
+      'fiskaltrust.cloud',
+    )
+      ? 'cloud'
+      : 'byodc';
+  }
+
+  private get baseUrl(): string {
+    return (
+      this.config.get<string>('FISKALTRUST_DE_URL') ?? 'http://fiskaltrust-middleware:80'
+    ).replace(/\/+$/, '');
+  }
+
+  private get cashboxId(): string {
+    return this.config.get<string>('FISKALTRUST_DE_CASHBOX_ID') ?? '';
+  }
+
+  private get accessToken(): string {
+    return this.config.get<string>('FISKALTRUST_DE_ACCESS_TOKEN') ?? '';
+  }
+
+  private get posSystemId(): string {
+    // A stable UUID identifying our POS software; the portal requires it on
+    // every request and it feeds DSFinV-K. Overridable so an operator can pin
+    // the value registered in their portal.
+    return (
+      this.config.get<string>('FISKALTRUST_DE_POS_SYSTEM_ID') ??
+      '3f1b0a52-6b0e-4c39-9a7e-2f5c1d8a4b10'
+    );
+  }
+
+  private get terminalId(): string {
+    return this.config.get<string>('FISKALTRUST_DE_TERMINAL_ID') ?? 'orderrestro-backend';
+  }
+
+  /**
+   * Sandbox is an explicit decision, not a transport detail. BYODC legitimately
+   * runs over plain http:// on the LAN in production, so "http means sandbox"
+   * would mark live German receipts as test rows and keep them from ever being
+   * signed against the real TSE. Prefer the explicit flag; fall back to the
+   * hostname only (fiskaltrust's hosted sandbox host contains "sandbox").
+   */
+  get isSandbox(): boolean {
+    const explicit = this.config.get<string>('FISKALTRUST_DE_SANDBOX');
+    if (explicit === 'true') return true;
+    if (explicit === 'false') return false;
+    return this.baseUrl.includes('sandbox');
+  }
+
+  get isEnabled(): boolean {
+    if (this.config.get<string>('FISKALTRUST_DE_ENABLED') !== 'true') return false;
+    if (this.mode === 'cloud') return !!this.cashboxId && !!this.accessToken;
+    return !!this.baseUrl;
+  }
+
+  get currentMode(): 'byodc' | 'cloud' {
+    return this.mode;
+  }
+
+  // ─── Health ────────────────────────────────────────────────────────────────
+
+  /**
+   * Reachability probe. BYODC answers /health/live with 200. Cloud answers
+   * POST /v2/echo with any status (it is the documented reachability probe).
+   */
+  async health(): Promise<boolean> {
+    try {
+      if (this.mode === 'byodc') {
+        const res = await fetch(`${this.baseUrl}/health/live`, {
+          signal: AbortSignal.timeout(5_000),
+        });
+        return res.ok;
+      }
+      const res = await fetch(`${this.baseUrl}/v2/echo`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-cashbox-id': this.cashboxId,
+          'x-cashbox-accesstoken': this.accessToken,
+          'x-operation-id': randomUUID(),
+        },
+        body: '{}',
+        signal: AbortSignal.timeout(5_000),
+      });
+      // Any HTTP answer proves the host is up; auth/validation are separate.
+      return res.status < 600;
+    } catch (err) {
+      this.logger.warn(
+        `fiskaltrust health check failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return false;
+    }
+  }
+
+  // ─── Fiscal record at checkout ─────────────────────────────────────────────
+
+  /**
+   * Writes the PENDING fiscal row for a paid order, inside the caller's
+   * transaction. A no-op when the module is off or the branch is not German —
+   * the country gate is what stops a German branch being fiscalised with
+   * Greek/Indian assumptions (the bug the myDATA module has: it gates on the
+   * env flag alone).
+   */
+  async recordPaidOrder(tx: Tx, orderId: string): Promise<void> {
+    if (!this.isEnabled) return;
+
+    const order = await tx.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: {
+        items: true,
+        payments: true,
+        branch: { select: { country: true, taxRegime: true } },
+      },
+    });
+
+    // Germany only. This is the gate myDATA lacks: gating on the env flag
+    // alone would fiscalise a German branch with the wrong market's assumptions.
+    // A DE branch is country 'DE'; EU_VAT alone is not enough (that is also
+    // Spain/Italy/France), so do not OR them.
+    if (order.branch.country !== 'DE') return;
+
+    // Idempotent: one SALE row per order. A retried checkout reaches here again.
+    const existing = await tx.ftReceipt.findFirst({
+      where: { orderId, documentType: 'SALE' },
+      select: { id: true },
+    });
+    if (existing) return;
+
+    const { chargeItems, payItems } = this.buildItems(order);
+
+    await tx.ftReceipt.create({
+      data: {
+        orderId,
+        orderNumber: order.orderNumber,
+        branchId: order.branchId,
+        documentType: 'SALE',
+        receiptCase: RECEIPT_CASE_POS,
+        chargeItems: JSON.stringify(
+          chargeItems.map((ci) => ({
+            ...ci,
+            ftChargeItemCase: ci.ftChargeItemCase?.toString(),
+          })),
+        ),
+        payItems: JSON.stringify(
+          payItems.map((pi) => ({ ...pi, ftPayItemCase: pi.ftPayItemCase.toString() })),
+        ),
+        totalAmount: Number(order.totalAmount),
+        currency: 'EUR',
+        cbReceiptMoment: order.billedAt ?? order.updatedAt ?? new Date(),
+        status: 'PENDING',
+        sandbox: this.isSandbox,
+      },
+    });
+
+    this.logger.debug(
+      `FtReceipt created for order ${order.orderNumber} (pending signature)`,
+    );
+  }
+
+  /**
+   * Fiscal record for a refund of a paid sale.
+   *
+   * KassenSichV never edits a receipt, so a refund is its own document: a
+   * POS receipt flagged as a return, referencing the sale it reverses. Writing
+   * it in the same transaction as the money movement gives the same guarantee
+   * as the sale — money may not leave without a fiscal record.
+   *
+   * Full refund: the receipt-level IsReturn flag is set and every original line
+   * is inverted. Partial refund: only the returned units carry the item flag.
+   */
+  async recordRefund(
+    tx: Tx,
+    orderId: string,
+    refundId: string,
+    refundAmount: number,
+    method: string,
+    returnedItems?: { orderItemId: string; quantity: number }[],
+  ): Promise<void> {
+    if (!this.isEnabled) return;
+
+    // Idempotent: refundId is unique on the row, so a replayed refund cannot
+    // fiscalise twice.
+    const existing = await tx.ftReceipt.findFirst({
+      where: { refundId },
+      select: { id: true },
+    });
+    if (existing) return;
+
+    const order = await tx.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: {
+        items: true,
+        branch: { select: { country: true } },
+      },
+    });
+
+    if (order.branch.country !== 'DE') return;
+
+    // Without a sale record there is nothing to correct: the module was off
+    // when the sale happened, and a refund document would reference a receipt
+    // the TSE never saw.
+    const sale = await tx.ftReceipt.findFirst({
+      where: {
+        orderId,
+        documentType: 'SALE',
+        status: { in: ['SUBMITTED', 'PENDING'] },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!sale) {
+      this.logger.warn(
+        `Refund ${refundId}: no fiskaltrust sale receipt for order ${orderId} — no fiscal record written`,
+      );
+      return;
+    }
+
+    const saleTotal = Number(order.totalAmount);
+    const isFullRefund = refundAmount >= saleTotal - 0.005;
+    const grossSum = round2(
+      order.items.reduce((sum, i) => sum + Number(i.lineTotal), 0),
+    );
+
+    const returnedByItem = new Map<string, number>();
+    for (const ret of returnedItems ?? []) {
+      returnedByItem.set(
+        ret.orderItemId,
+        (returnedByItem.get(ret.orderItemId) ?? 0) + ret.quantity,
+      );
+    }
+
+    const chargeItems: FtChargeItem[] = [];
+    let position = 0;
+
+    for (const item of order.items) {
+      const vatRate = Number(item.taxRateSnapshot);
+      const itemCase = chargeItemCase(vatRate);
+      // A line on a rate that has no German code cannot be fiscalised; the sale
+      // already logged that as bad master data, so skip instead of inventing one.
+      if (itemCase === undefined) continue;
+
+      let quantity: number;
+      let amount: number;
+
+      if (isFullRefund) {
+        quantity = Number(item.quantity ?? 1);
+        amount = -Math.abs(Number(item.lineTotal));
+      } else if (returnedByItem.size > 0) {
+        const qtyBack = returnedByItem.get(item.id) ?? 0;
+        if (qtyBack <= 0) continue;
+        const unitPrice =
+          Number(item.lineTotal) / Math.max(1, Number(item.quantity ?? 1));
+        quantity = qtyBack;
+        amount = -(unitPrice * qtyBack);
+      } else {
+        // Money-only partial refund: spread the amount over the original lines
+        // by value, so every VAT bucket is reversed with the tax it carried.
+        const share = grossSum > 0 ? (refundAmount * Number(item.lineTotal)) / grossSum : 0;
+        if (round2(share) <= 0) continue;
+        quantity = Number(item.quantity ?? 1);
+        amount = -share;
+      }
+
+      position += 1;
+      chargeItems.push({
+        Quantity: quantity,
+        Description: (item.nameSnapshot ?? `Item ${position}`).slice(0, 200),
+        Amount: round2(amount),
+        VATRate: vatRate,
+        Position: position,
+        ftChargeItemCase: itemCase | ITEM_RETURN_FLAG,
+      });
+    }
+
+    if (chargeItems.length === 0) {
+      this.logger.warn(
+        `Refund ${refundId}: no charge lines could be built — no fiscal record written`,
+      );
+      return;
+    }
+
+    // Σ charge items must equal Σ pay items: the refunded money is the pay item,
+    // flagged as a return because it was collected once and is being paid back.
+    const chargeSum = round2(chargeItems.reduce((sum, ci) => sum + ci.Amount, 0));
+    const payItems: FtPayItem[] = [
+      {
+        Description: String(method),
+        Amount: chargeSum,
+        Position: 1,
+        ftPayItemCase: payItemCase(method) | ITEM_RETURN_FLAG,
+      },
+    ];
+
+    await tx.ftReceipt.create({
+      data: {
+        orderId,
+        orderNumber: `REFUND-${order.orderNumber}`,
+        branchId: order.branchId,
+        documentType: 'REFUND',
+        // A full refund carries the receipt-level return flag; a partial one
+        // relies on the item flags alone.
+        receiptCase: isFullRefund
+          ? RECEIPT_CASE_POS | RECEIPT_FLAG_IS_RETURN
+          : RECEIPT_CASE_POS,
+        chargeItems: JSON.stringify(
+          chargeItems.map((ci) => ({
+            ...ci,
+            ftChargeItemCase: ci.ftChargeItemCase?.toString(),
+          })),
+        ),
+        payItems: JSON.stringify(
+          payItems.map((pi) => ({ ...pi, ftPayItemCase: pi.ftPayItemCase.toString() })),
+        ),
+        totalAmount: chargeSum,
+        currency: 'EUR',
+        cbReceiptMoment: new Date(),
+        status: 'PENDING',
+        sandbox: this.isSandbox,
+        refundId,
+        originalReceiptId: sale.id,
+      },
+    });
+
+    this.logger.debug(
+      `FtReceipt created for refund of ${order.orderNumber} ` +
+        `(${isFullRefund ? 'full' : 'partial'}, pending signature)`,
+    );
+  }
+
+  /**
+   * Charge/pay item builder shared by sale and refund. Kept separate so a spec
+   * can assert the money invariants without a database.
+   *
+   * Invariant: Σ charge items === Σ pay items. A tip is folded in as a negative
+   * pay item (DSFinV-K "Tip to employee"), a discount as a negative charge item
+   * that follows its position with the Discount flag.
+   */
+  buildItems(order: {
+    items: Array<{
+      nameSnapshot: string | null;
+      quantity: unknown;
+      lineTotal: unknown;
+      taxRateSnapshot: unknown;
+    }>;
+    payments: Array<{ method: string; amount: unknown }>;
+    discountAmount: unknown;
+    loyaltyDiscountAmount: unknown;
+    tipAmount: unknown;
+  }): { chargeItems: FtChargeItem[]; payItems: FtPayItem[] } {
+    const discountTotal = round2(
+      Number(order.discountAmount ?? 0) + Number(order.loyaltyDiscountAmount ?? 0),
+    );
+    const grossSum = round2(
+      order.items.reduce((sum, it) => sum + Number(it.lineTotal), 0),
+    );
+
+    // Split the discount over the lines in proportion to their value; put the
+    // rounding drift on the largest line so the parts add up exactly.
+    const shares = order.items.map(() => 0);
+    if (discountTotal > 0 && grossSum > 0) {
+      let allocated = 0;
+      order.items.forEach((it, idx) => {
+        const share = round2((discountTotal * Number(it.lineTotal)) / grossSum);
+        shares[idx] = Math.min(share, Number(it.lineTotal));
+        allocated = round2(allocated + shares[idx]);
+      });
+      const drift = round2(discountTotal - allocated);
+      if (drift !== 0) {
+        let maxIdx = 0;
+        order.items.forEach((it, idx) => {
+          if (Number(it.lineTotal) > Number(order.items[maxIdx].lineTotal)) maxIdx = idx;
+        });
+        shares[maxIdx] = Math.min(
+          round2(shares[maxIdx] + drift),
+          Number(order.items[maxIdx].lineTotal),
+        );
+      }
+    }
+
+    const chargeItems: FtChargeItem[] = [];
+    let position = 0;
+
+    order.items.forEach((item, idx) => {
+      const vatRate = Number(item.taxRateSnapshot);
+      const desc = (item.nameSnapshot ?? `Item ${idx + 1}`).slice(0, 200);
+
+      if (!GERMAN_VAT_RATES.has(vatRate)) {
+        // Wrong article master data cannot be fiscalised; the middleware only
+        // says so after a full round trip. Name the article now.
+        this.logger.error(
+          `Order item "${desc}" carries VAT rate ${vatRate}%, which is not a German rate ` +
+            `(valid: ${[...GERMAN_VAT_RATES].sort((a, b) => a - b).join(', ')}%). ` +
+            'Fix the article master data — the middleware will reject this receipt.',
+        );
+      }
+
+      position += 1;
+      chargeItems.push({
+        Quantity: Number(item.quantity ?? 1),
+        Description: desc,
+        Amount: round2(Number(item.lineTotal)),
+        VATRate: vatRate,
+        Position: position,
+        ftChargeItemCase: chargeItemCase(vatRate),
+      });
+
+      const share = shares[idx] ?? 0;
+      if (share > 0) {
+        position += 1;
+        chargeItems.push({
+          Quantity: 1,
+          Description: 'Discount',
+          Amount: round2(-share),
+          VATRate: vatRate,
+          Position: position,
+          ftChargeItemCase:
+            chargeItemCase(vatRate) === undefined
+              ? undefined
+              : chargeItemCase(vatRate)! | DISCOUNT_FLAG,
+        });
+      }
+    });
+
+    const payItems: FtPayItem[] = order.payments.map((pay, idx) => ({
+      Description: String(pay.method),
+      Amount: round2(Number(pay.amount)),
+      Position: idx + 1,
+      ftPayItemCase: payItemCase(pay.method),
+    }));
+
+    // Tip to employee is a pay CASE of its own, with a NEGATIVE amount, so the
+    // charge total and the pay total stay equal and DSFinV-K maps it to
+    // TrinkgeldAN. It is not a flag on another payment method.
+    const tip = round2(Number(order.tipAmount ?? 0));
+    if (tip > 0) {
+      payItems.push({
+        Description: 'Tip',
+        Amount: round2(-tip),
+        Position: payItems.length + 1,
+        ftPayItemCase: PAY_TIP,
+      });
+    }
+
+    return { chargeItems, payItems };
+  }
+
+  // ─── Submission ────────────────────────────────────────────────────────────
+
+  @Cron(CronExpression.EVERY_5_MINUTES)
+  async sendPending(): Promise<void> {
+    if (!this.isEnabled || this.sending) return;
+    this.sending = true;
+    try {
+      // The sandbox flag must match the current environment: after switching
+      // to production, old sandbox rows must not be signed against live.
+      const pending = await this.prisma.ftReceipt.findMany({
+        where: { status: 'PENDING', sandbox: this.isSandbox },
+        take: BATCH,
+        orderBy: { createdAt: 'asc' },
+      });
+      if (pending.length === 0) return;
+
+      this.logger.log(`Signing ${pending.length} pending fiskaltrust receipt(s)…`);
+      for (const receipt of pending) {
+        try {
+          const result = await this.submit(receipt);
+          await this.prisma.ftReceipt.update({
+            where: { id: receipt.id },
+            data: {
+              status: 'SUBMITTED',
+              ftReceiptIdentification: result.receiptIdentification || null,
+              ftReceiptNumber: result.receiptNumber || null,
+              ftReceiptMoment: result.receiptMoment ? new Date(result.receiptMoment) : null,
+              qrCodeData: result.qrCodeData || null,
+              tseSerial: result.tseSerial || null,
+              transactionNumber: result.transactionNumber || null,
+              signatureCounter: result.signatureCounter || null,
+              submittedAt: new Date(),
+              lastError: null,
+            },
+          });
+          this.logger.debug(
+            `Receipt ${receipt.orderNumber} signed: ${result.receiptIdentification || '(no id)'}`,
+          );
+        } catch (err) {
+          await this.onFailure(receipt, err);
+        }
+      }
+    } finally {
+      this.sending = false;
+    }
+  }
+
+  private async onFailure(
+    receipt: { id: string; orderNumber: string; retryCount: number },
+    err: unknown,
+  ): Promise<void> {
+    const message = err instanceof Error ? err.message : String(err);
+    const retryCount = (receipt.retryCount ?? 0) + 1;
+    if (retryCount >= MAX_RETRIES) {
+      await this.prisma.ftReceipt.update({
+        where: { id: receipt.id },
+        data: { status: 'FAILED', retryCount, lastError: message.slice(0, 1000) },
+      });
+      this.logger.error(
+        `Receipt ${receipt.orderNumber} permanently FAILED after ${retryCount} retries: ${message}`,
+      );
+    } else {
+      await this.prisma.ftReceipt.update({
+        where: { id: receipt.id },
+        data: { retryCount, lastError: message.slice(0, 1000) },
+      });
+      this.logger.warn(
+        `Signing receipt ${receipt.orderNumber} failed (retry ${retryCount}/${MAX_RETRIES}): ${message}`,
+      );
+    }
+  }
+
+  /** Signs one stored receipt and returns what the middleware answered. */
+  private async submit(receipt: {
+    id: string;
+    orderId: string;
+    orderNumber: string;
+    receiptCase: bigint;
+    chargeItems: string;
+    payItems: string;
+    totalAmount: Prisma.Decimal;
+    cbReceiptMoment: Date;
+    documentType: string;
+    originalReceiptId: string | null;
+  }): Promise<ReceiptFt> {
+    const chargeItems: FtChargeItem[] = JSON.parse(receipt.chargeItems).map(
+      (ci: Record<string, unknown>) => ({
+        ...(ci as unknown as FtChargeItem),
+        ftChargeItemCase:
+          ci.ftChargeItemCase != null ? BigInt(String(ci.ftChargeItemCase)) : undefined,
+      }),
+    );
+    const payItems: FtPayItem[] = JSON.parse(receipt.payItems).map(
+      (pi: Record<string, unknown>) => ({
+        ...(pi as unknown as FtPayItem),
+        ftPayItemCase: BigInt(String(pi.ftPayItemCase)),
+      }),
+    );
+
+    const body: Record<string, unknown> = {
+      ftCashBoxID: this.cashboxId || undefined,
+      ftPosSystemId: this.posSystemId,
+      cbTerminalID: this.terminalId,
+      cbReceiptReference: receipt.orderNumber,
+      cbReceiptMoment: receipt.cbReceiptMoment.toISOString(),
+      ftReceiptCase: receipt.receiptCase,
+      cbReceiptAmount: round2(Number(receipt.totalAmount)),
+      cbChargeItems: chargeItems,
+      cbPayItems: payItems,
+    };
+
+    if (receipt.documentType === 'REFUND' && receipt.originalReceiptId) {
+      const original = await this.prisma.ftReceipt.findUnique({
+        where: { id: receipt.originalReceiptId },
+        select: { orderNumber: true },
+      });
+      if (original?.orderNumber) {
+        // KassenSichV correction: reference the sale being reversed.
+        body.cbPreviousReceiptReference = original.orderNumber;
+      }
+    }
+
+    const raw = await this.post(body);
+    const data = parseResponse(raw);
+    const sigs = normaliseSignatures(data.ftSignatures);
+
+    // 0x4445…0001 = KassenSichV signature (the QR-code content). Its presence
+    // is the proof the receipt was signed; a response without it means the
+    // middleware did not sign (sandbox without a linked TSE, queue not started,
+    // error state).
+    const qrSig = sigOf(sigs, 0x001n, 'kassensichv') ?? sigOf(sigs, 0x001n, 'qr');
+    if (!qrSig || !qrSig.data) {
+      throw new Error(
+        'fiskaltrust returned no KassenSichV signature. ' +
+          `Raw ftSignatures: ${sigs.map((s) => JSON.stringify(s)).join(' | ') || '<none>'}. ` +
+          `ftState: ${data.ftState ?? '<none>'}.`,
+      );
+    }
+
+    const tseSerial = sigOf(sigs, 0x023n, 'serial')?.data ?? sigOf(sigs, 0x014n)?.data ?? '';
+    const transactionNumber = sigOf(sigs, 0x017n, 'transaction')?.data ?? '';
+    const signatureCounter = sigOf(sigs, 0x018n, 'counter')?.data ?? '';
+
+    return {
+      qrCodeData: qrSig.data,
+      receiptIdentification:
+        data.ftReceiptIdentification ??
+        data.ftReceiptJournal?.ftReceiptIdentification ??
+        '',
+      receiptNumber:
+        (data.ftReceiptJournal?.ftReceiptNumber ??
+          data.ftReceiptIdentification ??
+          '') as string,
+      receiptMoment:
+        data.ftReceiptJournal?.ftReceiptMoment ??
+        data.ftReceiptMoment ??
+        new Date().toISOString(),
+      tseSerial,
+      transactionNumber,
+      signatureCounter,
+      sandbox: this.isSandbox,
+    };
+  }
+
+  /** POSTs a ReceiptRequest to the configured transport and returns raw text. */
+  private async post(body: Record<string, unknown>): Promise<string> {
+    // Int64 cases travel as unquoted JSON numbers. A replacer that stringifies
+    // bigints would emit quoted strings, which fiskaltrust rejects; encode as
+    // @n:<digits> placeholders and strip the quotes afterwards.
+    const json = JSON.stringify(body, (_k, v) =>
+      typeof v === 'bigint' ? `@n:${v.toString()}` : v,
+    ).replace(/"@n:(\d+)"/g, '$1');
+
+    const url =
+      this.mode === 'byodc' ? `${this.baseUrl}/json/v1/sign` : `${this.baseUrl}/v2/sign`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (this.mode === 'cloud') {
+      // Idempotency key: fresh per operation. The body is deterministic per
+      // receipt (cbReceiptMoment pinned), so a retry is safe.
+      headers['x-operation-id'] = randomUUID();
+    }
+    if (this.cashboxId && this.accessToken) {
+      // Both routes accept the same headers: the Cloud requires them, and a
+      // BYODC Middleware in hosted/queue-configuration mode also rejects
+      // /json/v1/sign without them (400 "cashboxid not provided"), because its
+      // launcher route the request to the configured queue via them. Sending
+      // them unconditionally when configured is therefore correct for both.
+      headers['x-cashbox-id'] = this.cashboxId;
+      headers['x-cashbox-accesstoken'] = this.accessToken;
+    }
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: json,
+      signal: AbortSignal.timeout(API_TIMEOUT),
+    });
+    const text = await res.text().catch(() => '');
+    if (!res.ok) {
+      throw new Error(
+        `fiskaltrust POST ${url} failed: ${res.status} ${res.statusText} — ${text.slice(0, 500)}`,
+      );
+    }
+    return text;
+  }
+
+  // ─── Read back for receipt printing ────────────────────────────────────────
+
+  async getReceiptData(orderId: string): Promise<ReceiptFt | null> {
+    if (!this.isEnabled) return null;
+    const row = await this.prisma.ftReceipt.findFirst({
+      where: { orderId, status: 'SUBMITTED', documentType: 'SALE' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!row || !row.qrCodeData) return null;
+    return {
+      qrCodeData: row.qrCodeData,
+      receiptIdentification: row.ftReceiptIdentification ?? '',
+      receiptNumber: row.ftReceiptNumber ?? '',
+      receiptMoment: row.ftReceiptMoment?.toISOString() ?? '',
+      tseSerial: row.tseSerial ?? '',
+      transactionNumber: row.transactionNumber ?? '',
+      signatureCounter: row.signatureCounter ?? '',
+      sandbox: row.sandbox,
+    };
+  }
+
+  /**
+   * Marks an unpaid/unwanted receipt as cancelled. KassenSichV has no in-place
+   * void for a paid sale — that is a REFUND row — so this only applies to a
+   * receipt that must never have counted (a mistake before payment). Kept for
+   * completeness; callers must not use it on a paid sale.
+   */
+  async cancelReceipt(orderId: string): Promise<void> {
+    if (!this.isEnabled) return;
+    const row = await this.prisma.ftReceipt.findFirst({
+      where: { orderId, documentType: 'SALE', status: 'PENDING' },
+    });
+    if (!row) return;
+    // Re-case the pending row as a cancellation before it is ever signed.
+    await this.prisma.ftReceipt.update({
+      where: { id: row.id },
+      data: { receiptCase: RECEIPT_CASE_CANCEL, lastError: 'cancelled before signing' },
+    });
+  }
+
+  async stats(branchId?: string) {
+    const where = branchId ? { branchId } : {};
+    const [total, submitted, pending, failed] = await Promise.all([
+      this.prisma.ftReceipt.count({ where }),
+      this.prisma.ftReceipt.count({ where: { ...where, status: 'SUBMITTED' } }),
+      this.prisma.ftReceipt.count({ where: { ...where, status: 'PENDING' } }),
+      this.prisma.ftReceipt.count({ where: { ...where, status: 'FAILED' } }),
+    ]);
+    return { total, submitted, pending, failed, mode: this.mode, sandbox: this.isSandbox };
+  }
+}
