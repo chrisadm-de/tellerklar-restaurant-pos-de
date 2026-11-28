@@ -801,13 +801,15 @@ export class FiskaltrustDeService {
       headers['x-operation-id'] = randomUUID();
     }
     if (this.cashboxId && this.accessToken) {
-      // Both routes accept the same headers: the Cloud requires them, and a
-      // BYODC Middleware in hosted/queue-configuration mode also rejects
-      // /json/v1/sign without them (400 "cashboxid not provided"), because its
-      // launcher route the request to the configured queue via them. Sending
-      // them unconditionally when configured is therefore correct for both.
-      headers['x-cashbox-id'] = this.cashboxId;
-      headers['x-cashbox-accesstoken'] = this.accessToken;
+      // Both routes accept the same headers. The Cloud requires them, and a
+      // BYODC / SignatureCloud-DE endpoint rejects /json/v1/sign with
+      // 400 "cashboxid not provided" without them — it routes the request
+      // to the configured queue via these credentials.
+      // Verified live against fiskaltrust.SignatureCloud.DE 1.3 (k3s lab,
+      // 2026-11-28): the doc-correct plain names work, the x-prefixed
+      // variants and query parameters do NOT.
+      headers.cashboxid = this.cashboxId;
+      headers.accesstoken = this.accessToken;
     }
 
     const res = await fetch(url, {
