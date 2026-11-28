@@ -43,6 +43,7 @@ import {
 } from "@/hooks/use-settings";
 import { ApiError } from "@/lib/api";
 import { QueryError } from "@/components/ui/query-error";
+import { FORK } from "@/lib/fork";
 
 export default function SettingsPage() {
   const { t } = useI18n();
@@ -686,13 +687,17 @@ function GeneralSettingsForm({
         </form>
       </Card>
 
-      <p className="text-xs text-muted-foreground">{t("Nodedr OrderRestro is free software under the GNU AGPL-3.0. The source code of the version you are using is available to every user of this service at")} <a
+      <p className="text-xs text-muted-foreground">
+        {FORK.name} is free software under the GNU AGPL-3.0, based on Nodedr OrderRestro. Under
+        section 13, the source code of the version you are using is available to every user of
+        this service at{" "}
+        <a
           className="underline"
-          href="https://github.com/Raktim94/nodedr-restaurant-pos"
+          href={FORK.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
-          github.com/Raktim94/nodedr-restaurant-pos
+          {FORK.sourceLabel}
         </a>
         .
       </p>

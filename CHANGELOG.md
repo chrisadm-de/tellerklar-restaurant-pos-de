@@ -1,0 +1,100 @@
+# Changelog
+
+## Fork changes
+
+This repository is a modified fork of
+[Nodedr OrderRestro](https://github.com/Raktim94/nodedr-restaurant-pos).
+AGPL-3.0 §5(a) requires a modified version to carry prominent notices that
+files were changed, with the date of each change. That is what this file is.
+
+Upstream history is preserved unchanged in `git log`; the entries below are
+the fork's own commits. Upstream itself keeps no changelog, so the fork's
+record starts here.
+
+### 2026-11-27
+
+**Tax: German VAT end-to-end**
+
+- `packages/types/src/tax.ts` — `EU_VAT` example rates corrected to the German
+  reality (7 % reduced / 19 % standard, previously "10 % Germany"), and a
+  `defaultRate` field added per regime so new menu items no longer default to
+  the Indian 5 % GST rate.
+- `apps/web/components/menu/add-item-dialog.tsx`,
+  `apps/web/components/inventory/voucher-add-item-dialog.tsx` — the tax-rate
+  default and placeholder follow the branch's tax regime.
+- `apps/backend/src/modules/inventory/invoice-text.ts` — the supplier-invoice
+  parser now recognises EU VAT IDs (German USt-IdNr. with check-digit
+  validation), euro amounts in `1.234,56` format, and the `USt.` / `MwSt.` /
+  `VAT` / `IVA` tax labels. Previously GSTIN / INR / CGST-SGST only.
+- `apps/web/components/inventory/create-invoice-dialog.tsx`,
+  `apps/web/hooks/use-inventory.ts` — the parsed invoice carries `vatId`,
+  `vatIdValid` and a currency of `INR` or `EUR`.
+- `apps/backend/src/ai/prompts/system-guide.prompt.ts`,
+  `apps/web/components/marketing/features.tsx` — documentation wording covers
+  VAT alongside GST.
+
+**Fiscalisation: KassenSichV (Germany)**
+
+- `apps/backend/src/modules/fiskaltrust-de/` — new module (service, controller,
+  module, constants, 14 specs). Signs receipts through fiskaltrust.Middleware,
+  either BYODC (`POST /json/v1/sign` on the LAN) or fiskaltrust Cloud
+  (`POST /v2/sign`). German case values are taken from the published tables
+  (v=0, `0x4445_…`), not copied from the Greek module (v=2, `0x4752_…`).
+- `apps/backend/prisma/schema.prisma` — `FtReceipt` model plus
+  `FtReceiptStatus` and `FtReceiptDocumentType` enums.
+- `apps/backend/src/modules/orders/orders.service.ts` — the fiscal row is
+  written inside the checkout transaction (sale) and inside the refund
+  transaction (correction), so neither can commit without it.
+- Gated on `country === 'DE'`, not on the environment flag alone: the existing
+  Greek module fiscalises every branch once enabled, which would sign a German
+  branch with Greek rules.
+
+### 2026-11-28
+
+**Missed database migration for `MyDataReceipt` (CI fix)**
+
+- `apps/backend/prisma/migrations/20261126170000_mydata_receipt_base_table/` —
+  the `MyDataReceipt` table was defined in `schema.prisma` but no migration
+  ever created it. The later migration `20261126180000` ALTERs that table, so a
+  database built from the migrations alone failed with
+  `ERROR: relation "MyDataReceipt" does not exist` (SQLSTATE 42P01). This broke
+  the CI job at the "Prisma client + migrations + seed" step. The missing base
+  migration was reconstructed from the model as it stood before the ALTER and
+  is written idempotently (`IF NOT EXISTS`), so a database previously built with
+  `prisma db push` is unaffected.
+  Verified: all 80 migrations replay cleanly against an empty Postgres 16, and
+  all 128 schema models now have a table.
+
+**Fork identity (AGPL-3.0 §13 and upstream trademark policy)**
+
+- `apps/web/lib/fork.ts` — new central constant holding the fork's name, its
+  source URL and its issue tracker.
+- `apps/web/app/(dashboard)/settings/page.tsx` — the §13 source offer now
+  points at this fork's repository. It previously pointed at upstream, which
+  does not contain the modifications this build ships, so the offer was wrong.
+- `apps/web/app/docs/api/page.tsx`, `apps/web/app/docs/compliance-india/page.tsx`,
+  `apps/web/app/docs/accessibility/page.tsx` — repository links follow the fork.
+- `apps/web/components/layout/logo.tsx`, `brand-footer.tsx`,
+  `apps/web/components/layout/app-shell.tsx` — the fallback product name and the
+  footer credit use the fork's own name instead of the upstream mark.
+- `apps/web/public/logo.png`, `apps/web/public/brand-lockup.png` — replaced with
+  a fork-owned mark, as the trademark policy requires ("give a fork its own name
+  and its own logo").
+
+## Unchanged from upstream
+
+- `LICENSE` — the AGPL-3.0 text is byte-identical to the canonical version from
+  gnu.org; only the upstream copyright header at the top is kept, as required.
+- `NOTICE`, `COPYRIGHT`, `COMMERCIAL-LICENSE.md`, `TRADEMARK_POLICY.md` —
+  upstream notices, kept unchanged.
+
+## Not yet done
+
+- DSFinV-K export (German audit data export).
+- Queue-start receipt and daily-closing receipt wiring.
+- Removal of the Greek myDATA module (the fork targets Germany only, but the
+  module and its table are still present; the rows may hold real sandbox MARKs
+  that must not be discarded without an export first).
+- Upstream install URLs in `README.md`, `scripts/quickstart.sh`,
+  `packaging/deb/install-linux.sh`, `casaos/` and the marketing install section
+  still point at the upstream repository.

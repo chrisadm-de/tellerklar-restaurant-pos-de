@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DocList, DocPage, DocSection } from "@/components/marketing/doc-page";
+import { FORK } from "@/lib/fork";
 
 export const metadata: Metadata = {
   title: "India compliance notes — OrderRestro",
@@ -129,7 +130,7 @@ export default function ComplianceIndiaPage() {
           For questions about this software&rsquo;s architecture or
           security posture, open an issue on{" "}
           <a
-            href="https://github.com/Raktim94/nodedr-restaurant-pos/issues"
+            href={FORK.issuesUrl}
             className="text-primary underline underline-offset-4"
           >
             GitHub

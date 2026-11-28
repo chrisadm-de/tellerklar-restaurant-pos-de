@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DocList, DocPage, DocSection } from "@/components/marketing/doc-page";
+import { FORK } from "@/lib/fork";
 
 export const metadata: Metadata = {
   title: "Accessibility statement — OrderRestro",
@@ -92,7 +93,7 @@ export default function AccessibilityPage() {
           If you encounter an accessibility barrier anywhere in this product,
           please open an issue on{" "}
           <a
-            href="https://github.com/Raktim94/nodedr-restaurant-pos/issues"
+            href={FORK.issuesUrl}
             className="text-primary underline underline-offset-4"
           >
             GitHub
