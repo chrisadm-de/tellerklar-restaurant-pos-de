@@ -51,14 +51,6 @@ export function AddItemDialog({
   const [halfPrice, setHalfPrice] = useState("");
   const [taxRatePercent, setTaxRatePercent] = useState("5");
 
-  // Set the default tax rate from the branch's tax regime preset once
-  // settings are loaded, so e.g. EU_VAT branches get 7% instead of the
-  // India-GST default of 5%.
-  useEffect(() => {
-    if (settings?.branch?.taxRegime) {
-      setTaxRatePercent(String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate));
-    }
-  }, [settings?.branch?.taxRegime]);
   const [isVeg, setIsVeg] = useState(true);
   const [optionDrafts, setOptionDrafts] = useState<GroupDraft[]>([]);
   const [savingOptions, setSavingOptions] = useState(false);
@@ -69,6 +61,14 @@ export function AddItemDialog({
 
   const { data: stations } = useStations(branchId);
   const { data: settings } = useDisplaySettings(branchId);
+  // Set the default tax rate from the branch's tax regime preset once
+  // settings are loaded, so e.g. EU_VAT branches get 7% instead of the
+  // India-GST default of 5%.
+  useEffect(() => {
+    if (settings?.branch?.taxRegime) {
+      setTaxRatePercent(String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate));
+    }
+  }, [settings?.branch?.taxRegime]);
   const createItem = useCreateMenuItem(branchId);
   const uploadImage = useUploadItemImage();
   const priceLabel =
