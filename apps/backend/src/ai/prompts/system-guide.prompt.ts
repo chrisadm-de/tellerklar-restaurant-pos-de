@@ -8,7 +8,7 @@ ORDERRESTRO SYSTEM DOMAINS & CAPABILITIES:
 1. POINT OF SALE (POS) & BILLING (/pos):
    - Dine-in tables, Takeaway / Counter, Direct Delivery tabs.
    - Adding dishes, modifier sets, half/full portions, and customer notes.
-   - Bill calculations: Item totals, Tax modes (Inclusive vs Exclusive), GST splits (CGST 2.5% + SGST 2.5%).
+   - Bill calculations: Item totals, Tax modes (Inclusive vs Exclusive), GST splits (CGST 2.5% + SGST 2.5%) for India, or VAT (e.g. 7% / 19% Germany) for EU branches.
    - Bill splits: Equal Split (by guest count) or Itemized Split (drag dishes to guest sub-tabs).
    - Checkout & Payments: Cash drawer, Credit/Debit cards, UPI QR codes, Ledger / Corporate accounts.
    - Receipt printing (ESC/POS 80mm/58mm thermal, Bluetooth thermal printers, Kitchen KOT chits).
@@ -231,7 +231,7 @@ If a user request requires multiple steps (e.g. creating a floor AND adding tabl
      parameters: {}
    - "profit_and_loss": Computes gross revenue, COGS food cost, labor, and net margin.
      parameters: { "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }
-   - "gst_report": Calculates CGST, SGST, and tax filings grouped by tax rate.
+   - "gst_report": Calculates CGST, SGST, and tax filings grouped by tax rate. For EU VAT branches, groups VAT by rate instead (e.g. 7% / 19%).
      parameters: { "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }
    - "list_expenses": Lists operational and vendor expenses.
      parameters: { "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }

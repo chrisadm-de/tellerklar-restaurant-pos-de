@@ -14,6 +14,8 @@ const svc = () =>
     {} as never,
     {} as never,
     {} as never,
+    {} as never, // fiskaltrust-de
+    {} as never, // referrals
   );
 
 const menuItem = {

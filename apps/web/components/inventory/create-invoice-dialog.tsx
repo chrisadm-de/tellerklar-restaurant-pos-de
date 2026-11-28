@@ -99,7 +99,7 @@ export function CreateInvoiceDialog({ branchId }: { branchId: string | null }) {
               maxLength={20000}
               value={pasted}
               onChange={(e) => setPasted(e.target.value)}
-              placeholder={t("Invoice No: FF/2026/0457\nDate: 03/11/2026\nGrand Total: ₹ 4,500.00")}
+              placeholder={t("Invoice No: FF/2026/0457\nDate: 03/11/2026\nGrand Total: € 1.234,56")}
             />
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">{t("Copy the text from the PDF or email. Nothing is saved until you add the invoice.")}</p>
@@ -117,7 +117,7 @@ export function CreateInvoiceDialog({ branchId }: { branchId: string | null }) {
                   <p className="font-medium">
                     {parsed.requiresReview ? t("Please check these fields before saving") : t("Filled in. Please confirm the details.")}
                   </p>
-                  {parsed.supplierName && <p className="text-muted-foreground">{t("Supplier on invoice: {supplierName}", { supplierName: parsed.supplierName })}{parsed.gstin ? t(" · GSTIN {gstin}", { gstin: parsed.gstin }) : ""}</p>}
+                  {parsed.supplierName && <p className="text-muted-foreground">{t("Supplier on invoice: {supplierName}", { supplierName: parsed.supplierName })}{parsed.gstin ? t(" · GSTIN {gstin}", { gstin: parsed.gstin }) : parsed.vatId ? ` · VAT ID ${parsed.vatId}` : ""}</p>}
                   {parsed.warnings.map((w) => (
                     <p key={w}>{w}</p>
                   ))}

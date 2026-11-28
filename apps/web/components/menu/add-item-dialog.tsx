@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/lib/i18n/context";
 import { ImagePlus, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +32,7 @@ import {
   type MenuCategory,
 } from "@/hooks/use-menu";
 import { useDisplaySettings } from "@/hooks/use-settings";
+import { TAX_REGIME_PRESETS } from "@nodedr-restaurant/types";
 import { ApiError } from "@/lib/api";
 
 export function AddItemDialog({
@@ -49,6 +50,15 @@ export function AddItemDialog({
   const [price, setPrice] = useState("");
   const [halfPrice, setHalfPrice] = useState("");
   const [taxRatePercent, setTaxRatePercent] = useState("5");
+
+  // Set the default tax rate from the branch's tax regime preset once
+  // settings are loaded, so e.g. EU_VAT branches get 7% instead of the
+  // India-GST default of 5%.
+  useEffect(() => {
+    if (settings?.branch?.taxRegime) {
+      setTaxRatePercent(String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate));
+    }
+  }, [settings?.branch?.taxRegime]);
   const [isVeg, setIsVeg] = useState(true);
   const [optionDrafts, setOptionDrafts] = useState<GroupDraft[]>([]);
   const [savingOptions, setSavingOptions] = useState(false);
@@ -69,7 +79,11 @@ export function AddItemDialog({
     setCategoryId("");
     setStationId("");
     setPrice("");
-    setTaxRatePercent("5");
+    setTaxRatePercent(
+      settings?.branch?.taxRegime
+        ? String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate)
+        : "5",
+    );
     setIsVeg(true);
     setOptionDrafts([]);
     setImageUrl(undefined);

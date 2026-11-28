@@ -524,8 +524,11 @@ export interface ParsedInvoice {
   supplierName: string | null;
   gstin: string | null;
   gstinValid: boolean | null;
+  vatId: string | null;
+  vatIdValid: boolean | null;
   taxAmount: number | null;
   totalAmount: number | null;
+  currency: 'INR' | 'EUR' | null;
   confidence: number;
   requiresReview: boolean;
   warnings: string[];

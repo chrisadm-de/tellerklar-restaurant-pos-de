@@ -4051,3 +4051,94 @@ enum MyDataReceiptStatus {
   FAILED      // Submission failed permanently (after max retries)
   CANCELLED   // Cancelled via CancelInvoice at myDATA
 }
+
+// The business case behind a fiscal row. myDATA never edits a document, so a
+// correction is always a new document of its own type.
+enum MyDataDocumentType {
+  SALE    // POS receipt (myDATA 11.1) — the original sale
+  REFUND  // Return/refund of a paid sale (IsReturn/IsRefund, myDATA 11.4)
+}
+
+// ---------------------------------------------------------------------------
+// Germany — fiskaltrust.Middleware / KassenSichV (TSE) receipts
+// ---------------------------------------------------------------------------
+// One row per fiscalised business case. Like MyDataReceipt, a sale and its
+// refund are two documents: KassenSichV forbids editing a receipt in place, so
+// a correction is always a new receipt that references the original.
+//
+// The signing itself is done by fiskaltrust.Middleware (BYODC container on the
+// LAN, or fiskaltrust Cloud). The POS only stores what came back, because the
+// TSE signature, transaction number and signature counter are what an auditor
+// reconciles against the TSE's own journal.
+model FtReceipt {
+  id           String   @id @default(uuid())
+  orderId      String
+  orderNumber  String
+  branchId     String
+
+  // SALE or REFUND; see FtReceiptDocumentType.
+  documentType FtReceiptDocumentType @default(SALE)
+  // Set on REFUND rows only. The unique index is the idempotency guard, so a
+  // retried refund cannot fiscalise twice.
+  refundId     String?  @unique
+  // Set on REFUND rows only: the sale receipt it reverses (cbPreviousReceiptReference).
+  originalReceiptId String?
+
+  // The request as signed, kept for DSFinV-K export and for replay after a
+  // field bug: the exact charge/pay items that produced this receipt.
+  receiptCase  BigInt
+  chargeItems  String   // JSON array of FtChargeItem
+  payItems     String   // JSON array of FtPayItem
+  totalAmount  Decimal  @db.Decimal(12, 2)
+  currency     String   @default("EUR")
+  // Pinned at checkout so a retry does not re-date the document.
+  cbReceiptMoment DateTime @default(now())
+
+  status       FtReceiptStatus @default(PENDING)
+  // Which environment this row belongs to. A sandbox row is never submitted to
+  // a production middleware after the URL is switched.
+  sandbox      Boolean  @default(false)
+
+  // Filled after a successful sign. ftReceiptIdentification is the
+  // human-readable receipt id (e.g. "#20261127-112430"); ftReceiptNumber is the
+  // TSE-sequential counter and is kept as text because it can be large.
+  ftReceiptIdentification String?
+  ftReceiptNumber          String?
+  ftReceiptMoment          DateTime?
+  ftReceiptHash            String?
+
+  // KassenSichV signature (QR-code content, signature 0x4445…0001) and the TSE
+  // data an auditor cross-checks: serial, start time, signature counter,
+  // transaction number.
+  qrCodeData        String?
+  tseSerial         String?
+  tseStartTime      DateTime?
+  signatureCounter  String?
+  transactionNumber String?
+
+  // Retry tracking — sendPending increments on failure and moves to FAILED at
+  // MAX_RETRIES so a provider outage never silently drops a receipt.
+  retryCount   Int      @default(0)
+  lastError    String?
+  submittedAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId, status])
+  @@index([orderId, createdAt])
+  @@index([createdAt])
+}
+
+enum FtReceiptStatus {
+  PENDING     // Created, not yet signed by the middleware
+  SUBMITTED   // Signed, TSE data received
+  FAILED      // Signing failed permanently (after max retries)
+}
+
+// KassenSichV never edits a document: a refund of a paid sale is its own
+// receipt (flagged as a return), separate from the sale row.
+enum FtReceiptDocumentType {
+  SALE    // Regular POS receipt (Beleg / Kassenbeleg)
+  REFUND  // Return of a paid sale, referencing the original receipt
+}

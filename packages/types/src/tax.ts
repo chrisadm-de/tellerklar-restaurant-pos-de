@@ -34,6 +34,8 @@ export interface TaxRegimePreset {
   splitCgstSgst: boolean;
   /** A couple of illustrative example rates — NOT prescriptive or legal advice. */
   exampleRates: string;
+  /** Sensible default tax rate (percent) for new menu items under this regime. */
+  defaultRate: number;
   /** Suggested default country (ISO 3166-1 alpha-2) when this regime is picked. */
   defaultCountry: string;
 }
@@ -47,6 +49,7 @@ export const TAX_REGIME_PRESETS: Record<TaxRegime, TaxRegimePreset> = {
     taxIdLabel: "GSTIN",
     splitCgstSgst: true,
     exampleRates: "5% / 12% / 18% (typical restaurant slabs)",
+    defaultRate: 5,
     defaultCountry: "IN",
   },
   US_SALES_TAX: {
@@ -57,6 +60,7 @@ export const TAX_REGIME_PRESETS: Record<TaxRegime, TaxRegimePreset> = {
     taxIdLabel: "Sales Tax / EIN",
     splitCgstSgst: false,
     exampleRates: "Varies by state/city — commonly 6–10%",
+    defaultRate: 8,
     defaultCountry: "US",
   },
   EU_VAT: {
@@ -66,7 +70,8 @@ export const TAX_REGIME_PRESETS: Record<TaxRegime, TaxRegimePreset> = {
     taxLabel: "VAT",
     taxIdLabel: "VAT No.",
     splitCgstSgst: false,
-    exampleRates: "Reduced rate often applies to dine-in food, e.g. 10% Germany / 10% Italy",
+    exampleRates: "Reduced rate often applies to dine-in food, e.g. 7% Germany (19% general rate) / 10% Italy",
+    defaultRate: 7,
     defaultCountry: "DE",
   },
   ES_IVA: {
@@ -77,6 +82,7 @@ export const TAX_REGIME_PRESETS: Record<TaxRegime, TaxRegimePreset> = {
     taxIdLabel: "NIF/CIF",
     splitCgstSgst: false,
     exampleRates: "10% (hospitality reduced rate) / 21% (general rate)",
+    defaultRate: 10,
     defaultCountry: "ES",
   },
   CUSTOM: {
@@ -87,6 +93,7 @@ export const TAX_REGIME_PRESETS: Record<TaxRegime, TaxRegimePreset> = {
     taxIdLabel: "Tax ID",
     splitCgstSgst: false,
     exampleRates: "Set per menu item",
+    defaultRate: 0,
     defaultCountry: "IN",
   },
 };

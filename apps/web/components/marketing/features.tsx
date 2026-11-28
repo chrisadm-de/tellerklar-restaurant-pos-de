@@ -16,7 +16,7 @@ const features = [
     icon: UtensilsCrossed,
     title: "Dine-in POS & billing",
     description:
-      "Modifiers, combos, split & merge bills, tips, gift cards, multi-payment checkout, and tax-inclusive GST pricing done right.",
+      "Modifiers, combos, split & merge bills, tips, gift cards, multi-payment checkout, and tax-inclusive GST/VAT pricing done right.",
   },
   {
     icon: ChefHat,

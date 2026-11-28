@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import type { IngredientUnit } from "@nodedr-restaurant/types";
+import { TAX_REGIME_PRESETS, type IngredientUnit } from "@nodedr-restaurant/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SearchSelect } from "@/components/ui/search-select";
 import { useCategories } from "@/hooks/use-menu";
+import { useDisplaySettings } from "@/hooks/use-settings";
 import { api, ApiError } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
@@ -34,6 +35,7 @@ export function VoucherAddItemDialog({ branchId, kind, existing, open, onOpenCha
   const { t } = useI18n();
   const qc = useQueryClient();
   const { data: categories } = useCategories(branchId);
+  const { data: settings } = useDisplaySettings(branchId);
   const finished = kind === "PREPARED";
   const [name, setName] = useState(existing?.name ?? "");
   const [unit, setUnit] = useState<IngredientUnit>(existing?.unit ?? (finished ? "PIECE" : "KG"));
@@ -42,6 +44,12 @@ export function VoucherAddItemDialog({ branchId, kind, existing, open, onOpenCha
   const [categoryId, setCategoryId] = useState("");
   const [price, setPrice] = useState("");
   const [tax, setTax] = useState("");
+
+  // Regime-aware tax placeholder — e.g. "7" for EU_VAT (Germany) instead
+  // of the India-GST default "5".
+  const taxPlaceholder = settings?.branch?.taxRegime
+    ? String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate)
+    : "5";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -109,7 +117,7 @@ export function VoucherAddItemDialog({ branchId, kind, existing, open, onOpenCha
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1.5"><Label htmlFor="va-price">{t("Selling price (tax included)")}</Label><Input id="va-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} required /></div>
-                    <div className="flex flex-col gap-1.5"><Label htmlFor="va-tax">{t("Tax rate %")}</Label><Input id="va-tax" inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} placeholder="e.g. 5" required /></div>
+                    <div className="flex flex-col gap-1.5"><Label htmlFor="va-tax">{t("Tax rate %")}</Label><Input id="va-tax" inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} placeholder={`e.g. ${taxPlaceholder}`} required /></div>
                   </div>
                   <p className="text-xs text-muted-foreground">{t("Each sale takes one {value} out of this item's stock.", { value: fmt.unit(unit) })}</p>
                 </>

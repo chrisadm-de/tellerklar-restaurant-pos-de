@@ -57,6 +57,8 @@ import {
 } from '../../common/online-price';
 import { ReferralsService } from '../referrals/referrals.service';
 import { VerifactuService } from '../verifactu/verifactu.service';
+import { MyDataService } from '../mydata/mydata.service';
+import { FiskaltrustDeService } from '../fiskaltrust-de/fiskaltrust-de.service';
 import { fromMinor } from '../../payment-gateways/money';
 
 const KOT_FORWARD_STATUSES = [
@@ -81,6 +83,8 @@ export class OrdersService {
     private readonly marketing: MarketingService,
     private readonly webhooks: WebhooksService,
     private readonly verifactu: VerifactuService,
+    private readonly mydata: MyDataService,
+    private readonly fiskaltrustDe: FiskaltrustDeService,
     private readonly referrals: ReferralsService,
   ) {}
 
@@ -2115,6 +2119,13 @@ export class OrdersService {
         // Spain VERI*FACTU: the sale's fiscal record is written in this same transaction, so a sale
         // is never paid without it (and a failure to produce it rolls the payment back).
         await this.verifactu.recordPaidOrder(tx, orderId);
+        // Greece myDATA (AADE): same transaction, same guarantee. A no-op unless
+        // myDATA is enabled for this deployment (see MyDataService.isEnabled).
+        await this.mydata.recordPaidOrder(tx, orderId);
+        // Germany KassenSichV (TSE): same transaction, same guarantee. The
+        // service is a no-op unless it is enabled AND the branch country is DE,
+        // so a German branch can never be fiscalised with Greek/Indian rules.
+        await this.fiskaltrustDe.recordPaidOrder(tx, orderId);
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -2641,6 +2652,28 @@ export class OrdersService {
         });
       }
       await this.verifactu.recordRefund(tx, orderId, created.id, dto.amount);
+      // Greece myDATA: same guarantee as the sale — money may not leave without
+      // a fiscal record. A refund of a paid sale is a new document flagged
+      // IsReturn/IsRefund; it references the original sale receipt.
+      await this.mydata.recordRefund(
+        tx,
+        orderId,
+        created.id,
+        dto.amount,
+        dto.method,
+        dto.returnedItems,
+      );
+      // Germany KassenSichV: same guarantee. A refund of a paid sale is its own
+      // receipt flagged as a return, referencing the original sale. No-op unless
+      // enabled AND the branch country is DE.
+      await this.fiskaltrustDe.recordRefund(
+        tx,
+        orderId,
+        created.id,
+        dto.amount,
+        dto.method,
+        dto.returnedItems,
+      );
       await this.reverseRefundPoints(tx, {
         branchId,
         orderId,
