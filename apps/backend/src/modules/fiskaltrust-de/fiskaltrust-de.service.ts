@@ -750,6 +750,38 @@ export class FiskaltrustDeService {
     // middleware did not sign (sandbox without a linked TSE, queue not started,
     // error state).
     const qrSig = sigOf(sigs, 0x001n, 'kassensichv') ?? sigOf(sigs, 0x001n, 'qr');
+    // A sandbox cashbox has no TSE: the queue accepts and journals the receipt
+    // but answers with a single placeholder signature (type "0", caption
+    // "S A N D B O X"). Treating that as an error made every successful
+    // sandbox receipt look failed and triggered up to MAX_RETRIES duplicate
+    // submissions — visible as repeated identical receipts in the portal
+    // queue. In sandbox mode the acknowledgement itself is the proof of
+    // fiscalisation; production still demands the real 0x…0001 signature.
+    const sandboxPlaceholder =
+      sigs.length === 1 &&
+      sigs[0].ftSignatureType === '0' &&
+      /sandbox/i.test(sigs[0].caption);
+    if (this.isSandbox && sandboxPlaceholder) {
+      return {
+        qrCodeData: sigs[0].data || 'sandbox-unsigned',
+        receiptIdentification:
+          data.ftReceiptIdentification ??
+          data.ftReceiptJournal?.ftReceiptIdentification ??
+          '',
+        receiptNumber:
+          (data.ftReceiptJournal?.ftReceiptNumber ??
+            data.ftReceiptIdentification ??
+            '') as string,
+        receiptMoment:
+          data.ftReceiptJournal?.ftReceiptMoment ??
+          data.ftReceiptMoment ??
+          new Date().toISOString(),
+        tseSerial: 'sandbox',
+        transactionNumber: '',
+        signatureCounter: '',
+        sandbox: true,
+      };
+    }
     if (!qrSig || !qrSig.data) {
       throw new Error(
         'fiskaltrust returned no KassenSichV signature. ' +
