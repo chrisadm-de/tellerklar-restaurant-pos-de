@@ -760,7 +760,8 @@ export class FiskaltrustDeService {
     const sandboxPlaceholder =
       sigs.length === 1 &&
       sigs[0].ftSignatureType === '0' &&
-      /sandbox/i.test(sigs[0].caption);
+      // fiskaltrust renders the caption letter-spaced: "S A N D B O X".
+      /s\s*a\s*n\s*d\s*b\s*o\s*x/i.test(sigs[0].caption);
     if (this.isSandbox && sandboxPlaceholder) {
       return {
         qrCodeData: sigs[0].data || 'sandbox-unsigned',
