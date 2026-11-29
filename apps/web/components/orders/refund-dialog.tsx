@@ -61,9 +61,66 @@ export function RefundDialog({
   const [returned, setReturned] = useState<Record<string, number>>({});
   const { data: order } = useQuery({
     queryKey: ["orders", "refund-items", branchId, orderId],
-    queryFn: () => api.get<{ items: { id: string; nameSnapshot: string; quantity: number }[] }>(`/orders/${orderId}?branchId=${branchId}`),
+    queryFn: () =>
+      api.get<{
+        items: {
+          id: string;
+          nameSnapshot: string;
+          quantity: number;
+          unitPriceSnapshot: number;
+          lineTotal: number;
+          modifiers: { priceAdjSnapshot: number }[];
+        }[];
+      }>(`/orders/${orderId}?branchId=${branchId}`),
     enabled: open && !!branchId,
   });
+
+  /**
+   * Per-unit price of an order item: base unit price plus modifier surcharges.
+   * Falls back to the line total spread over the sold quantity when the base
+   * price is missing on an old order, so the derived amount still adds up.
+   */
+  const unitPriceOf = (item: NonNullable<typeof order>["items"][number]) => {
+    const adj = (item.modifiers ?? []).reduce(
+      (sum, m) => sum + (Number(m.priceAdjSnapshot) || 0),
+      0,
+    );
+    if (adj !== 0 || item.unitPriceSnapshot > 0) {
+      return Number(item.unitPriceSnapshot) + adj;
+    }
+    const qty = Math.max(1, Number(item.quantity) || 1);
+    return Number(item.lineTotal) / qty;
+  };
+
+  /** Money handed back for the currently marked units. */
+  const deriveReturnedAmount = (
+    returnedMap: Record<string, number>,
+  ): number | null => {
+    if (!order) return null;
+    const entries = Object.entries(returnedMap).filter(([, q]) => q > 0);
+    if (entries.length === 0) return null;
+    const byId = new Map(order.items.map((i) => [i.id, i]));
+    return entries.reduce((sum, [id, qty]) => {
+      const item = byId.get(id);
+      return item ? sum + unitPriceOf(item) * qty : sum;
+    }, 0);
+  };
+
+  /**
+   * Marking units to return recomputes the refund amount from those units, so
+   * an item-level return never leaves a stale full-receipt amount in the form.
+   * Clearing every quantity restores the full remaining amount.
+   */
+  const setReturnedAndAmount = (next: Record<string, number>) => {
+    setReturned(next);
+    const derived = deriveReturnedAmount(next);
+    if (derived !== null) {
+      const capped = Math.min(Math.round(derived * 100) / 100, effectiveMax);
+      setAmount(String(capped));
+    } else {
+      setAmount(String(effectiveMax));
+    }
+  };
 
   const returnedItems = () =>
     Object.entries(returned)
@@ -177,7 +234,10 @@ export function RefundDialog({
                     className="h-9 w-20"
                     value={returned[item.id] ?? 0}
                     onChange={(e) =>
-                      setReturned({ ...returned, [item.id]: Math.max(0, Math.min(item.quantity, Math.floor(Number(e.target.value) || 0))) })
+                      setReturnedAndAmount({
+                        ...returned,
+                        [item.id]: Math.max(0, Math.min(item.quantity, Math.floor(Number(e.target.value) || 0))),
+                      })
                     }
                   />
                 </div>
