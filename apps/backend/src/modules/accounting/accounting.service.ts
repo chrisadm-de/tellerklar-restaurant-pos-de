@@ -402,6 +402,10 @@ export class AccountingService {
     const cashSales = Number(sales._sum.amount ?? 0);
     const cashRefunds = Number(refunds._sum.amount ?? 0);
     const cashExpenses = Number(expenses._sum.amount ?? 0);
+    const netMovements = netCashMovements(
+      movements.map((m) => ({ kind: m.kind, amount: Number(m.amount) })),
+    );
+
     return {
       businessDate: date,
       openingFloat,

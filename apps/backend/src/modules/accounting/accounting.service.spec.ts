@@ -137,4 +137,36 @@ describe('AccountingService reports', () => {
     ).rejects.toThrow(/already closed/);
     expect(prisma.expense.create).not.toHaveBeenCalled();
   });
+
+  it('records a payout and blocks movements on a closed day', async () => {
+    const { svc, prisma } = setup();
+    (prisma as any).cashMovement = {
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn(async (a: any) => a.data),
+      findFirst: jest.fn().mockResolvedValue(null),
+    };
+    await svc.createMovement('b1', 'u1', {
+      businessDate: '2026-10-04',
+      kind: 'PAYOUT',
+      amount: 200,
+      reason: 'Safe drop',
+    } as never);
+    expect((prisma as any).cashMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ kind: 'PAYOUT', amount: 200 }),
+      }),
+    );
+
+    prisma.cashClosing.findUnique.mockResolvedValue({ id: 'close1' });
+    await expect(
+      svc.createMovement('b1', 'u1', {
+        businessDate: '2026-10-04',
+        kind: 'PAY_IN',
+        amount: 100,
+        reason: 'Change fund',
+      } as never),
+    ).rejects.toThrow(/already closed/);
+    expect((prisma as any).cashMovement.create).toHaveBeenCalledTimes(1);
+  });
+
 });
