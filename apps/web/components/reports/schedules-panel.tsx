@@ -12,7 +12,7 @@ import { api, ApiError } from "@/lib/api";
 interface Schedule {
   id: string;
   reportKey: string;
-  frequency: "DAILY" | "WEEKLY" | "MONTHLY";
+  frequency: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
   format: string;
   recipients: string[];
   isActive: boolean;
@@ -20,7 +20,7 @@ interface Schedule {
   lastError: string | null;
 }
 
-const WHEN = { DAILY: "every day · yesterday", WEEKLY: "Mondays · previous 7 days", MONTHLY: "1st of the month · previous month" };
+const WHEN = { DAILY: "every day · yesterday", WEEKLY: "Mondays · previous 7 days", MONTHLY: "1st of the month · previous month", YEARLY: "1 Jan · previous year" };
 
 export function SchedulesPanel({
   branchId,
@@ -91,6 +91,7 @@ export function SchedulesPanel({
           <option value="DAILY">{t("Daily")}</option>
           <option value="WEEKLY">{t("Weekly")}</option>
           <option value="MONTHLY">{t("Monthly")}</option>
+          <option value="YEARLY">{t("Yearly")}</option>
         </select>
         <select aria-label={t("File format")} className={sel} value={format} onChange={(e) => setFormat(e.target.value)}>
           <option value="xlsx">{t("Excel (.xlsx)")}</option>

@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/require-await, @typescript-eslint/no-unsafe-return -- hand-built Prisma/jest mocks */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call */
+import type { FiskaltrustDeService } from '../fiskaltrust-de/fiskaltrust-de.service';
 import { AccountingService } from './accounting.service';
+
+// The fiskaltrust service is stubbed in every accounting spec: the cash
+// closing must work with the fiscal module off, and no spec may POST.
+const fiscalStub = { recordDailyClosing: jest.fn().mockResolvedValue(undefined) } as unknown as FiskaltrustDeService;
 
 // Guards the bug where report windows were cut at UTC midnight instead of
 // the restaurant's local midnight.
@@ -22,7 +27,7 @@ describe('AccountingService day windows', () => {
     };
     const time = { tzForBranch: jest.fn().mockResolvedValue('Asia/Kolkata') };
     return {
-      svc: new AccountingService(prisma as never, time as never),
+      svc: new AccountingService(prisma as never, time as never, fiscalStub),
       prisma,
     };
   }
@@ -35,6 +40,31 @@ describe('AccountingService day windows', () => {
     expect(range.lt.toISOString()).toBe('2026-10-04T18:30:00.000Z');
     expect(prisma.refund.aggregate.mock.calls[0][0].where.createdAt).toEqual(
       range,
+    );
+  });
+
+  it('queues a daily-closing fiscal receipt when a day is closed', async () => {
+    const { svc, prisma } = setup();
+    (prisma as any).cashClosing = {
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn(async (a: any) => a.data),
+    };
+    (prisma as any).periodClosing = {
+      findFirst: jest.fn().mockResolvedValue(null),
+    };
+    fiscalStub.recordDailyClosing.mockClear();
+    await svc.closeDay('b1', 'u1', {
+      businessDate: '2026-10-04',
+      openingFloat: 100,
+      countedCash: 100,
+    } as never);
+    expect((prisma as any).cashClosing.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ closedById: 'u1' }),
+      }),
+    );
+    expect(fiscalStub.recordDailyClosing).toHaveBeenCalledWith(
+      expect.objectContaining({ branchId: 'b1', businessDate: '2026-10-04' }),
     );
   });
 
@@ -81,6 +111,11 @@ describe('AccountingService reports', () => {
         create: jest.fn(async (a: any) => a.data),
       },
       cashClosing: { findUnique: jest.fn().mockResolvedValue(null) },
+      cashMovement: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      periodClosing: { findFirst: jest.fn().mockResolvedValue(null), findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]), create: jest.fn(async (a: any) => a.data) },
       payrollRun: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -98,7 +133,7 @@ describe('AccountingService reports', () => {
     };
     const time = { tzForBranch: jest.fn().mockResolvedValue('Asia/Kolkata') };
     return {
-      svc: new AccountingService(prisma as never, time as never),
+      svc: new AccountingService(prisma as never, time as never, fiscalStub),
       prisma,
     };
   }
@@ -184,4 +219,61 @@ describe('AccountingService reports', () => {
     expect((prisma as any).cashMovement.create).toHaveBeenCalledTimes(1);
   });
 
+  it('locks a month period and blocks days inside it', async () => {
+    const { svc, prisma } = setup();
+    (prisma as any).order = {
+      aggregate: jest.fn().mockResolvedValue({
+        _sum: { totalAmount: 1000, tipAmount: 0, taxAmount: 0 },
+        _count: { _all: 1 },
+      }),
+    };
+    (prisma as any).refund.aggregate = jest
+      .fn()
+      .mockResolvedValue({ _sum: { amount: 0 } });
+    (prisma as any).cashMovement.aggregate = jest
+      .fn()
+      .mockResolvedValue({ _sum: { amount: 0 } });
+    (prisma as any).cashClosing.findMany = jest.fn().mockResolvedValue([]);
+    const locked = await svc.lockPeriod('b1', 'u1', {
+      periodKind: 'MONTHLY',
+      periodStart: '2026-10-01',
+    } as never);
+    expect(locked.periodStart.toISOString().slice(0, 10)).toBe('2026-10-01');
+    expect(locked.periodEnd.toISOString().slice(0, 10)).toBe('2026-10-31');
+    expect((prisma as any).periodClosing.create).toHaveBeenCalledTimes(1);
+
+    // Second lock of the same period is rejected.
+    (prisma as any).periodClosing.findUnique.mockResolvedValue({ id: 'pc1' });
+    await expect(
+      svc.lockPeriod('b1', 'u1', {
+        periodKind: 'MONTHLY',
+        periodStart: '2026-10-01',
+      } as never),
+    ).rejects.toThrow(/already locked/);
+
+    // Days inside a locked period are frozen for cash movements.
+    (prisma as any).periodClosing.findUnique.mockResolvedValue(null);
+    (prisma as any).periodClosing.findFirst.mockResolvedValue({
+      id: 'pc1',
+      periodKind: 'MONTHLY',
+    });
+    await expect(
+      svc.createMovement('b1', 'u1', {
+        businessDate: '2026-10-04',
+        kind: 'PAY_IN',
+        amount: 100,
+        reason: 'Change fund',
+      } as never),
+    ).rejects.toThrow(/locked monthly closing/);
+  });
+
+  it('rejects a yearly lock that does not start on January 1st', async () => {
+    const { svc } = setup();
+    await expect(
+      svc.lockPeriod('b1', 'u1', {
+        periodKind: 'YEARLY',
+        periodStart: '2026-04-01',
+      } as never),
+    ).rejects.toThrow(/January 1st/);
+  });
 });

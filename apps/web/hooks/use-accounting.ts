@@ -57,6 +57,25 @@ export interface CashMovementRow {
   reason: string;
   note: string | null;
 }
+export interface PeriodClosingRow {
+  id: string;
+  periodKind: string;
+  periodStart: string;
+  periodEnd: string;
+  lockedAt: string;
+  netSales: string;
+  taxCollected: string;
+  refunds: string;
+  totalExpenses: string;
+  payrollCost: string;
+  cashSales: string;
+  cashExpenses: string;
+  payIns: string;
+  payouts: string;
+  cashVariance: string;
+  netProfit: string;
+  note: string | null;
+}
 export interface ProfitLoss {
   orders: number;
   grossCollected: number;
@@ -175,6 +194,13 @@ export function usePhoneTills(branchId: string | null) {
     enabled: !!branchId,
   });
 }
+export function usePeriodClosings(branchId: string | null) {
+  return useQuery({
+    queryKey: ["acct", "period-closings", branchId],
+    queryFn: () => api.get<PeriodClosingRow[]>(`/accounting/period-closings?${q(branchId)}`),
+    enabled: !!branchId,
+  });
+}
 export function useCashMovements(branchId: string | null, from: string, to: string) {
   return useQuery({
     queryKey: ["acct", "movements", branchId, from, to],
@@ -240,6 +266,11 @@ export function useAccountingActions(branchId: string | null) {
     }),
     deleteCashMovement: useMutation({
       mutationFn: (id: string) => api.delete(`/accounting/movements/${id}?${q(branchId)}`),
+      onSuccess: done,
+    }),
+    lockPeriod: useMutation({
+      mutationFn: (dto: { periodKind: string; periodStart: string; note?: string }) =>
+        api.post(`/accounting/period-closings?${q(branchId)}`, dto),
       onSuccess: done,
     }),
   };

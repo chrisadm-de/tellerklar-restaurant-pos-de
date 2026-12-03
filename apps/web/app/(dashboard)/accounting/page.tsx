@@ -20,6 +20,7 @@ import {
   useCashMovements,
   useClosingPreview,
   useClosings,
+  usePeriodClosings,
   usePhoneTills,
   useExpenses,
   useMyExpenses,
@@ -34,7 +35,7 @@ import { BalanceSheetTab, BankTab, BudgetsTab } from "@/components/accounting/fi
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
-const TABS = ["expenses", "petty cash", "cash close", "cash movements", "profit & loss", "balance sheet", "budgets", "bank", "gst", "branches"] as const;
+const TABS = ["expenses", "petty cash", "cash close", "cash movements", "period closings", "profit & loss", "balance sheet", "budgets", "bank", "gst", "branches"] as const;
 type Tab = (typeof TABS)[number];
 
 function monthRange() {
@@ -387,6 +388,74 @@ function CashMovements({ branchId }: { branchId: string | null }) {
   );
 }
 
+function PeriodClosings({ branchId }: { branchId: string | null }) {
+  const { data, isLoading } = usePeriodClosings(branchId);
+  const { lockPeriod } = useAccountingActions(branchId);
+  const { note: status, show, clear } = useStatusNote();
+  const [f, setF] = useState({ periodKind: "MONTHLY", periodStart: iso(new Date()).slice(0, 8) + "01", note: "" });
+
+  const submit = (e?: { preventDefault: () => void }) => {
+    e?.preventDefault();
+    lockPeriod.mutate(
+      { periodKind: f.periodKind, periodStart: f.periodStart, note: f.note || undefined },
+      {
+        onSuccess: () => {
+          show("success", "Period locked. Its figures are frozen.");
+          setF({ ...f, note: "" });
+        },
+        onError: (e) => show("error", errMsg(e)),
+      },
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <form onSubmit={submit} className="grid gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:grid-cols-2 lg:grid-cols-4">
+        <select
+          aria-label="Period kind"
+          value={f.periodKind}
+          onChange={(e) => setF({ ...f, periodKind: e.target.value })}
+          className="rounded-md border border-border bg-background px-3 py-2 text-sm"
+        >
+          <option value="MONTHLY">Month</option>
+          <option value="YEARLY">Year</option>
+        </select>
+        <Input aria-label="Period start" type="date" value={f.periodStart} onChange={(e) => setF({ ...f, periodStart: e.target.value })} />
+        <Input aria-label="Period note" placeholder="Note (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+        <div><Button type="submit" disabled={lockPeriod.isPending}>Lock period</Button></div>
+        <p className="sm:col-span-2 lg:col-span-4 text-xs text-muted-foreground">
+          Locking a month or year snapshots its figures and freezes them: cash closings, cash movements and
+          till-paid expenses inside the locked span can no longer change. Yearly closings must start on January 1st;
+          monthly closings on the 1st of a month.
+        </p>
+        <div className="sm:col-span-2 lg:col-span-4"><StatusNote note={status} onClear={clear} /></div>
+      </form>
+      <Card className="flex flex-col divide-y divide-border p-2">
+        {isLoading ? (
+          <Skeleton className="m-4 h-12" />
+        ) : data && data.length > 0 ? (
+          data.map((c) => (
+            <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+              <span>
+                <span className="font-medium">{c.periodKind === "YEARLY" ? `Year ${c.periodStart.slice(0, 4)}` : c.periodStart.slice(0, 7)}</span>
+                <span className="text-muted-foreground"> · locked {c.lockedAt.slice(0, 10)}{c.note && ` · ${c.note}`}</span>
+              </span>
+              <span className="text-muted-foreground">
+                sales {formatCurrency(c.netSales)} · expenses {formatCurrency(c.totalExpenses)} · payroll {formatCurrency(c.payrollCost)} ·{" "}
+                <span className={cn("font-medium", Number(c.netProfit) >= 0 ? "text-success" : "text-destructive")}>
+                  profit {formatCurrency(c.netProfit)}
+                </span>
+              </span>
+            </div>
+          ))
+        ) : (
+          <p className="p-6 text-center text-sm text-muted-foreground">No locked periods yet.</p>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 function ProfitLossTab({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
@@ -523,6 +592,7 @@ export default function AccountingPage() {
       {tab === "petty cash" && <PettyCashTab branchId={branchId} />}
       {tab === "cash close" && <CashClose branchId={branchId} />}
       {tab === "cash movements" && <CashMovements branchId={branchId} />}
+      {tab === "period closings" && <PeriodClosings branchId={branchId} />}
       {tab === "profit & loss" && <ProfitLossTab branchId={branchId} />}
       {tab === "balance sheet" && <BalanceSheetTab branchId={branchId} />}
       {tab === "budgets" && <BudgetsTab branchId={branchId} />}

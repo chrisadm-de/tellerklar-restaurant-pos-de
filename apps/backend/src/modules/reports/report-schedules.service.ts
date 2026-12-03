@@ -31,6 +31,9 @@ export function periodFor(frequency: ReportFrequency, today: string) {
     return { from: addDays(today, -7), to: addDays(today, -1) };
   }
   const [y, m] = today.split('-').map(Number);
+  if (frequency === 'YEARLY') {
+    return { from: `${y - 1}-01-01`, to: `${y - 1}-12-31` };
+  }
   const first = new Date(Date.UTC(y, m - 2, 1));
   const last = new Date(Date.UTC(y, m - 1, 0));
   return { from: iso(first), to: iso(last) };
@@ -49,6 +52,7 @@ export function isDue(
   const dom = Number(localDate.slice(8, 10));
   if (s.frequency === 'WEEKLY') return dow === 1; // Mondays
   if (s.frequency === 'MONTHLY') return dom === 1;
+  if (s.frequency === 'YEARLY') return dom === 1 && localDate.endsWith('-01-01');
   return true;
 }
 

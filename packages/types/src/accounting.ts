@@ -64,3 +64,12 @@ export const cashMovementSchema = z.object({
   clientRequestId: z.string().min(8).max(64).optional(),
 });
 export type CashMovementDto = z.infer<typeof cashMovementSchema>;
+
+/** Locks a calendar month/year per branch and snapshots its figures. */
+export const periodClosingSchema = z.object({
+  periodKind: z.enum(['MONTHLY', 'YEARLY']),
+  /** First day of the period, YYYY-MM-DD. */
+  periodStart: isoDate,
+  note: z.string().max(300).optional(),
+});
+export type PeriodClosingDto = z.infer<typeof periodClosingSchema>;

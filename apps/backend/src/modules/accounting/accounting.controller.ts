@@ -18,9 +18,11 @@ import {
   expenseDecisionSchema,
   cashMovementSchema,
   expenseSchema,
+  periodClosingSchema,
   type CashClosingDto,
   type CashMovementDto,
   type ExpenseDto,
+  type PeriodClosingDto,
   type SessionUser,
 } from '@nodedr-restaurant/types';
 import { Auth } from '../../common/decorators/auth.decorator';
@@ -196,6 +198,29 @@ export class AccountingController {
   ) {
     await this.access(u, branchId);
     return this.accounting.deleteMovement(branchId, id);
+  }
+
+  @Auth('accounting.manage')
+  @Get('period-closings')
+  async periodClosings(
+    @CurrentUser() u: SessionUser,
+    @Query('branchId') branchId: string,
+  ) {
+    await this.access(u, branchId);
+    return this.accounting.listPeriodClosings(branchId);
+  }
+
+  @Auth('accounting.manage')
+  @AuditAction('period.locked', 'PeriodClosing')
+  @Post('period-closings')
+  @UsePipes(new ZodValidationPipe(periodClosingSchema))
+  async lockPeriod(
+    @CurrentUser() u: SessionUser,
+    @Query('branchId') branchId: string,
+    @Body() body: PeriodClosingDto,
+  ) {
+    await this.access(u, branchId);
+    return this.accounting.lockPeriod(branchId, u.id, body);
   }
 
   @Auth('accounting.manage')

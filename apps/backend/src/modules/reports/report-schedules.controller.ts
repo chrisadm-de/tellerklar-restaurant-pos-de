@@ -23,7 +23,7 @@ import { ReportSchedulesService } from './report-schedules.service';
 
 const createSchema = z.object({
   reportKey: z.string().min(1).max(60),
-  frequency: z.enum(['DAILY', 'WEEKLY', 'MONTHLY']),
+  frequency: z.enum(['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']),
   format: z.enum(['csv', 'xlsx', 'pdf']),
   recipients: z.array(z.string().email()).min(1).max(10),
 });

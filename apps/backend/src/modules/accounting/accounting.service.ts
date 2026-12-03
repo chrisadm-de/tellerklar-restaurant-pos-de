@@ -2,17 +2,20 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type {
   CashClosingDto,
   CashMovementDto,
   ExpenseDto,
+  PeriodClosingDto,
 } from '@nodedr-restaurant/types';
 import { Prisma } from '@prisma/client';
 import { localDate, zonedRange } from '../../common/time';
 import { BranchTimeService } from '../../common/services/branch-time.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { FiskaltrustDeService } from '../fiskaltrust-de/fiskaltrust-de.service';
 import {
   expectedCash,
   gstSummary,
@@ -31,12 +34,16 @@ import {
 
 const dayStart = (d: string) => new Date(`${d}T00:00:00.000Z`);
 const dayAfter = (d: string) => new Date(dayStart(d).getTime() + 86_400_000);
+const isoDateOf = (d: Date) => d.toISOString().slice(0, 10);
 
 @Injectable()
 export class AccountingService {
+  private readonly logger = new Logger(AccountingService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly time: BranchTimeService,
+    private readonly fiscal: FiskaltrustDeService,
   ) {}
 
   // --- Expenses ------------------------------------------------------------
@@ -196,15 +203,12 @@ export class AccountingService {
       where: { id, branchId },
     });
     if (!expense) throw new NotFoundException('Expense not found');
-    const closed = await this.prisma.cashClosing.findUnique({
-      where: {
-        branchId_businessDate: { branchId, businessDate: expense.spentOn },
-      },
-    });
-    if (closed && expense.paidFromCash)
-      throw new BadRequestException(
-        'That day is already closed — the cash count includes this expense',
+    if (expense.paidFromCash) {
+      await this.assertDayOpen(
+        branchId,
+        expense.spentOn.toISOString().slice(0, 10),
       );
+    }
     await this.prisma.expense.delete({ where: { id } });
     return { ok: true };
   }
@@ -445,6 +449,7 @@ export class AccountingService {
   }
 
   async closeDay(branchId: string, userId: string, dto: CashClosingDto) {
+    await this.assertDayOpen(branchId, dto.businessDate);
     const existing = await this.prisma.cashClosing.findUnique({
       where: {
         branchId_businessDate: {
@@ -459,7 +464,11 @@ export class AccountingService {
       dto.businessDate,
       dto.openingFloat,
     );
-    return this.prisma.cashClosing.create({
+    // KassenSichV: closing the till creates a daily-closing receipt
+    // (0x4445…0007) in the fiskaltrust queue. Best-effort: the cash closing
+    // must succeed even when the fiscal module is off or the middleware is
+    // down — the pending row is retried by the 5-minute worker.
+    const closing = await this.prisma.cashClosing.create({
       data: {
         branchId,
         businessDate: dayStart(dto.businessDate),
@@ -473,6 +482,23 @@ export class AccountingService {
         closedById: userId,
       },
     });
+    try {
+      await this.fiscal.recordDailyClosing({
+        branchId,
+        businessDate: dto.businessDate,
+        cashSales: p.cashSales,
+        cashExpenses: p.cashExpenses,
+        payIns: p.payIns,
+        payouts: p.payouts,
+      });
+    } catch (err) {
+      // Never block the cash closing on the fiscal queue; the pending row
+      // either exists already (idempotent) or the error is transient.
+      this.logger.warn(
+        `Daily-closing receipt for ${dto.businessDate} not queued: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    return closing;
   }
 
   listClosings(branchId: string) {
@@ -486,18 +512,32 @@ export class AccountingService {
   // --- Cash movements (pay-in / payout) -------------------------------------
 
   /** A movement on a closed day would change the day's expected cash after
-   * the count was signed — block it like a post-close cash expense. */
+   * the count was signed — block it like a post-close cash expense. Also
+   * blocks days inside a locked month/year period. */
   private async assertDayOpen(branchId: string, businessDate: string) {
+    const date = dayStart(businessDate);
     const closed = await this.prisma.cashClosing.findUnique({
       where: {
         branchId_businessDate: {
           branchId,
-          businessDate: dayStart(businessDate),
+          businessDate: date,
         },
       },
     });
     if (closed)
       throw new BadRequestException('That day is already closed');
+    const locked = await this.prisma.periodClosing.findFirst({
+      where: {
+        branchId,
+        periodStart: { lte: date },
+        periodEnd: { gte: date },
+      },
+      select: { id: true, periodKind: true },
+    });
+    if (locked)
+      throw new BadRequestException(
+        `That day is inside a locked ${locked.periodKind.toLowerCase()} closing`,
+      );
   }
 
   async listMovements(branchId: string, from: string, to: string) {
@@ -538,6 +578,146 @@ export class AccountingService {
     );
     await this.prisma.cashMovement.delete({ where: { id } });
     return { ok: true };
+  }
+
+  // --- Monthly / yearly period closings -------------------------------------
+
+  /** A month or year span, validated against the chosen period kind. */
+  private static periodSpan(
+    periodKind: 'MONTHLY' | 'YEARLY',
+    periodStart: string,
+  ): { from: string; to: string } {
+    const [y, m] = periodStart.split('-').map(Number);
+    if (periodKind === 'MONTHLY') {
+      if (Number(periodStart.slice(8, 10)) !== 1)
+        throw new BadRequestException(
+          'periodStart must be the first day of the month',
+        );
+      const last = new Date(Date.UTC(y, m, 0));
+      return { from: periodStart, to: isoDateOf(last) };
+    }
+    if (m !== 1 || Number(periodStart.slice(8, 10)) !== 1)
+      throw new BadRequestException(
+        'periodStart must be January 1st for a yearly closing',
+      );
+    return { from: periodStart, to: `${y}-12-31` };
+  }
+
+  listPeriodClosings(branchId: string) {
+    return this.prisma.periodClosing.findMany({
+      where: { branchId },
+      orderBy: { periodStart: 'desc' },
+      take: 60,
+    });
+  }
+
+  async lockPeriod(branchId: string, userId: string, dto: PeriodClosingDto) {
+    const { from, to } = AccountingService.periodSpan(
+      dto.periodKind,
+      dto.periodStart,
+    );
+    const existing = await this.prisma.periodClosing.findUnique({
+      where: {
+        branchId_periodKind_periodStart: {
+          branchId,
+          periodKind: dto.periodKind,
+          periodStart: dayStart(dto.periodStart),
+        },
+      },
+    });
+    if (existing) throw new BadRequestException('This period is already locked');
+
+    // Snapshot the P&L figures via the existing report maths, over the whole
+    // period, in the branch's own calendar.
+    const tz = await this.time.tzForBranch(branchId);
+    const range = zonedRange(from, to, tz);
+    const [orders, refunds, expenses, runs, payInsAgg, payoutAgg, closings] =
+      await Promise.all([
+        this.prisma.order.aggregate({
+          where: { branchId, status: 'PAID', billedAt: range },
+          _sum: { totalAmount: true, tipAmount: true, taxAmount: true },
+          _count: { _all: true },
+        }),
+        this.prisma.refund.aggregate({
+          where: { createdAt: range, order: { branchId } },
+          _sum: { amount: true },
+        }),
+        this.prisma.expense.groupBy({
+          by: ['category'],
+          where: { branchId, spentOn: { gte: dayStart(from), lt: dayAfter(to) } },
+          _sum: { amount: true },
+        }),
+        this.prisma.payrollRun.findMany({
+          where: {
+            branchId,
+            status: { in: ['FINALIZED', 'PAID'] },
+            periodEnd: { gte: dayStart(from), lt: dayAfter(to) },
+          },
+          include: { lines: true },
+        }),
+        this.prisma.cashMovement.aggregate({
+          where: {
+            branchId,
+            businessDate: { gte: dayStart(from), lte: dayStart(to) },
+            kind: 'PAY_IN',
+          },
+          _sum: { amount: true },
+        }),
+        this.prisma.cashMovement.aggregate({
+          where: {
+            branchId,
+            businessDate: { gte: dayStart(from), lte: dayStart(to) },
+            kind: 'PAYOUT',
+          },
+          _sum: { amount: true },
+        }),
+        this.prisma.cashClosing.findMany({
+          where: { branchId, businessDate: { gte: dayStart(from), lte: dayStart(to) } },
+          select: { variance: true, cashSales: true, cashExpenses: true },
+        }),
+      ]);
+    const collected =
+      Number(orders._sum.totalAmount ?? 0) - Number(orders._sum.tipAmount ?? 0);
+    const tax = Number(orders._sum.taxAmount ?? 0);
+    const refunded = Number(refunds._sum.amount ?? 0);
+    const netSales = round2(collected - tax - refunded);
+    const totalExpenses = round2(
+      expenses.reduce((s, e) => s + Number(e._sum.amount ?? 0), 0),
+    );
+    const payrollCost = round2(
+      runs
+        .flatMap((r) => r.lines)
+        .reduce((s, l) => s + Number(l.netPay) - Number(l.tipShare), 0),
+    );
+    const netProfit = round2(netSales - totalExpenses - payrollCost);
+
+    return this.prisma.periodClosing.create({
+      data: {
+        branchId,
+        periodKind: dto.periodKind,
+        periodStart: dayStart(dto.periodStart),
+        periodEnd: dayStart(to),
+        netSales,
+        taxCollected: round2(tax),
+        refunds: round2(refunded),
+        totalExpenses,
+        payrollCost,
+        cashSales: round2(
+          closings.reduce((s, c) => s + Number(c.cashSales ?? 0), 0),
+        ),
+        cashExpenses: round2(
+          closings.reduce((s, c) => s + Number(c.cashExpenses ?? 0), 0),
+        ),
+        payIns: round2(Number(payInsAgg._sum.amount ?? 0)),
+        payouts: round2(Number(payoutAgg._sum.amount ?? 0)),
+        cashVariance: round2(
+          closings.reduce((s, c) => s + Number(c.variance ?? 0), 0),
+        ),
+        netProfit,
+        note: dto.note,
+        lockedById: userId,
+      },
+    });
   }
 
   // --- Reports -------------------------------------------------------------

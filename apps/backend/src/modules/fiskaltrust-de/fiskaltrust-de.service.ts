@@ -46,6 +46,7 @@ import { round2 } from '../../common/money';
 import {
   RECEIPT_CASE_POS,
   RECEIPT_CASE_CANCEL,
+  RECEIPT_CASE_DAILY_CLOSING,
   RECEIPT_FLAG_IS_RETURN,
   ITEM_RETURN_FLAG,
   PAY_TIP,
@@ -499,6 +500,84 @@ export class FiskaltrustDeService {
     this.logger.debug(
       `FtReceipt created for refund of ${order.orderNumber} ` +
         `(${isFullRefund ? 'full' : 'partial'}, pending signature)`,
+    );
+  }
+
+  /**
+   * Fiscal record for a day closing (Tagesabschluss, receipt case 0x4445…0007).
+   *
+   * KassenSichV: closing the till is a business case of its own — a
+   * daily-closing receipt that summarises the day and closes the TSE's day
+   * context. The row goes into the same FtReceipt queue as sale/refund
+   * receipts, so the existing 5-minute retry worker signs it with no extra
+   * wiring; ordering is by createdAt, so the closing receipt is signed after
+   * the day's sales but nothing depends on a precise gap.
+   *
+   * Idempotency: cbReceiptReference (orderNumber column) carries
+   * `daily-<branchId>-<businessDate>`, and the unique-ish guard is a
+   * findFirst for that reference before creating the row — a double
+   * closeDay call cannot fiscalise the same day twice.
+   */
+  async recordDailyClosing(input: {
+    branchId: string;
+    businessDate: string; // YYYY-MM-DD
+    cashSales: number;
+    cashExpenses: number;
+    payIns: number;
+    payouts: number;
+  }): Promise<void> {
+    if (!this.isEnabled) return;
+
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: input.branchId },
+      select: { country: true },
+    });
+    if (branch?.country !== 'DE') return;
+
+    const reference = `daily-${input.branchId}-${input.businessDate}`;
+    const existing = await this.prisma.ftReceipt.findFirst({
+      where: { orderNumber: reference, documentType: 'SALE' },
+      select: { id: true },
+    });
+    if (existing) return;
+
+    // Net till movement of the day: what the closing receipt summarises. Pay
+    // items describe the cash flow; charge items stay empty because a
+    // Tagesabschluss sells nothing (the day's sales were signed as their own
+    // POS receipts).
+    const net = round2(
+      input.cashSales + input.payIns - input.payouts - input.cashExpenses,
+    );
+    const payItems: FtPayItem[] = [
+      {
+        Description: 'Cash',
+        Amount: net,
+        Position: 1,
+        ftPayItemCase: payItemCase('CASH'),
+      },
+    ];
+
+    await this.prisma.ftReceipt.create({
+      data: {
+        orderId: reference,
+        orderNumber: reference,
+        branchId: input.branchId,
+        documentType: 'SALE',
+        receiptCase: RECEIPT_CASE_DAILY_CLOSING,
+        chargeItems: JSON.stringify([]),
+        payItems: JSON.stringify(
+          payItems.map((pi) => ({ ...pi, ftPayItemCase: pi.ftPayItemCase.toString() })),
+        ),
+        totalAmount: net,
+        currency: 'EUR',
+        cbReceiptMoment: new Date(),
+        status: 'PENDING',
+        sandbox: this.isSandbox,
+      },
+    });
+
+    this.logger.log(
+      `FtReceipt daily closing created for ${input.businessDate} (pending signature)`,
     );
   }
 

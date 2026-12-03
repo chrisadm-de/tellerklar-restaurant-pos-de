@@ -130,6 +130,7 @@ model Branch {
   pettyCashEntries  PettyCashEntry[]
   purchaseReturns   PurchaseReturn[]
   cashMovements     CashMovement[]
+  periodClosings    PeriodClosing[]
   budgets           Budget[]
   bankTransactions  BankTransaction[]
   reportSchedules   ReportSchedule[]
@@ -385,6 +386,7 @@ model User {
   pettyCashEntries        PettyCashEntry[]     @relation("PettyCashEntryBy")
   purchaseReturns         PurchaseReturn[]     @relation("PurchaseReturnBy")
   cashMovementsRecorded   CashMovement[] @relation("CashMovementRecordedBy")
+  periodClosingsLocked    PeriodClosing[] @relation("PeriodClosingLockedBy")
 
   purchaseRequestsRequested PurchaseRequest[]   @relation("PurchaseRequestRequestedBy")
   purchaseRequestsApproved  PurchaseRequest[]   @relation("PurchaseRequestApprovedBy")
@@ -2421,6 +2423,43 @@ model PettyCashEntry {
 
   @@index([branchId, createdAt])
   @@map("petty_cash_entries")
+// Month/year closing. One row per branch and periodkind. Locking a period
+// freezes per-day cash closings and cash movements: no expense with
+// paidFromCash, movement or closing may still change a day inside the
+// locked span. The snapshot columns hold the figures at lock time so later
+// data edits never rewrite a signed period summary.
+model PeriodClosing {
+  id        String     @id @default(cuid())
+  branchId  String
+  branch    Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  // MONTHLY = calendar month; YEARLY = calendar year.
+  periodKind   String
+  periodStart  DateTime @db.Date
+  periodEnd    DateTime @db.Date
+  lockedAt     DateTime @default(now())
+
+  // Snapshot at lock time.
+  netSales      Decimal @db.Decimal(12, 2)
+  taxCollected  Decimal @db.Decimal(12, 2)
+  refunds       Decimal @db.Decimal(12, 2)
+  totalExpenses Decimal @db.Decimal(12, 2)
+  payrollCost   Decimal @db.Decimal(12, 2)
+  cashSales     Decimal @default(0) @db.Decimal(12, 2)
+  cashExpenses  Decimal @default(0) @db.Decimal(12, 2)
+  payIns        Decimal @default(0) @db.Decimal(12, 2)
+  payouts       Decimal @default(0) @db.Decimal(12, 2)
+  cashVariance  Decimal @default(0) @db.Decimal(12, 2)
+  netProfit     Decimal @db.Decimal(12, 2)
+
+  note String?
+  lockedById String
+  lockedBy   User   @relation("PeriodClosingLockedBy", fields: [lockedById], references: [id])
+
+  @@unique([branchId, periodKind, periodStart])
+  @@index([branchId, periodEnd])
+  @@map("period_closings")
+}
 // Mid-day cash drawer movements: money put into the till (pay-in, e.g. a
 // change fund top-up) or taken out mid-shift (payout, e.g. a supplier paid in
 // cash, a safe drop). Movements between openingFloat and the day's counted
@@ -2761,6 +2800,7 @@ enum ReportFrequency {
   DAILY
   WEEKLY
   MONTHLY
+  YEARLY
 }
 
 // Emails a report (CSV, XLSX or PDF attached) on a schedule through the
