@@ -16,8 +16,10 @@ import {
   cashClosingSchema,
   permissionSatisfied,
   expenseDecisionSchema,
+  cashMovementSchema,
   expenseSchema,
   type CashClosingDto,
+  type CashMovementDto,
   type ExpenseDto,
   type SessionUser,
 } from '@nodedr-restaurant/types';
@@ -157,6 +159,43 @@ export class AccountingController {
   ) {
     await this.access(u, branchId);
     return this.accounting.deleteExpense(branchId, id);
+  }
+
+  @Auth('accounting.manage')
+  @AuditAction('cash.movement_created', 'CashMovement')
+  @Post('movements')
+  @UsePipes(new ZodValidationPipe(cashMovementSchema))
+  async createMovement(
+    @CurrentUser() u: SessionUser,
+    @Query('branchId') branchId: string,
+    @Body() body: CashMovementDto,
+  ) {
+    await this.access(u, branchId);
+    return this.accounting.createMovement(branchId, u.id, body);
+  }
+
+  @Auth('accounting.manage')
+  @Get('movements')
+  async movements(
+    @CurrentUser() u: SessionUser,
+    @Query('branchId') branchId: string,
+    @Query('from') from: string,
+    @Query('to') to: string,
+  ) {
+    await this.access(u, branchId);
+    return this.accounting.listMovements(branchId, from, to);
+  }
+
+  @Auth('accounting.manage')
+  @AuditAction('cash.movement_deleted', 'CashMovement')
+  @Delete('movements/:id')
+  async deleteMovement(
+    @CurrentUser() u: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+  ) {
+    await this.access(u, branchId);
+    return this.accounting.deleteMovement(branchId, id);
   }
 
   @Auth('accounting.manage')

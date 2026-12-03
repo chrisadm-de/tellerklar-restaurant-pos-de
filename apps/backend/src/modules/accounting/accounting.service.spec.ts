@@ -16,6 +16,9 @@ describe('AccountingService day windows', () => {
       expense: {
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
       },
+      cashMovement: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     };
     const time = { tzForBranch: jest.fn().mockResolvedValue('Asia/Kolkata') };
     return {
@@ -33,6 +36,18 @@ describe('AccountingService day windows', () => {
     expect(prisma.refund.aggregate.mock.calls[0][0].where.createdAt).toEqual(
       range,
     );
+  });
+
+  it('includes pay-ins and payouts in the closing preview', async () => {
+    const { svc, prisma } = setup();
+    prisma.cashMovement.findMany.mockResolvedValue([
+      { kind: 'PAY_IN', amount: '500' },
+      { kind: 'PAYOUT', amount: '300' },
+    ]);
+    const r = await svc.closingPreview('b1', '2026-10-04', 1000);
+    expect(r.payIns).toBe(500);
+    expect(r.payouts).toBe(300);
+    expect(r.expectedCash).toBe(1200);
   });
 });
 

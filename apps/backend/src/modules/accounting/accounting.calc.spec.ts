@@ -1,4 +1,4 @@
-import { expectedCash, gstSummary } from './accounting.calc';
+import { expectedCash, gstSummary, netCashMovements } from './accounting.calc';
 
 describe('accounting maths', () => {
   it('backs tax out of tax-inclusive lines, grouped by rate', () => {

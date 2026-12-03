@@ -4,6 +4,7 @@
 -- expected till content, a payout lowers it; neither is P&L relevant.
 
 CREATE TABLE "cash_movements" (
+CREATE TABLE "CashMovement" (
   "id"                      TEXT NOT NULL,
   "branchId"                TEXT NOT NULL,
   "businessDate"            DATE NOT NULL,
@@ -23,3 +24,8 @@ CREATE INDEX "CashMovement_branchId_businessDate_idx" ON "cash_movements"("branc
 
 ALTER TABLE "cash_movements" ADD CONSTRAINT "CashMovement_branchId_fkey" FOREIGN KEY ("branchId") REFERENCES "branches"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "cash_movements" ADD CONSTRAINT "CashMovement_recordedById_fkey" FOREIGN KEY ("recordedById") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+CREATE UNIQUE INDEX "CashMovement_clientRequestId_key" ON "CashMovement"("clientRequestId");
+CREATE INDEX "CashMovement_branchId_businessDate_idx" ON "CashMovement"("branchId", "businessDate");
+
+ALTER TABLE "CashMovement" ADD CONSTRAINT "CashMovement_branchId_fkey" FOREIGN KEY ("branchId") REFERENCES "Branch"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "CashMovement" ADD CONSTRAINT "CashMovement_recordedById_fkey" FOREIGN KEY ("recordedById") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

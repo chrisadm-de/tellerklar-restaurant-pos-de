@@ -37,6 +37,8 @@ export interface ClosingPreview {
   openingFloat: number;
   cashSales: number;
   cashExpenses: number;
+  payIns: number;
+  payouts: number;
   expectedCash: number;
 }
 export interface ClosingRow {
@@ -45,6 +47,14 @@ export interface ClosingRow {
   expectedCash: string;
   countedCash: string;
   variance: string;
+  note: string | null;
+}
+export interface CashMovementRow {
+  id: string;
+  businessDate: string;
+  kind: string;
+  amount: string;
+  reason: string;
   note: string | null;
 }
 export interface ProfitLoss {
@@ -165,6 +175,13 @@ export function usePhoneTills(branchId: string | null) {
     enabled: !!branchId,
   });
 }
+export function useCashMovements(branchId: string | null, from: string, to: string) {
+  return useQuery({
+    queryKey: ["acct", "movements", branchId, from, to],
+    queryFn: () => api.get<CashMovementRow[]>(`/accounting/movements?${q(branchId)}&from=${from}&to=${to}`),
+    enabled: !!branchId,
+  });
+}
 export function useProfitLoss(branchId: string | null, from: string, to: string) {
   return useQuery({
     queryKey: ["acct", "pnl", branchId, from, to],
@@ -214,6 +231,15 @@ export function useAccountingActions(branchId: string | null) {
     closeDay: useMutation({
       mutationFn: (dto: { businessDate: string; openingFloat: number; countedCash: number; note?: string }) =>
         api.post(`/accounting/closing?${q(branchId)}`, dto),
+      onSuccess: done,
+    }),
+    addCashMovement: useMutation({
+      mutationFn: (dto: { businessDate: string; kind: string; amount: number; reason: string; note?: string }) =>
+        api.post(`/accounting/movements?${q(branchId)}`, dto),
+      onSuccess: done,
+    }),
+    deleteCashMovement: useMutation({
+      mutationFn: (id: string) => api.delete(`/accounting/movements/${id}?${q(branchId)}`),
       onSuccess: done,
     }),
   };

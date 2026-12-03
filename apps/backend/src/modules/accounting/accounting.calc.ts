@@ -57,6 +57,25 @@ export function expectedCash(
   cashSales: number,
   cashRefunds: number,
   cashExpenses: number,
+  netMovements = 0,
 ): number {
-  return round2(openingFloat + cashSales - cashRefunds - cashExpenses);
+  return round2(
+    openingFloat +
+      cashSales -
+      cashRefunds -
+      cashExpenses +
+      netMovements,
+  );
+}
+
+/** Signed cash drawn movements: pay-ins positive, payouts negative. */
+export function netCashMovements(
+  movements: { kind: string; amount: number }[],
+): number {
+  return round2(
+    movements.reduce(
+      (s, m) => s + (m.kind === 'PAY_IN' ? Number(m.amount) : -Number(m.amount)),
+      0,
+    ),
+  );
 }

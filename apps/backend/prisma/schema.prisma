@@ -129,6 +129,7 @@ model Branch {
   expenses          Expense[]
   pettyCashEntries  PettyCashEntry[]
   purchaseReturns   PurchaseReturn[]
+  cashMovements     CashMovement[]
   budgets           Budget[]
   bankTransactions  BankTransaction[]
   reportSchedules   ReportSchedule[]
@@ -383,6 +384,7 @@ model User {
   expensesCreated         Expense[]
   pettyCashEntries        PettyCashEntry[]     @relation("PettyCashEntryBy")
   purchaseReturns         PurchaseReturn[]     @relation("PurchaseReturnBy")
+  cashMovementsRecorded   CashMovement[] @relation("CashMovementRecordedBy")
 
   purchaseRequestsRequested PurchaseRequest[]   @relation("PurchaseRequestRequestedBy")
   purchaseRequestsApproved  PurchaseRequest[]   @relation("PurchaseRequestApprovedBy")
@@ -2419,6 +2421,34 @@ model PettyCashEntry {
 
   @@index([branchId, createdAt])
   @@map("petty_cash_entries")
+// Mid-day cash drawer movements: money put into the till (pay-in, e.g. a
+// change fund top-up) or taken out mid-shift (payout, e.g. a supplier paid in
+// cash, a safe drop). Movements between openingFloat and the day's counted
+// cash are expected-cash-neutral: a pay-in raises the expected till content
+// by its amount, a payout lowers it. Neither is revenue or an expense, so
+// both are excluded from P&L and GST.
+model CashMovement {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  businessDate DateTime @db.Date
+  // PAY_IN = money added to the drawer; PAYOUT = money removed from it.
+  kind    String
+  amount  Decimal @db.Decimal(12, 2)
+  // Short reason (safe drop, change fund, supplier, tip sweep, owner draw…).
+  reason  String
+  note    String?
+
+  recordedById String
+  recordedBy   User   @relation("CashMovementRecordedBy", fields: [recordedById], references: [id])
+  createdAt    DateTime @default(now())
+  // Set when entered on a phone offline: its event id, so a re-send never
+  // adds it twice.
+  clientRequestId String? @unique
+
+  @@index([branchId, businessDate])
+  @@map("cash_movements")
 }
 
 // End-of-day cash count. expectedCash = opening float + cash payments taken

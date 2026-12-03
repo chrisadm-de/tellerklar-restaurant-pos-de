@@ -53,3 +53,14 @@ export const pettyCashCountSchema = z.object({
   clientRequestId: z.string().min(8).max(64).optional(),
 });
 export type PettyCashCountDto = z.infer<typeof pettyCashCountSchema>;
+/** Mid-day cash drawer movement: money put into or taken out of the till. */
+export const cashMovementSchema = z.object({
+  businessDate: isoDate,
+  kind: z.enum(['PAY_IN', 'PAYOUT']),
+  amount: z.coerce.number().positive(),
+  reason: z.string().trim().min(1).max(60),
+  note: z.string().max(300).optional(),
+  /** Set when entered on a phone offline: re-sends never add it twice. */
+  clientRequestId: z.string().min(8).max(64).optional(),
+});
+export type CashMovementDto = z.infer<typeof cashMovementSchema>;
