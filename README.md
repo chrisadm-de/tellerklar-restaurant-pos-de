@@ -9,7 +9,7 @@
 
 <div align="center">
 
-<img src="apps/web/public/logo.png" alt="OrderRestro logo" width="120">
+<img src="apps/web/public/logo.png" alt="TellerKlar logo" width="120">
 
 <img src="docs/orderrestro-cover.jpg" alt="Illustrative evening scene in an independent restaurant" width="100%">
 
@@ -29,27 +29,22 @@ dine-in, takeaway, delivery and kitchen operations.
 [![CasaOS / ZimaOS](https://img.shields.io/badge/CasaOS%20%2F%20ZimaOS-one--click%20app-1F6FEB)](casaos/README.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 [![Status](https://img.shields.io/badge/status-active%20development-orange.svg)](./ROADMAP.md)
-[![Sponsor](https://img.shields.io/badge/sponsor-Raktim94-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Raktim94)
 
-Developed by [NodeDR Infotech Private Limited](https://www.nodedr.com/)
+TellerKlar is maintained by [chrisadm-de](https://github.com/chrisadm-de). The
+upstream project, Nodedr OrderRestro, is developed by
+[NodeDR Infotech Private Limited](https://www.nodedr.com/) and Raktim Ranjit —
+see [NOTICE](./NOTICE) and [COPYRIGHT](./COPYRIGHT).
 
-**Powered by [SendLayer](https://sendlayer.com/?utm_source=orderrestro&utm_campaign=opensource-sponsorship).**
-
-**[Try the live demo](https://orderrestro-demo.nodedrdev.com/demo)** (sample data, no sign-up, resets every 3 hours) · **[Try OrderRestro](https://orderrestro.nodedr.com/)** · **[Case study](https://www.raktimranjit.com/projects/orderrestro)** · **[Maintainer: Raktim Ranjit](https://www.raktimranjit.com/)**
-
-<p align="center">
-  <a href="https://orderrestro.nodedr.com/"><img src="https://img.shields.io/badge/Go%20to%20the%20OrderRestro%20website-orderrestro.nodedr.com-E0234E?style=for-the-badge" alt="Go to the OrderRestro website"></a>
-  <a href="https://play.google.com/store/apps/details?id=com.nodedr.orderrestro&pcampaignid=web_share"><img src="https://img.shields.io/badge/Get%20it%20on-Google%20Play-3DDC84?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get OrderRestro on Google Play"></a>
-</p>
+**[Source and issues](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de)** · **[Changes since the fork](./CHANGELOG.md)** · **[Upstream project](https://github.com/Raktim94/nodedr-restaurant-pos)**
 
 <p align="center">
-  <img src="docs/assets/hero-animated.svg" alt="Nodedr OrderRestro: animated overview with an illustrative sample screen" width="100%">
+  <img src="docs/assets/hero-animated.svg" alt="TellerKlar: animated overview with an illustrative sample screen" width="100%">
 </p>
 
 
-[Install](#install-orderrestro) ·
+[Install](#install-tellerklar) ·
 [Quick Start](#quick-start) ·
-[How to use](#how-to-use-orderrestro) ·
+[How to use](#how-to-use-tellerklar) ·
 [Full tutorial](./TUTORIAL.md) ·
 [Features](#features) ·
 [Screenshots](#screenshots) ·
@@ -61,34 +56,37 @@ Developed by [NodeDR Infotech Private Limited](https://www.nodedr.com/)
 
 ---
 
-## Install OrderRestro
+## Install TellerKlar
 
 Pick the one that fits. The server (back office, tills, kitchen display) runs on a PC, mini PC, NAS or VPS; the phone app connects to it or works offline on its own.
 
 | Where | Install |
 | --- | --- |
-| **Android phone / tablet** | [Get it on Google Play](https://play.google.com/store/apps/details?id=com.nodedr.orderrestro&pcampaignid=web_share) (package `com.nodedr.orderrestro`) |
-| **Ubuntu / Debian server** (amd64, arm64) | `curl -fsSL https://orderrestro.nodedr.com/install-linux.sh \| sudo bash`, then open `http://<server>:1995` |
-| **Any Linux / macOS / WSL2 with Docker** | `git clone https://github.com/Raktim94/nodedr-restaurant-pos.git && cd nodedr-restaurant-pos && ./install.sh` |
-| **CasaOS / ZimaOS** | App Store, then **Install a customized app**, and paste `https://raw.githubusercontent.com/Raktim94/nodedr-restaurant-pos/master/casaos/docker-compose.yml` ([steps](casaos/README.md)) |
-| **Windows 10/11** | [Get it from the Microsoft Store](https://apps.microsoft.com/detail/9NRG9BVFCMN5), or run `winget install --id 9NRG9BVFCMN5 --source msstore` in PowerShell ([build notes](windows/msix/README.md)) |
-| **Downloads and checksums** | [Latest release](https://github.com/Raktim94/nodedr-restaurant-pos/releases/latest) (`.deb` for amd64 and arm64, with `.sha256` files) |
+| **Android phone / tablet** | Build the APK from [`mobile/`](./mobile/README.md) — this fork publishes no Play Store listing |
+| **Ubuntu / Debian server** (amd64, arm64) | `curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/packaging/deb/install-linux.sh \| sudo bash`, then open `http://<server>:1995` |
+| **Any Linux / macOS / WSL2 with Docker** | `git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git && cd tellerkar-restaurant-pos-de && ./install.sh` |
+| **CasaOS / ZimaOS** | **Install a customized app**, and paste `https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/casaos/docker-compose.yml` ([steps](casaos/README.md)) |
+| **Windows 10/11** | Build the MSIX client from [`windows/msix/`](./windows/msix/README.md) — this fork publishes no Store listing |
+| **Downloads and checksums** | [Releases of this fork](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/releases) (`.deb` for amd64 and arm64, with `.sha256` files) |
 
 After the server is up, open it in a browser and create your restaurant at `/signup`. First-run setup asks for a setup token that only the server operator can read; see [docs/FIRST-RUN-SETUP.md](docs/FIRST-RUN-SETUP.md). Details, Docker setup and manual install are in [Quick start](#quick-start).
 
 ## Integrate with AI Coding Agents
 
-Building a restaurant website or app on OrderRestro? Point your coding agent at [`prompts/AI_INTEGRATION_PROMPT.md`](prompts/AI_INTEGRATION_PROMPT.md) (verified endpoints, scopes, server-side Next.js pattern, MCP setup, test checklist). See also [`AGENTS.md`](AGENTS.md) and [`llms.txt`](llms.txt).
+Building a restaurant website or app on TellerKlar? Point your coding agent at [`prompts/AI_INTEGRATION_PROMPT.md`](prompts/AI_INTEGRATION_PROMPT.md) (verified endpoints, scopes, server-side Next.js pattern, MCP setup, test checklist). See also [`AGENTS.md`](AGENTS.md) and [`llms.txt`](llms.txt).
 
-## Watch OrderRestro on YouTube
+## Watch the walkthrough
 
-[![Watch the 17-minute OrderRestro walkthrough](https://img.youtube.com/vi/L7nXdduvExc/hqdefault.jpg)](https://youtu.be/L7nXdduvExc)
+[![Watch the 17-minute walkthrough](https://img.youtube.com/vi/L7nXdduvExc/hqdefault.jpg)](https://youtu.be/L7nXdduvExc)
 
-See the full walkthrough, from setup and menu pricing to orders, kitchen service, and reports.
+The upstream project's 17-minute walkthrough, from setup and menu pricing to
+orders, kitchen service and reports. It shows the upstream release; TellerKlar
+adds German fiscalisation (KassenSichV), XRechnung and a German UI on top of the
+same screens.
 
 ## What this is
 
-**Nodedr OrderRestro** is a purpose-built, offline-first Restaurant
+**TellerKlar** is a purpose-built, offline-first Restaurant
 Management System for restaurants, cafés, coffee shops, bakeries, fast
 food, fine dining, bars, food courts, cloud kitchens, and multi-branch
 chains. The whole stack — Postgres, API, and web app — runs on one local
@@ -96,8 +94,9 @@ server on the restaurant's own LAN: order-taking, billing, KDS, and
 printing all keep working with the WAN cable unplugged. No subscription,
 no forced cloud dependency, self-hosted by design.
 
-It's a sister project to [`nodedr-pos`](https://github.com/Raktim94/nodedr-pos)
-(the retail-shop POS), reusing its proven patterns — auth/session model,
+It descends from Nodedr OrderRestro, a sister project to
+[`nodedr-pos`](https://github.com/Raktim94/nodedr-pos) (the retail-shop POS),
+reusing its proven patterns — auth/session model,
 receipt rendering, ESC/POS printing, currency-rounding discipline — but
 built as its own codebase, because restaurant floor/kitchen/reservation
 operations and retail shop billing are different enough domains that
@@ -224,43 +223,50 @@ and on the guest QR ordering page. Staff can switch languages from the top bar w
 The browser remembers the choice. Restaurant records, including customer and dish names, keep
 the text entered by staff.
 
-### What's new in 1.47.8
+### Upstream release notes (inherited)
+
+The notes below describe the upstream releases this fork builds on. TellerKlar's
+own changes — German VAT, KassenSichV fiscalisation via fiskaltrust, XRechnung
+B2B invoices, the German UI and mobile app — are recorded in
+[CHANGELOG.md](./CHANGELOG.md).
+
+#### 1.47.8
 
 Kitchen tickets can be held and fired for course pacing (a separate Hold button; the normal Accept step is unchanged). Two new reports compare what recipes say you should have used with what production actually consumed: production variance and sales vs actual usage. Public QR orders are size-bounded, a report-only Content-Security-Policy with nonces is rolled out, setup errors and allergen validation follow the staff language, and scheduled-order release is batched. Three additive database migrations; update straight from 1.47.7. See [CHANGELOG-1.47.8](docs/CHANGELOG-1.47.8.md).
 
-### What's new in 1.47.7
+#### 1.47.7
 
 The POS menu cards are now all the same size and fit the pane they sit in, so names no longer split mid-word and a dish with a production-cost line no longer stretches its row. Payments and the offline queue work on plain-http local network servers, the app stays signed in when the server is briefly unreachable, and a phone-only sale refused by the server syncs once the dish exists there. See [CHANGELOG-1.47.7](docs/CHANGELOG-1.47.7.md).
 
-### What's new in 1.47.5
+#### 1.47.5
 
 The sidebar no longer opens by itself on hover or keyboard focus; the compact icons are plain links you can click straight away, and only the toggle in the top bar opens or closes it. See [CHANGELOG-1.47.5](docs/CHANGELOG-1.47.5.md).
 
-### What's new in 1.47.4
+#### 1.47.4
 
 UPI payment QR codes open correctly in UPI apps for personal and BharatPe-style ids ("bank name can't load" is fixed); new tables no longer stack on top of existing ones; sidebar pin button reachable; KDS and POS announce changes to screen readers; optional allergen declarations (off by default). See [CHANGELOG-1.47.4](docs/CHANGELOG-1.47.4.md).
 
-### What's new in 1.47.3
+#### 1.47.3
 
 Security: restaurants sharing one server are kept apart even when a request omits the branch; PIN sign-in locks per account. Allergy notes survive merging and splitting orders. See [CHANGELOG-1.47.3](docs/CHANGELOG-1.47.3.md). Earlier in 1.47.2: first-run setup needs a server-side setup token, sign-up stays closed after the first owner, and the app asks search engines not to index it. See [FIRST-RUN-SETUP](docs/FIRST-RUN-SETUP.md).
 
-### What's new in 1.47.0
+#### 1.47.0
 
 The staff dashboard follows the language picker on every page; a Paused view in Menu; paid bills, refunds, supplier payments and points history are never lost when an order, invoice or customer is deleted. See [CHANGELOG-1.47.0](docs/CHANGELOG-1.47.0.md).
 
-### What's new in 1.46.0
+#### 1.46.0
 
 Pause a dish until a return time; safer offline sync (a paging bug that could skip rows is fixed, and edits two devices disagree on are kept for review); backup restores verify checksums. See [CHANGELOG-1.46.0](docs/CHANGELOG-1.46.0.md) and [OFFLINE-ARCHITECTURE](docs/OFFLINE-ARCHITECTURE.md).
 
-### What's new in 1.45.0
+#### 1.45.0
 
 Split a bill by guest, purchase returns with supplier credit, a price-variance check, a better shopping list, a customer delivery tracking link, a balanced accounting journal export, expense approvals and a petty cash box, and reports that reach back five years with a read-only bill view. See [CHANGELOG-1.45.0](docs/CHANGELOG-1.45.0.md).
 
-### What's new in 1.44.0
+#### 1.44.0
 
 Reports rebuilt: a day book listing every bill with totals, drill-down from each day to its bills, quick date ranges and totals in every export. Order history searches any date range, admins can delete a finished bill from its detail window, and the Audit Log can be exported and can no longer be edited or deleted by anyone. See [CHANGELOG-1.44.0](docs/CHANGELOG-1.44.0.md).
 
-### What's new (1.42.1 and 1.42.2)
+#### 1.42.1 and 1.42.2
 
 Integrity and safety fixes from the November 2026 pull-request review (1.42.2 also fixes a rare checkout stall that 1.42.1 could show when several payments for one bill arrived at the same moment; update straight to 1.42.2):
 
@@ -275,7 +281,7 @@ Integrity and safety fixes from the November 2026 pull-request review (1.42.2 al
 - **Stored credentials:** the S3 backup secret and the sync API key are now encrypted at rest (existing values keep working and are re-encrypted the next time they are saved).
 - **CI** now runs the manufacturing e2e suite that a flag-matching bug had been skipping.
 
-### What's new (1.31)
+#### 1.31
 
 - **Manufacturing costs.** Record a production batch from what was really used and made, add labour/packaging/fuel, and see the cost per finished unit. Posting is one transaction; history never changes when prices change later. Optionally set the menu selling price from the same screen (separate permission, conflict-safe, with price history). Reports by day, item, ingredient, cost category, and price changes. Mobile-first five-step flow.
 - **Live table sessions.** The printed QR (or NFC card) only shows the menu. Staff open the table and give guests a short code; orders need it, and it dies when the bill is paid or staff reset it.
@@ -283,7 +289,7 @@ Integrity and safety fixes from the November 2026 pull-request review (1.42.2 al
 - **Customer-facing screen with adverts**, **paging buzzers**, a **hardware simulator**, saved **floor layouts**, **stock areas**, **stock take** and **shopping list**, and phones that work **offline** for sales, production, waste, stock receipts and clock in/out.
 - **Collapsible navigation**.
 
-## Why OrderRestro
+## Why TellerKlar
 
 - **UPI-first checkout (India)** — pick UPI and a QR for the exact bill
   amount appears at the till *and* on the customer-facing screen; a
@@ -298,7 +304,7 @@ Integrity and safety fixes from the November 2026 pull-request review (1.42.2 al
 - **India-ready** — GST (inclusive or exclusive), UPI, ₹ formatting, plus
   US sales tax, EU VAT and Spanish IVA for other markets.
 
-## How to use OrderRestro
+## How to use TellerKlar
 
 Start with the [screenshot-guided tutorial](./TUTORIAL.md) for the full
 first-run walkthrough. It covers sign-up, setup, daily service, and the
@@ -351,7 +357,7 @@ management tools with **56 screenshots of the app**.
 ## FAQ
 
 **Is there a free, open-source restaurant POS I can self-host?**
-Yes — OrderRestro is AGPL-3.0 and installs with `docker compose up`, or as
+Yes — TellerKlar is AGPL-3.0 and installs with `docker compose up`, or as
 a one-click app on CasaOS / ZimaOS.
 
 **Does it support UPI payments and GST billing?**
@@ -373,10 +379,10 @@ daily, weekly or monthly schedule through your own SMTP server.
 
 **What is not built yet?** Gateways beyond Razorpay, Stripe and Cashfree
 (Cashfree refunds are made in the Cashfree dashboard; Razorpay and Stripe
-refunds are sent from OrderRestro), direct accounting-software and
+refunds are sent from TellerKlar), direct accounting-software and
 delivery-platform connectors, weighing-scale and label printers, and a SQLite
 edition. Linux (`.deb`), Android and Windows (MSIX) installers exist; see
-[Install](#install-orderrestro). The
+[Install](#install-tellerklar). The
 [roadmap](./ROADMAP.md) is explicit about what is done and what is not.
 
 ## Tech stack
@@ -414,12 +420,16 @@ Postgres over the originally-specced SQLite — is in
 ### One-line install (Ubuntu / Debian, amd64 and arm64)
 
 ```bash
-curl -fsSL https://orderrestro.nodedr.com/install-linux.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/packaging/deb/install-linux.sh | sudo bash
 ```
 
 Installs the `nodedr-orderrestro` .deb (runs in Docker; installs Docker if
-missing). OrderRestro opens on port 1995. Direct downloads and checksums are on
-the [releases page](https://github.com/Raktim94/nodedr-restaurant-pos/releases/latest).
+missing) and pulls this fork's images. TellerKlar opens on port 1995. Direct
+downloads and checksums are on this fork's
+[releases page](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/releases).
+
+The package keeps the name `nodedr-orderrestro` so an existing install upgrades
+in place instead of appearing as a second product.
 
 ### Installing Docker
 
@@ -461,7 +471,7 @@ already bundled, which is all this project requires.
 ### One-click install
 
 ```bash
-git clone https://github.com/Raktim94/nodedr-restaurant-pos.git && cd nodedr-restaurant-pos && ./install.sh
+git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git && cd tellerkar-restaurant-pos-de && ./install.sh
 ```
 
 [`install.sh`](install.sh) generates a `.env` with random secrets (only if
@@ -484,8 +494,8 @@ If you'd rather run each step yourself (e.g. to set your own secrets instead
 of generated ones):
 
 ```bash
-git clone https://github.com/Raktim94/nodedr-restaurant-pos.git
-cd nodedr-restaurant-pos
+git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git
+cd tellerkar-restaurant-pos-de
 cp .env.example .env        # edit JWT_SECRET / POSTGRES_PASSWORD for anything beyond local dev
 docker compose up -d --build
 docker exec nodedr-restaurant-backend npx ts-node prisma/seed.ts   # optional: demo data + login; upsert-based, safe to re-run
@@ -603,25 +613,22 @@ docs/           Screenshots and supplementary docs
   logging uses the same function with `allowNegative: false`, since it has
   no such urgency. See `apps/backend/src/modules/inventory/stock.service.ts`.
 
-## Email sponsor
+## Email
 
-**Powered by [SendLayer](https://sendlayer.com/?utm_source=orderrestro&utm_campaign=opensource-sponsorship).** SendLayer sponsors OrderRestro with email service for the project. Self-hosted users can choose SendLayer or another SMTP provider. See the [SendLayer setup guide](docs/sendlayer-email.md).
+Any SMTP provider works. Upstream's SendLayer setup guide is still accurate for
+the mail settings: see [docs/sendlayer-email.md](docs/sendlayer-email.md).
 
-## Sponsor OrderRestro
+## Support
 
-OrderRestro is free: no subscription, no per-terminal fee, no paywalled features, and your data stays on your own server. It stays that way because people back it.
+TellerKlar is free: no subscription, no per-terminal fee, no paywalled features,
+and your data stays on your own server.
 
-If it saves your restaurant time or money, please consider sponsoring. Your support pays for:
-
-- faster releases and fixes for the bugs restaurants report
-- testing on real phones, printers and kitchen hardware
-- more languages, payment gateways and delivery integrations
-- security reviews, dependency updates and long-term upkeep
-- hosting for the website, demo and downloads
-
-[![Sponsor OrderRestro](https://img.shields.io/badge/Sponsor%20OrderRestro-%E2%9D%A4-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Raktim94)
-
-Can't sponsor? Starring the repo, telling another restaurant owner, reporting a bug or sending a translation helps just as much. Sponsoring never changes the license or unlocks hidden features. More at [orderrestro.nodedr.com/sponsor](https://orderrestro.nodedr.com/sponsor).
+This fork is maintained on a best-effort basis. [Open an
+issue](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/issues) for a
+bug report or a question; [CONTRIBUTING.md](./CONTRIBUTING.md) covers pull
+requests. To support the *upstream* project, use
+[github.com/sponsors/Raktim94](https://github.com/sponsors/Raktim94) — that is
+upstream's own sponsorship, not this fork's.
 
 ## Contributing
 
@@ -640,7 +647,8 @@ Thanks to everyone who has contributed: see [CONTRIBUTORS.md](./CONTRIBUTORS.md)
 ## License
 
 Copyright © 2026 [Nodedr Infotech Private Limited](https://www.nodedr.com/)
-and Raktim Ranjit. Licensed under the
+and Raktim Ranjit (upstream). Fork modifications © 2026 chrisadm-de.
+Licensed under the
 [GNU Affero General Public License v3.0](./LICENSE) (AGPL-3.0). In short:
 you're free to self-host, use, and modify this software for your
 restaurant or business. If you modify it and run that modified version
@@ -649,20 +657,23 @@ available to those users under the same license — this keeps
 improvements to a self-hosted business tool in the open rather than
 disappearing into a closed commercial fork.
 
-See [`MAINTAINERS.md`](./MAINTAINERS.md) for project maintainers.
+See [`MAINTAINERS.md`](./MAINTAINERS.md) for upstream project maintainers and
+[NOTICE](./NOTICE) for the fork's modification notice.
 
 ---
 
 <div align="center">
-<img src="apps/web/public/logo.png" alt="Nodedr OrderRestro" width="72">
+<img src="apps/web/public/logo.png" alt="TellerKlar" width="72">
 </div>
 
 
-## Case study
+## Background
 
-Read the [OrderRestro case study](https://www.raktimranjit.com/projects/orderrestro) for the product background and design decisions.
+Read the [upstream case study](https://www.raktimranjit.com/projects/orderrestro)
+for the product background and design decisions.
 
-Maintainer: [Raktim Ranjit](https://www.raktimranjit.com/)
+Upstream maintainer: [Raktim Ranjit](https://www.raktimranjit.com/) ·
+This fork: [chrisadm-de](https://github.com/chrisadm-de)
 
 ---
 
@@ -672,6 +683,15 @@ kitchen display system, KDS, restaurant inventory management, restaurant
 payroll and attendance, café POS, cloud kitchen software, QR table ordering,
 offline-first POS, NestJS, Next.js, PostgreSQL, Prisma, CasaOS, ZimaOS.</sub>
 
-## Commercial licence
+## Commercial licence and trademarks
 
-Licensed under the AGPL-3.0. A [commercial licence](COMMERCIAL-LICENSE.md) is available on request for use without the AGPL obligations. The NodeDR OrderRestro name and logo are not covered by the AGPL.
+This fork is licensed under the AGPL-3.0 only. The upstream commercial licence
+in [COMMERCIAL-LICENSE.md](./COMMERCIAL-LICENSE.md) is offered by the upstream
+copyright holder and **cannot be granted by this fork**; ask upstream if that is
+what you need. AGPL-3.0 §13 applies to TellerKlar as it does to upstream: if you
+run a modified version as a network service, you must offer its source to those
+users.
+
+Neither the Nodedr OrderRestro name and logo nor the TellerKlar name and logo are
+licensed under the AGPL. The upstream trademark policy is in
+[TRADEMARK_POLICY.md](./TRADEMARK_POLICY.md).
