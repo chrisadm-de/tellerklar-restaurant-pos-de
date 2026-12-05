@@ -113,18 +113,6 @@ export class AccountingService {
     throw new ConflictException('That request id was already used');
   }
 
-  private async assertDayOpen(branchId: string, date: string) {
-    const closed = await this.prisma.cashClosing.findUnique({
-      where: {
-        branchId_businessDate: { branchId, businessDate: dayStart(date) },
-      },
-    });
-    if (closed)
-      throw new BadRequestException(
-        'That day is already closed - the cash count includes its expenses',
-      );
-  }
-
   /** Expenses waiting for a decision, oldest first, with who submitted them. */
   pendingExpenses(branchId: string) {
     return this.prisma.expense.findMany({

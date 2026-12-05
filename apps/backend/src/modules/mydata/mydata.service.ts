@@ -255,7 +255,6 @@ const VAT_NORMAL        = 3n; // Normal VAT rate (24%)
 
 const VAT_DISCOUNTED_1  = 1n; // Discounted-1 VAT rate (13%)
 const VAT_DISCOUNTED_2  = 2n; // Discounted-2 VAT rate (6%)
-const VAT_NORMAL        = 3n; // Normal VAT rate (24%)
 const VAT_SUPER_REDUCED = 4n; // Super-reduced-1 VAT rate (4%)
 const VAT_ZERO          = 7n; // Zero VAT rate (0%)
 const VAT_NOT_TAXABLE   = 8n; // Not Taxable
@@ -541,7 +540,10 @@ export class MyDataService {
             'Fix the article master data — myDATA will reject this receipt.',
         );
       }
+      // A line on an unknown Greek rate cannot be fiscalised; it was logged as
+      // bad master data above, so skip it instead of inventing a case.
       const itemCase = this.chargeItemCase(vatRate);
+      if (itemCase === undefined) return;
 
       position += 1;
       chargeItems.push({
@@ -549,14 +551,24 @@ export class MyDataService {
         Description: desc,
         Amount: Number(item.lineTotal),
         VATRate: vatRate,
-        Position: idx + 1,
-        // V stays 0 (unknown) so the middleware resolves the rate code from its
-        // own VAT-rates table using VATRate. Encoding the code ourselves put a
-        // 7% line on V=4 and the middleware rejected it as an invalid rate.
-        ftChargeItemCase: CHARGE_ITEM_BASE,
+        Position: position,
+        ftChargeItemCase: itemCase,
+      });
 
-      };
-
+      // The discount for this line goes immediately after it, on the same VAT
+      // rate, as a negative amount (GR doc: Deductions and extras — myDATA 241).
+      const share = discountShares[idx];
+      if (share > 0) {
+        position += 1;
+        chargeItems.push({
+          Quantity: 1,
+          Description: 'Discount',
+          Amount: -share,
+          VATRate: vatRate,
+          Position: position,
+          ftChargeItemCase: itemCase | DISCOUNT_FLAG,
+        });
+      }
     });
 
     // Pay Items aus Zahlungen — PaymentMethod is an uppercase enum (CASH, CARD, ...)
@@ -567,49 +579,12 @@ export class MyDataService {
       ftPayItemCase: pay.method === 'CASH' ? PAY_CASH : PAY_CARD,
     }));
 
-    // Per-VAT-rate totals, kept for local reporting. v2 requests carry a single
-    // gross cbReceiptAmount instead of this v0-style array.
+    // Per-VAT-rate totals for the amounts array.
     const vatBuckets = new Map<number, number>();
     for (const ci of chargeItems) {
       vatBuckets.set(ci.VATRate, (vatBuckets.get(ci.VATRate) ?? 0) + ci.Amount);
     }
-
-    // Discounts. The order total is already net of discountAmount and
-    // loyaltyDiscountAmount, so without an explicit discount line the charge
-    // items would sum to more than the payment (20.00 goods vs 18.00 paid) and
-    // fiskaltrust's "sum of charge items == sum of pay items" check fails.
-    // A discount is a negative charge item on the same VAT rate.
-    // Source: docs.fiskaltrust.cloud/.../greece/reference-tables/ftchargeitemcase Table 4
-    const discountTotal =
-      Number(order.discountAmount ?? 0) + Number(order.loyaltyDiscountAmount ?? 0);
-    const chargeSum = chargeItems.reduce((sum, ci) => sum + ci.Amount, 0);
-    if (discountTotal > 0 && chargeSum > 0) {
-      let position = chargeItems.length;
-      for (const [vat, bucketAmount] of vatBuckets.entries()) {
-
-        // Split the discount across VAT rates in proportion to each bucket, so
-        // every bucket keeps the tax it actually carries.
-        const share = Math.round((discountTotal * bucketAmount / chargeSum) * 100) / 100;
-        if (share <= 0) continue;
-        const bucketCase = this.chargeItemCase(vatRate);
-        // No valid Greek rate means the article data is wrong; the line was
-        // already logged as such, so do not invent a discount case for it.
-        if (bucketCase === undefined) continue;
-        position += 1;
-        chargeItems.push({
-          Quantity: 1,
-          Description: 'Discount',
-          Amount: -share,
-          VATRate: this.vatRateFromCase(vat),
-          Position: position,
-          ftChargeItemCase: CHARGE_ITEM_BASE | vat | DISCOUNT_FLAG,
-
-        });
-      }
-
-    }
-    const amounts: FtAmount[] = [...vatBuckets.entries()].map(([v, amt]) => ({
-
+    const amounts: FtAmount[] = [...vatBuckets.entries()].map(([rate, amt]) => ({
       ftAmount: amt,
       ftTaxCR: rate,
     }));
@@ -963,8 +938,7 @@ export class MyDataService {
           VATRate: Number(ci.VATRate ?? orderRates[idx] ?? 0),
 
           Position: Number(ci.Position ?? ci.ftChargeLine ?? idx + 1),
-          ftChargeItemCase:
-            baseCase === undefined ? undefined : baseCase | storedFlags,
+          ftChargeItemCase: itemCase,
         };
       },
     );

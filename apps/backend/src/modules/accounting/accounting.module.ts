@@ -11,10 +11,8 @@ import { LedgerController } from './ledger.controller';
 import { LedgerService } from './ledger.service';
 
 @Module({
-  imports: [AuditModule],
-  controllers: [AccountingController, LedgerController, PettyCashController],
   imports: [AuditModule, FiskaltrustDeModule],
-  controllers: [AccountingController, LedgerController],
+  controllers: [AccountingController, LedgerController, PettyCashController],
   providers: [
     AccountingService,
     LedgerService,
