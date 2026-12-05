@@ -1,7 +1,7 @@
 > **Fork notice (AGPL-3.0 §5(a))**
 > This repository is a modified fork of
 > [Nodedr OrderRestro](https://github.com/Raktim94/nodedr-restaurant-pos), maintained at
-> [chrisadm-de/nodedr-restaurant-pos-de-kompatibel](https://github.com/chrisadm-de/nodedr-restaurant-pos-de-kompatibel).
+> [chrisadm-de/tellerklar-restaurant-pos-de](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de).
 > Changes since the fork are recorded in [CHANGELOG.md](./CHANGELOG.md), with dates.
 > It is not the official Nodedr release and is not endorsed by Nodedr Infotech Private Limited
 > or Raktim Ranjit. The upstream copyright and licence notices are kept unchanged (see

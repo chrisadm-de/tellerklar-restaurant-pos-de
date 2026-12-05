@@ -14,10 +14,10 @@ export const FORK = {
   /** Shown where the product introduces itself. Not the upstream mark. */
   name: "OrderRestro DE",
   /** The source of this exact build — the §13 offer. */
-  sourceUrl: "https://github.com/chrisadm-de/nodedr-restaurant-pos-de-kompatibel",
-  sourceLabel: "github.com/chrisadm-de/nodedr-restaurant-pos-de-kompatibel",
+  sourceUrl: "https://github.com/chrisadm-de/tellerklar-restaurant-pos-de",
+  sourceLabel: "github.com/chrisadm-de/tellerklar-restaurant-pos-de",
   /** Where users report problems with this fork. */
-  issuesUrl: "https://github.com/chrisadm-de/nodedr-restaurant-pos-de-kompatibel/issues",
+  issuesUrl: "https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/issues",
   /** Upstream project this is derived from — attribution, not the source offer. */
   upstreamUrl: "https://github.com/Raktim94/nodedr-restaurant-pos",
 } as const;
