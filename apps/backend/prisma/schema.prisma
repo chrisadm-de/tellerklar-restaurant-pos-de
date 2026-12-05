@@ -2447,6 +2447,8 @@ model PettyCashEntry {
 
   @@index([branchId, createdAt])
   @@map("petty_cash_entries")
+}
+
 // Month/year closing. One row per branch and periodkind. Locking a period
 // freezes per-day cash closings and cash movements: no expense with
 // paidFromCash, movement or closing may still change a day inside the
@@ -4099,6 +4101,7 @@ model AllergenReview {
   nextReviewAt DateTime?
   @@index([revisionId, reviewedAt])
   @@map("allergen_reviews")
+}
 model MyDataReceipt {
   id                       String              @id @default(uuid())
   orderId                  String // not @unique — a cancel creates a second record
