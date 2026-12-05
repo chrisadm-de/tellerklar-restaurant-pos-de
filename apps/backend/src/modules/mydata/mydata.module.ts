@@ -17,13 +17,14 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuditModule } from '../../audit/audit.module';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { BranchAccessService } from '../../common/services/branch-access.service';
 import { MyDataController } from './mydata.controller';
 import { MyDataService } from './mydata.service';
 
 @Module({
   imports: [ConfigModule, AuditModule, PrismaModule],
   controllers: [MyDataController],
-  providers: [MyDataService],
+  providers: [MyDataService, BranchAccessService],
   exports: [MyDataService],
 })
 export class MyDataModule {}

@@ -2,6 +2,7 @@
 
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../../audit/audit.module';
+import { BranchAccessService } from '../../common/services/branch-access.service';
 import { FiskaltrustDeModule } from '../fiskaltrust-de/fiskaltrust-de.module';
 import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
@@ -9,7 +10,7 @@ import { InvoicesService } from './invoices.service';
 @Module({
   imports: [AuditModule, FiskaltrustDeModule],
   controllers: [InvoicesController],
-  providers: [InvoicesService],
+  providers: [InvoicesService, BranchAccessService],
   exports: [InvoicesService],
 })
 export class InvoicesModule {}
