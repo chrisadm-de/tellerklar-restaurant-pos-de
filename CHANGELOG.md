@@ -81,6 +81,54 @@ record starts here.
   a fork-owned mark, as the trademark policy requires ("give a fork its own name
   and its own logo").
 
+### 2026-12-05
+
+**Product renamed, images and install paths moved to this fork**
+
+- Product name is now **TellerKlar** in every user-visible string: the UI
+dictionaries, the five staff catalogs, web and backend copy, the mobile app's
+`appName`/display strings/store listings, the `.deb` title and description, the
+systemd unit `Description`, and the CasaOS `x-casaos` metadata. The upstream mark
+had to go: the trademark policy requires a fork to carry its own name.
+
+  Deliberately **not** renamed, because each is an external contract:
+  `OrderRestroNative` (the mobile app's JS bridge global), the
+  `X-OrderRestro-Event` / `-Delivery` / `-Signature` webhook headers, the
+  `com.nodedr.orderrestro` app id and Java package paths, and the Debian package
+  name, systemd unit name, `/etc/nodedr-orderrestro/` paths and compose project
+  name — renaming those would install a second product beside an existing one
+  instead of upgrading it. AGPL attribution (`based on Nodedr OrderRestro`,
+  `Licence: same as OrderRestro`) is unchanged.
+
+- `apps/web/lib/fork.ts` — `sourceUrl`/`sourceLabel`/`issuesUrl` pointed at the
+  repository's pre-rename name, which 404s. The §13 source offer in Settings was
+  therefore broken. Both the repo and its `/issues` now answer 200.
+
+- **Images and updates now come from this fork, not upstream.**
+  `docker-compose.yml`, `casaos/docker-compose.yml`, `packaging/deb/docker-compose.yml`,
+  `mobile/demo/docker-compose.yml`, `scripts/demo/up.sh`, `mobile/demo/up.sh` use
+  `ghcr.io/chrisadm-de/nodedr-restaurant-pos-*`.
+  `apps/backend/src/system/update.service.ts` checks this fork's repo and images,
+  so the in-app updater can no longer pull an upstream release over this fork.
+
+- `packaging/deb/install-linux.sh`, `scripts/quickstart.sh`, `scripts/quickstart.ps1`
+  cloned/downloaded from the upstream repository; they now use this fork. CasaOS
+  pinned `:1.47.8`, a tag that does not exist in this fork's GHCR namespace and
+  would fail the pull — it now uses `:edge`, the only tag published today.
+
+- `README.md` rewritten for this fork: install table, one-line/one-click/manual
+  install, support section and commercial-licence section no longer point at the
+  upstream sales site or the Play/Microsoft Store listings. The inherited release
+  notes are labelled as upstream's. `docs/assets/hero-animated.svg` and
+  `install-animated.svg` carry the new name.
+
+- `mobile/capacitor.config.json` — `appName` only.
+
+Verified: 850 backend unit tests, 142 web tests, 21 mobile tests, `tsc --noEmit`
+in both apps, ESLint clean in both, and the full CI run on GitHub
+(typecheck, lint, unit, build, backend e2e against real Postgres 16, XRechnung
+KoSIT validation, mobile offline layer).
+
 ## Unchanged from upstream
 
 - `LICENSE` — the AGPL-3.0 text is byte-identical to the canonical version from
@@ -95,6 +143,14 @@ record starts here.
 - Removal of the Greek myDATA module (the fork targets Germany only, but the
   module and its table are still present; the rows may hold real sandbox MARKs
   that must not be discarded without an export first).
-- Upstream install URLs in `README.md`, `scripts/quickstart.sh`,
-  `packaging/deb/install-linux.sh`, `casaos/` and the marketing install section
-  still point at the upstream repository.
+- The fork publishes no Google Play, Microsoft Store or CasaOS app-store listing;
+  the README says so instead of linking upstream's.
+- `logo.png` and `brand-lockup.png` were replaced in the fork-identity commit but
+  are derivatives of the upstream assets; a genuinely independent mark is still
+  worth making.
+- No release tag has been pushed, so this fork has only `:edge` and `:sha-*`
+  images. CasaOS and the `.deb` installer will pin real version tags once a
+  `v*` tag exists.
+- The German fiscal work (KassenSichV, XRechnung, DSFinV-K) and the de/fr/it/es/pt
+  catalogs are recorded in the dated entries above; `README.md` still describes
+  the upstream feature set.
