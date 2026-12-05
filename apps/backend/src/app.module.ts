@@ -15,6 +15,7 @@ import { DeliveryModule } from './modules/delivery/delivery.module';
 import { RiderModule } from './modules/rider/rider.module';
 import { HrModule } from './modules/hr/hr.module';
 import { AccountingModule } from './modules/accounting/accounting.module';
+import { InvoicesModule } from './modules/invoices/invoices.module';
 import { MarketingModule } from './modules/marketing/marketing.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { OperationsModule } from './modules/operations/operations.module';
@@ -75,6 +76,7 @@ import { AllergensModule } from './modules/allergens/allergens.module';
     RiderModule,
     HrModule,
     AccountingModule,
+    InvoicesModule,
     MarketingModule,
     ReportsModule,
     OperationsModule,

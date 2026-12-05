@@ -234,6 +234,7 @@ model Branch {
   productionRuns      ProductionRun[]
   productRecipes      ProductRecipe[]
   phoneTillClosings   PhoneTillClosing[]
+  outgoingInvoices    OutgoingInvoice[]
 
   @@index([restaurantId])
   @@map("branches")
@@ -1564,10 +1565,22 @@ model Customer {
   marketingOptOut Boolean @default(false)
   walletBalance   Decimal @default(0) @db.Decimal(12, 2) // store credit
 
+  // B2B billing data (EN 16931 buyer fields, BT-…). Empty for regular guests;
+  // filled for business customers invoiced on account. Snapshot-copied into
+  // every OutgoingInvoice so later edits never rewrite issued invoices.
+  billingName        String?
+  billingLine1       String?
+  billingCity        String?
+  billingZip         String?
+  billingCountryCode String? // ISO 3166-1 alpha-2
+  billingVatId       String? // USt-IdNr. (BT-48)
+  billingEmail       String?
+
   createdAt        DateTime          @default(now())
   orders           Order[]
   giftCards        GiftCard[]
   addresses        CustomerAddress[]
+  invoices         OutgoingInvoice[]
   referralsMade    Referral[]        @relation("ReferralReferrer")
   referralReceived Referral?         @relation("ReferralReferred")
   pointsLedger     PointsLedger[]
@@ -1824,6 +1837,7 @@ model Order {
   items               OrderItem[]
   kots                Kot[]
   payments            Payment[]
+  invoices            OutgoingInvoice[]
   giftCardRedemptions GiftCardRedemption[]
   refunds             Refund[]
 
@@ -2429,15 +2443,15 @@ model PettyCashEntry {
 // locked span. The snapshot columns hold the figures at lock time so later
 // data edits never rewrite a signed period summary.
 model PeriodClosing {
-  id        String     @id @default(cuid())
-  branchId  String
-  branch    Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   // MONTHLY = calendar month; YEARLY = calendar year.
-  periodKind   String
-  periodStart  DateTime @db.Date
-  periodEnd    DateTime @db.Date
-  lockedAt     DateTime @default(now())
+  periodKind  String
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  lockedAt    DateTime @default(now())
 
   // Snapshot at lock time.
   netSales      Decimal @db.Decimal(12, 2)
@@ -2452,9 +2466,9 @@ model PeriodClosing {
   cashVariance  Decimal @default(0) @db.Decimal(12, 2)
   netProfit     Decimal @db.Decimal(12, 2)
 
-  note String?
+  note       String?
   lockedById String
-  lockedBy   User   @relation("PeriodClosingLockedBy", fields: [lockedById], references: [id])
+  lockedBy   User    @relation("PeriodClosingLockedBy", fields: [lockedById], references: [id])
 
   @@unique([branchId, periodKind, periodStart])
   @@index([branchId, periodEnd])
@@ -2473,18 +2487,18 @@ model CashMovement {
 
   businessDate DateTime @db.Date
   // PAY_IN = money added to the drawer; PAYOUT = money removed from it.
-  kind    String
-  amount  Decimal @db.Decimal(12, 2)
+  kind         String
+  amount       Decimal  @db.Decimal(12, 2)
   // Short reason (safe drop, change fund, supplier, tip sweep, owner draw…).
-  reason  String
-  note    String?
+  reason       String
+  note         String?
 
-  recordedById String
-  recordedBy   User   @relation("CashMovementRecordedBy", fields: [recordedById], references: [id])
-  createdAt    DateTime @default(now())
+  recordedById    String
+  recordedBy      User     @relation("CashMovementRecordedBy", fields: [recordedById], references: [id])
+  createdAt       DateTime @default(now())
   // Set when entered on a phone offline: its event id, so a re-send never
   // adds it twice.
-  clientRequestId String? @unique
+  clientRequestId String?  @unique
 
   @@index([branchId, businessDate])
   @@map("cash_movements")
@@ -4076,65 +4090,67 @@ model AllergenReview {
   @@index([revisionId, reviewedAt])
   @@map("allergen_reviews")
 model MyDataReceipt {
-  id                String   @id @default(uuid())
-  orderId           String   // not @unique — a cancel creates a second record
-  orderNumber       String
-  branchId          String
-  receiptCase       BigInt   @default(0)  // GR POS receipt v2 = 0x4752200000000001
-  amounts           String                  // JSON array of FtAmount
-  chargeItems       String                  // JSON array of FtChargeItem
-  payItems          String                  // JSON array of FtPayItem
-  tableArea         String?                 // Table number for restaurant orders (8.6)
-  totalAmount       Decimal
-  status            MyDataReceiptStatus @default(PENDING)
-  sandbox           Boolean  @default(false)
+  id                       String              @id @default(uuid())
+  orderId                  String // not @unique — a cancel creates a second record
+  orderNumber              String
+  branchId                 String
+  receiptCase              BigInt              @default(0) // GR POS receipt v2 = 0x4752200000000001
+  amounts                  String // JSON array of FtAmount
+  chargeItems              String // JSON array of FtChargeItem
+  payItems                 String // JSON array of FtPayItem
+  tableArea                String? // Table number for restaurant orders (8.6)
+  totalAmount              Decimal
+  status                   MyDataReceiptStatus @default(PENDING)
+  sandbox                  Boolean             @default(false)
   // Original receipt moment — stored at checkout time, reused for submission
   // so the Belegzeitstempel doesn't drift on retry.
-  cbReceiptMoment   DateTime @default(now())
+  cbReceiptMoment          DateTime            @default(now())
   // Filled after successful submission to CloudCashbox → myDATA
-  mark              String?                 // invoiceMark (AADE registration number)
-  uid               String?                 // invoiceUid (myDATA hash)
-  authenticationCode String?                // Verification code
-  uniqueDocumentIdentifier String?          // Μοναδικός αριθμός παραστατικού
-  qrCodeUrl         String?                 // PosReceipt signature (001) — QR code URL
-  ftReceiptNumber   Int?
-  ftTimestamp       DateTime?
-  ftHash            String?
-  transmissionFailure Boolean @default(false) // (016) — connection loss flag
-  providerFooter    String?                 // (011) — provider legal name (Route 1 only)
-  submittedAt       DateTime?
+  mark                     String? // invoiceMark (AADE registration number)
+  uid                      String? // invoiceUid (myDATA hash)
+  authenticationCode       String? // Verification code
+  uniqueDocumentIdentifier String? // Μοναδικός αριθμός παραστατικού
+  qrCodeUrl                String? // PosReceipt signature (001) — QR code URL
+  ftReceiptNumber          Int?
+  ftTimestamp              DateTime?
+  ftHash                   String?
+  transmissionFailure      Boolean             @default(false) // (016) — connection loss flag
+  providerFooter           String? // (011) — provider legal name (Route 1 only)
+  submittedAt              DateTime?
   // Cancellation
-  cancelMark        String?
-  cancelledAt       DateTime?
+  cancelMark               String?
+  cancelledAt              DateTime?
   // What business case this row represents. A sale and its refund are two
   // receipts, never one edited row: myDATA data cannot be corrected in place.
-  documentType      MyDataDocumentType @default(SALE)
+  documentType             MyDataDocumentType  @default(SALE)
   // Set on a REFUND row: which Refund caused it. Also the idempotency key, so
   // a retried refund cannot produce a second fiscal receipt.
-  refundId          String?  @unique
+  refundId                 String?             @unique
   // Set on a REFUND row: the sale receipt it reverses, for cbPreviousReceiptReference.
-  originalReceiptId String?
+  originalReceiptId        String?
   // Retry tracking (sendPending increments on failure, moves to FAILED after MAX_RETRIES)
-  retryCount        Int      @default(0)
-  lastError         String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  retryCount               Int                 @default(0)
+  lastError                String?
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+
   @@index([branchId, status])
   @@index([orderId, createdAt])
   @@index([createdAt])
 }
+
 enum MyDataReceiptStatus {
-  PENDING     // Created, not yet sent to CloudCashbox SaaS
-  SUBMITTED   // Successfully submitted, MARK received
-  FAILED      // Submission failed permanently (after max retries)
-  CANCELLED   // Cancelled via CancelInvoice at myDATA
+  PENDING // Created, not yet sent to CloudCashbox SaaS
+  SUBMITTED // Successfully submitted, MARK received
+  FAILED // Submission failed permanently (after max retries)
+  CANCELLED // Cancelled via CancelInvoice at myDATA
 }
 
 // The business case behind a fiscal row. myDATA never edits a document, so a
 // correction is always a new document of its own type.
 enum MyDataDocumentType {
-  SALE    // POS receipt (myDATA 11.1) — the original sale
-  REFUND  // Return/refund of a paid sale (IsReturn/IsRefund, myDATA 11.4)
+  SALE // POS receipt (myDATA 11.1) — the original sale
+  REFUND // Return/refund of a paid sale (IsReturn/IsRefund, myDATA 11.4)
 }
 
 // ---------------------------------------------------------------------------
@@ -4148,42 +4164,118 @@ enum MyDataDocumentType {
 // LAN, or fiskaltrust Cloud). The POS only stores what came back, because the
 // TSE signature, transaction number and signature counter are what an auditor
 // reconciles against the TSE's own journal.
+// B2B outgoing invoices (Rechnung, EN 16931 groundwork). NOT a POS receipt:
+// an invoice is issued to a business customer and paid later on account.
+// Fiscal (DE): submitted to fiskaltrust with receipt case …000C
+// (InvoiceB2B) through the same PENDING row + retry worker as POS receipts.
+model OutgoingInvoice {
+  id         String   @id @default(cuid())
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  // Optional order reference (BT-25 context). SetNull: the invoice survives.
+  orderId    String?
+  order      Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  // Per-branch sequential number (BRANCH-YYYY-0001), assigned on issue inside
+  // the creating transaction. Unique per branch is the hard guard.
+  invoiceNumber String
+  issuedAt      DateTime @default(now())
+  dueAt         DateTime
+
+  // Buyer snapshot as written at issue time — audit-stable, never rewritten.
+  buyerName        String
+  buyerLine1       String
+  buyerCity        String
+  buyerZip         String
+  buyerCountryCode String
+  buyerVatId       String?
+  buyerEmail       String?
+  buyerReference   String? // EN 16931 BT-13 purchase-order reference
+
+  currency   String  @default("EUR")
+  netTotal   Decimal @db.Decimal(12, 2)
+  taxTotal   Decimal @db.Decimal(12, 2)
+  grossTotal Decimal @db.Decimal(12, 2)
+
+  status OutgoingInvoiceStatus @default(ISSUED)
+
+  lines     OutgoingInvoiceLine[]
+  ftReceipt FtReceipt?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, invoiceNumber])
+  @@index([branchId, status, issuedAt])
+  @@map("outgoing_invoices")
+}
+
+model OutgoingInvoiceLine {
+  id        String          @id @default(cuid())
+  invoiceId String
+  invoice   OutgoingInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  position    Int // 1-based, print + CII order
+  description String
+  quantity    Decimal @db.Decimal(12, 3)
+  unitNet     Decimal @db.Decimal(12, 2)
+  vatRate     Decimal @db.Decimal(5, 2) // percent
+  lineNet     Decimal @db.Decimal(12, 2)
+  lineTax     Decimal @db.Decimal(12, 2)
+
+  @@index([invoiceId, position])
+  @@map("outgoing_invoice_lines")
+}
+
+enum OutgoingInvoiceStatus {
+  ISSUED // Open, awaiting payment
+  PAID // Settled
+  CANCELLED // Voided (never reused; no deletion, KassenSichV-style)
+}
+
 model FtReceipt {
-  id           String   @id @default(uuid())
-  orderId      String
-  orderNumber  String
-  branchId     String
+  id          String @id @default(uuid())
+  orderId     String
+  orderNumber String
+  branchId    String
 
   // SALE or REFUND; see FtReceiptDocumentType.
-  documentType FtReceiptDocumentType @default(SALE)
+  documentType      FtReceiptDocumentType @default(SALE)
   // Set on REFUND rows only. The unique index is the idempotency guard, so a
   // retried refund cannot fiscalise twice.
-  refundId     String?  @unique
+  refundId          String?               @unique
   // Set on REFUND rows only: the sale receipt it reverses (cbPreviousReceiptReference).
   originalReceiptId String?
 
+  // Set on B2B invoice receipts (…000C) only: the issued invoice this row
+  // fiscalises. Nullable: POS/daily-closing receipts carry orderId instead.
+  invoiceId String?          @unique
+  invoice   OutgoingInvoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
   // The request as signed, kept for DSFinV-K export and for replay after a
   // field bug: the exact charge/pay items that produced this receipt.
-  receiptCase  BigInt
-  chargeItems  String   // JSON array of FtChargeItem
-  payItems     String   // JSON array of FtPayItem
-  totalAmount  Decimal  @db.Decimal(12, 2)
-  currency     String   @default("EUR")
+  receiptCase     BigInt
+  chargeItems     String // JSON array of FtChargeItem
+  payItems        String // JSON array of FtPayItem
+  totalAmount     Decimal  @db.Decimal(12, 2)
+  currency        String   @default("EUR")
   // Pinned at checkout so a retry does not re-date the document.
   cbReceiptMoment DateTime @default(now())
 
-  status       FtReceiptStatus @default(PENDING)
+  status  FtReceiptStatus @default(PENDING)
   // Which environment this row belongs to. A sandbox row is never submitted to
   // a production middleware after the URL is switched.
-  sandbox      Boolean  @default(false)
+  sandbox Boolean         @default(false)
 
   // Filled after a successful sign. ftReceiptIdentification is the
   // human-readable receipt id (e.g. "#20261127-112430"); ftReceiptNumber is the
   // TSE-sequential counter and is kept as text because it can be large.
   ftReceiptIdentification String?
-  ftReceiptNumber          String?
-  ftReceiptMoment          DateTime?
-  ftReceiptHash            String?
+  ftReceiptNumber         String?
+  ftReceiptMoment         DateTime?
+  ftReceiptHash           String?
 
   // KassenSichV signature (QR-code content, signature 0x4445…0001) and the TSE
   // data an auditor cross-checks: serial, start time, signature counter,
@@ -4196,9 +4288,9 @@ model FtReceipt {
 
   // Retry tracking — sendPending increments on failure and moves to FAILED at
   // MAX_RETRIES so a provider outage never silently drops a receipt.
-  retryCount   Int      @default(0)
-  lastError    String?
-  submittedAt  DateTime?
+  retryCount  Int       @default(0)
+  lastError   String?
+  submittedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4209,15 +4301,15 @@ model FtReceipt {
 }
 
 enum FtReceiptStatus {
-  PENDING     // Created, not yet signed by the middleware
-  SUBMITTED   // Signed, TSE data received
-  FAILED      // Signing failed permanently (after max retries)
+  PENDING // Created, not yet signed by the middleware
+  SUBMITTED // Signed, TSE data received
+  FAILED // Signing failed permanently (after max retries)
 }
 
 // KassenSichV never edits a document: a refund of a paid sale is its own
 // receipt (flagged as a return), separate from the sale row.
 enum FtReceiptDocumentType {
-  SALE    // Regular POS receipt (Beleg / Kassenbeleg)
-  REFUND  // Return of a paid sale, referencing the original receipt
+  SALE // Regular POS receipt (Beleg / Kassenbeleg)
+  REFUND // Return of a paid sale, referencing the original receipt
 }
 

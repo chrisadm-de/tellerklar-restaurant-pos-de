@@ -7,6 +7,7 @@ export * from "./reservations";
 export * from "./kitchen";
 export * from "./customers";
 export * from "./gift-cards";
+export * from "./invoices";
 export * from "./combos";
 export * from "./inventory";
 export * from "./settings";

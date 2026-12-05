@@ -47,6 +47,7 @@ import {
   RECEIPT_CASE_POS,
   RECEIPT_CASE_CANCEL,
   RECEIPT_CASE_DAILY_CLOSING,
+  RECEIPT_CASE_INVOICE_B2B,
   RECEIPT_FLAG_IS_RETURN,
   ITEM_RETURN_FLAG,
   PAY_TIP,
@@ -578,6 +579,101 @@ export class FiskaltrustDeService {
 
     this.logger.log(
       `FtReceipt daily closing created for ${input.businessDate} (pending signature)`,
+    );
+  }
+
+  /**
+   * Fiscal record for an issued B2B invoice (Rechnung, receipt case …000C).
+   *
+   * An invoice is NOT a POS receipt: nothing was paid at the counter, so it
+   * fiscalises the DOCUMENT (the issued claim against the buyer), not a sale
+   * moment. Charge items mirror the invoice lines (net + VAT per rate), the
+   * single pay item is the receivable (SEPA/bank transfer case) so the
+   * KassenSichV invariant Σ charge === Σ pay still holds. Written in the
+   * caller's issuing transaction — an issued invoice is never unsigned.
+   */
+  async recordInvoice(
+    tx: Tx,
+    invoice: {
+      id: string;
+      invoiceNumber: string;
+      branchId: string;
+      issuedAt: Date;
+      currency: string;
+      netTotal: unknown;
+      taxTotal: unknown;
+      grossTotal: unknown;
+      lines: Array<{
+        position: number;
+        description: string;
+        quantity: unknown;
+        unitNet: unknown;
+        vatRate: unknown;
+        lineNet: unknown;
+        lineTax: unknown;
+      }>;
+    },
+  ): Promise<void> {
+    if (!this.isEnabled) return;
+
+    const branch = await tx.branch.findUnique({
+      where: { id: invoice.branchId },
+      select: { country: true },
+    });
+    if (branch?.country !== 'DE') return;
+
+    const chargeItems: FtChargeItem[] = invoice.lines.map((l) => ({
+      Description: l.description,
+      Quantity: Number(l.quantity),
+      Amount: round2(Number(l.lineNet) + Number(l.lineTax)),
+      // EN 16931 charges net; the VAT goes in VATRate so the middleware can
+      // recompute gross per line — identical to the POS receipt layout.
+      VATRate: Number(l.vatRate),
+      Position: l.position,
+      ftChargeItemCase: chargeItemCase(Number(l.vatRate)),
+    }));
+
+    // The receivable as a SEPA pay item: an invoice is settled on account,
+    // never with counter cash, and BANK_TRANSFER maps to PAY_SEPA (0x…0008).
+    const payItems: FtPayItem[] = [
+      {
+        Description: `Invoice ${invoice.invoiceNumber}`,
+        Amount: round2(Number(invoice.grossTotal)),
+        Position: 1,
+        ftPayItemCase: payItemCase('BANK_TRANSFER'),
+      },
+    ];
+
+    await tx.ftReceipt.create({
+      data: {
+        orderId: invoice.id, // no single order; the document is the subject
+        orderNumber: invoice.invoiceNumber,
+        invoiceId: invoice.id,
+        branchId: invoice.branchId,
+        documentType: 'SALE',
+        receiptCase: RECEIPT_CASE_INVOICE_B2B,
+        chargeItems: JSON.stringify(
+          chargeItems.map((ci) => ({
+            ...ci,
+            ftChargeItemCase: ci.ftChargeItemCase?.toString(),
+          })),
+        ),
+        payItems: JSON.stringify(
+          payItems.map((pi) => ({
+            ...pi,
+            ftPayItemCase: pi.ftPayItemCase.toString(),
+          })),
+        ),
+        totalAmount: round2(Number(invoice.grossTotal)),
+        currency: invoice.currency,
+        cbReceiptMoment: invoice.issuedAt,
+        status: 'PENDING',
+        sandbox: this.isSandbox,
+      },
+    });
+
+    this.logger.log(
+      `FtReceipt B2B invoice created for ${invoice.invoiceNumber} (pending signature)`,
     );
   }
 

@@ -22,6 +22,7 @@ export const RECEIPT_CASE_ZERO = COUNTRY_DE | 0x0000000000000002n; // Zero-recei
 export const RECEIPT_CASE_START = COUNTRY_DE | 0x0000000000000003n; // Initial operation / start-receipt (queue start)
 export const RECEIPT_CASE_STOP = COUNTRY_DE | 0x0000000000000004n; // Out-of-operation / stop-receipt (IRREVERSIBLE)
 export const RECEIPT_CASE_DAILY_CLOSING = COUNTRY_DE | 0x0000000000000007n; // Daily-closing (Tagesabschluss)
+export const RECEIPT_CASE_INVOICE_B2B = COUNTRY_DE | 0x000000000000000cn; // Invoice issued by the supplier (B2B Rechnung, no POS receipt)
 export const RECEIPT_CASE_CANCEL = COUNTRY_DE | 0x0000000000000016n; // Cancel/void a receipt
 
 // Global flag (gggg = 0100 at bits 16-19) that reverses an already paid sale as
