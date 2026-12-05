@@ -151,8 +151,8 @@ async function bootstrap() {
     process.env.ENABLE_SWAGGER === 'true'
   ) {
     const config = new DocumentBuilder()
-      .setTitle('Nodedr OrderRestro API')
-      .setDescription('REST API for the Nodedr OrderRestro management system')
+      .setTitle('TellerKlar API')
+      .setDescription('REST API for the TellerKlar management system')
       .setVersion('1.0')
       .addCookieAuth('nodedr_session')
       .addBearerAuth({ type: 'http', scheme: 'bearer' }, 'integration-key')
@@ -163,8 +163,6 @@ async function bootstrap() {
 
   const port = process.env.PORT ?? 4000;
   await app.listen(port);
-  console.log(
-    `Nodedr OrderRestro API listening on :${port} (docs at /api/docs)`,
-  );
+  console.log(`TellerKlar API listening on :${port} (docs at /api/docs)`);
 }
 void bootstrap();

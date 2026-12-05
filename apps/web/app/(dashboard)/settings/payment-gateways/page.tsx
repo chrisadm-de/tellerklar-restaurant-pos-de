@@ -62,7 +62,7 @@ const PILL = "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm fo
 function StatusLine({ p }: { p: GatewayProvider }) {
   const { t } = useI18n();
   const c = p.connection;
-  if (!p.integrated) return <span className="text-sm text-muted-foreground">{t("Not integrated with OrderRestro yet")}</span>;
+  if (!p.integrated) return <span className="text-sm text-muted-foreground">{t("Not integrated with TellerKlar yet")}</span>;
   if (!c) return <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CircleDashed className="h-4 w-4" aria-hidden />{t("Not set up")}</span>;
   if (c.lastTestOk === false)
     return <span className={`${PILL} bg-destructive/10 text-destructive`}><ShieldAlert className="h-4 w-4" aria-hidden />{t("Connection problem")}</span>;
@@ -273,12 +273,12 @@ function ProviderSetup({ p, country, open, onToggle }: { p: GatewayProvider; cou
       {!open && <p className="text-sm text-muted-foreground">{integration}</p>}
 
       {!open ? null : !p.integrated ? (
-        <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm text-muted-foreground">{t("OrderRestro cannot take payments through {name} yet, so no credentials are collected for it.", { name: p.name })} {p.custom ? t("This is a provider you added.") : ""}
+        <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm text-muted-foreground">{t("TellerKlar cannot take payments through {name} yet, so no credentials are collected for it.", { name: p.name })} {p.custom ? t("This is a provider you added.") : ""}
         </p>
       ) : (
         <>
           <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-            <p>{t("How it works: {integration}. The customer pays on the provider's own page; card details never touch OrderRestro.", { integration })}</p>
+            <p>{t("How it works: {integration}. The customer pays on the provider's own page; card details never touch TellerKlar.", { integration })}</p>
             {p.limitations.map((l) => (
               <p key={l}>• {t(l)}</p>
             ))}
@@ -366,7 +366,7 @@ function CustomProviderDialog({ country, open, onClose, adapters }: { country: s
           }}
         >
           <p className="text-sm text-muted-foreground">
-            {t("Adds a provider to this country's list. It can only take payments if you pick one of the integrations OrderRestro already has; otherwise it is kept as a reference with a link to its documentation.")}
+            {t("Adds a provider to this country's list. It can only take payments if you pick one of the integrations TellerKlar already has; otherwise it is kept as a reference with a link to its documentation.")}
           </p>
           <Label htmlFor="cp-name">{t("Provider name")}</Label>
           <Input id="cp-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />

@@ -376,7 +376,7 @@
   "You can rate once your order is complete and paid": "You can rate once your order is complete and paid",
   "Thank you, this order was already rated": "Thank you, this order was already rated",
   "signup.closedTitle": "Registration is closed",
-  "signup.closedBody": "This OrderRestro installation has already been set up. Please sign in or contact the restaurant administrator for access.",
+  "signup.closedBody": "This TellerKlar installation has already been set up. Please sign in or contact the restaurant administrator for access.",
   "signup.statusError": "Can't reach the server right now, so sign-up is unavailable. Check the connection and try again.",
   "signup.retry": "Try again",
   "signup.setupToken": "Setup token",

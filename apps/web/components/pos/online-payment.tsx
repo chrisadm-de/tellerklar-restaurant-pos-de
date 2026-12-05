@@ -85,7 +85,7 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
 
       {!pay || pay.status === "EXPIRED" || pay.status === "FAILED" ? (
         <>
-          <p className="text-xs text-muted-foreground">{translate("Makes a {name} page for the amount still due on this bill. The customer pays there; card details never reach OrderRestro.", { name: active.name })}</p>
+          <p className="text-xs text-muted-foreground">{translate("Makes a {name} page for the amount still due on this bill. The customer pays there; card details never reach TellerKlar.", { name: active.name })}</p>
           {active.requiresCustomerPhone && (
             <div className="flex flex-col gap-1">
               <Label htmlFor="gw-phone" className="text-xs">{translate("Customer phone (required by {name})", { name: active.name })}</Label>

@@ -1,4 +1,4 @@
-// Helpers for when the web app runs inside the OrderRestro Android / iOS app
+// Helpers for when the web app runs inside the TellerKlar Android / iOS app
 // (Capacitor). In a normal browser every function here is a quiet no-op, so
 // nothing depends on the app being present. The Capacitor bridge puts the
 // native plugins on window.Capacitor.Plugins, which is why this file needs no
@@ -63,7 +63,7 @@ interface OrderRestroNativeBridge {
 }
 
 /**
- * Saves a file the page just made. In the OrderRestro Android app a blob: link cannot be downloaded by the web
+ * Saves a file the page just made. In the TellerKlar Android app a blob: link cannot be downloaded by the web
  * view, so the bytes go to the app, which puts the file in Downloads. Returns false in a normal browser (use the
  * usual link download there) or when the app could not save it.
  */

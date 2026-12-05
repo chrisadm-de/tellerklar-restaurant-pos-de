@@ -3,6 +3,7 @@
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import { useDemoInfo } from "@/hooks/use-demo";
+import { FORK } from "@/lib/fork";
 
 // Only the public demo server shows this. Visitors are told plainly that nothing here is real and when it resets.
 export function DemoBanner() {
@@ -19,7 +20,7 @@ export function DemoBanner() {
           ? t("Everything resets every {hours} hours (next about {time}). Some admin features are switched off.", { hours: data.resetEveryHours ?? "", time: at })
           : t("Everything resets every {hours} hours. Some admin features are switched off.", { hours: data.resetEveryHours ?? "" })}
       </span>
-      <a href="https://orderrestro.nodedr.com/" className="underline">{t("Get OrderRestro")}</a>
+      <a href={FORK.sourceUrl} className="underline">{t("Get TellerKlar")}</a>
     </div>
   );
 }

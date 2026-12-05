@@ -376,7 +376,7 @@
   "You can rate once your order is complete and paid": "Puoi lasciare una valutazione dopo che l’ordine è stato completato e pagato.",
   "Thank you, this order was already rated": "Grazie, questo ordine ha già ricevuto una valutazione.",
   "signup.closedTitle": "La registrazione è chiusa",
-  "signup.closedBody": "Questa installazione di OrderRestro è già stata configurata. Accedi o contatta l'amministratore del ristorante per ottenere l'accesso.",
+  "signup.closedBody": "Questa installazione di TellerKlar è già stata configurata. Accedi o contatta l'amministratore del ristorante per ottenere l'accesso.",
   "signup.statusError": "Impossibile raggiungere il server in questo momento, quindi la registrazione non è disponibile. Controlla la connessione e riprova.",
   "signup.retry": "Riprova",
   "signup.setupToken": "Token di configurazione",

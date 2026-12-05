@@ -12,7 +12,7 @@
 // upstream repository directly.
 export const FORK = {
   /** Shown where the product introduces itself. Not the upstream mark. */
-  name: "OrderRestro DE",
+  name: "TellerKlar",
   /** The source of this exact build — the §13 offer. */
   sourceUrl: "https://github.com/chrisadm-de/tellerklar-restaurant-pos-de",
   sourceLabel: "github.com/chrisadm-de/tellerklar-restaurant-pos-de",

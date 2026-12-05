@@ -42,7 +42,7 @@ export class DevicesController {
   }
 
   // Public: who is answering. The app calls this when pairing and on every
-  // connection check, to confirm it reached an OrderRestro server, show its
+  // connection check, to confirm it reached an TellerKlar server, show its
   // version and decide which features it may offer. Nothing about the
   // restaurant itself is revealed here.
   @Get('mobile/server-info')

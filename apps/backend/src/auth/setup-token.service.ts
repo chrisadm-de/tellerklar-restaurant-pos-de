@@ -108,7 +108,7 @@ export class SetupTokenService implements OnApplicationBootstrap {
     const bar = '='.repeat(64);
     this.logger.warn(
       `\n${bar}\n` +
-        ' OrderRestro FIRST-RUN SETUP TOKEN (keep private)\n' +
+        ' TellerKlar FIRST-RUN SETUP TOKEN (keep private)\n' +
         ` ${token}\n` +
         ` Enter it on the /signup page. Also saved to: ${file}\n` +
         ' It is removed once the first owner exists.\n' +

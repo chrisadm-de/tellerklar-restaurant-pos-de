@@ -40,7 +40,7 @@ export function PrinterDiagnosticsCard() {
         <div>
           <h2 className="text-sm font-semibold text-foreground">{t("Thermal printer (receipts & kitchen tickets)")}</h2>
           <p className="text-sm text-muted-foreground">
-            {t("Native ESC/POS printing, independent of the browser print dialog. The printer must be reachable from the machine running OrderRestro: USB on a Linux host, or a network printer on port 9100.")}
+            {t("Native ESC/POS printing, independent of the browser print dialog. The printer must be reachable from the machine running TellerKlar: USB on a Linux host, or a network printer on port 9100.")}
           </p>
         </div>
         <Button variant="ghost" size="icon" aria-label={t("Refresh printer status")} onClick={() => refetch()} disabled={isFetching}>

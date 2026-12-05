@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OrderRestro",
+  title: "TellerKlar",
   description: "Offline-first restaurant management system",
   manifest: "/manifest.json",
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },

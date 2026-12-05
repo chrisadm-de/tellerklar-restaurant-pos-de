@@ -57,7 +57,7 @@ function SettingsForm({ branchId, s }: { branchId: string; s: VerifactuSettings 
       </div>
 
       <div role="note" className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
-        <strong>{t("Implemented, not certified.")}</strong> {t("OrderRestro has not been run against the live AEAT portal and NODEDR has not issued its Declaración Responsable. Test with AEAT’s pre-production portal and ask your gestor before relying on it.")}
+        <strong>{t("Implemented, not certified.")}</strong> {t("TellerKlar has not been run against the live AEAT portal and NODEDR has not issued its Declaración Responsable. Test with AEAT’s pre-production portal and ask your gestor before relying on it.")}
       </div>
 
       {s.problems.length > 0 && (

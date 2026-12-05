@@ -21,7 +21,7 @@ const sys: SystemInfo = {
   producerCountry: 'IN',
   producerIdType: '04',
   producerId: 'U00000AA0000AAA000000',
-  systemName: 'OrderRestro',
+  systemName: 'TellerKlar',
   systemId: 'OR',
   version: '1.0.0',
   installationNumber: 'inst-1',

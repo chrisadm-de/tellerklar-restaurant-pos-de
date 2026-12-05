@@ -3,8 +3,8 @@ import { DocList, DocPage, DocSection } from "@/components/marketing/doc-page";
 import { FORK } from "@/lib/fork";
 
 export const metadata: Metadata = {
-  title: "Accessibility statement — OrderRestro",
-  description: "OrderRestro's accessibility conformance target, testing methodology, and known gaps.",
+  title: "Accessibility statement — TellerKlar",
+  description: "TellerKlar's accessibility conformance target, testing methodology, and known gaps.",
 };
 
 export default function AccessibilityPage() {
@@ -12,7 +12,7 @@ export default function AccessibilityPage() {
     <DocPage title="Accessibility statement" updated="15 August 2026">
       <DocSection heading="Our target">
         <p>
-          OrderRestro targets{" "}
+          TellerKlar targets{" "}
           <strong className="text-foreground">WCAG 2.1 Level AA</strong> across
           this marketing site and the product application (POS, dashboard,
           kitchen display, settings). This is the standard referenced by

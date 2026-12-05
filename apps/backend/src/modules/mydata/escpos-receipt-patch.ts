@@ -117,7 +117,7 @@
  */
 
 // Diese Datei ist eine Patch-Anleitung, nicht ausführbarer Code.
-// Sie beschreibt die 5 Änderungen, die am OrderRestro-Backend vorgenommen
+// Sie beschreibt die 5 Änderungen, die am TellerKlar-Backend vorgenommen
 // werden müssen, um die myDATA-Signatur auf den Bon zu drucken.
 //
 // Die Änderungen sind minimal und parallel zur bestehenden verifactu-Integration

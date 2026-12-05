@@ -11,7 +11,7 @@ const origin = () => window.location.origin;
 
 /**
  * Settings > Mobile app. The QR holds this server's address: staff and riders
- * open the OrderRestro app, tap Scan QR code, then sign in as usual.
+ * open the TellerKlar app, tap Scan QR code, then sign in as usual.
  */
 export function MobileAppCard() {
   const { t } = useI18n();
@@ -24,7 +24,7 @@ export function MobileAppCard() {
         <h2 className="text-[18px] font-medium text-foreground">{t("Mobile app")}</h2>
       </div>
       <p className="text-sm text-muted-foreground">
-        {t("Staff and delivery riders can use OrderRestro on Android and iPhone. Install the app, tap Scan QR code and sign in with the same login as here. Riders sign in with their phone number.")}
+        {t("Staff and delivery riders can use TellerKlar on Android and iPhone. Install the app, tap Scan QR code and sign in with the same login as here. Riders sign in with their phone number.")}
       </p>
       {url && (
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">

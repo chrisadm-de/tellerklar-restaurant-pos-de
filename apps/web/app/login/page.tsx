@@ -80,7 +80,7 @@ export default function LoginPage() {
             <Logo size={44} />
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            OrderRestro
+            TellerKlar
           </h1>
           <p className="text-sm text-muted-foreground">{t("login.title")}</p>
         </div>
