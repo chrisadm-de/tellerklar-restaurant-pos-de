@@ -1,6 +1,7 @@
 "use client";
 
 import { uuid } from "@/lib/uuid";
+import { formatCurrency } from "@/lib/format";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import { useState } from "react";
@@ -311,6 +312,7 @@ function CashClose({ branchId }: { branchId: string | null }) {
 }
 
 function CashMovements({ branchId }: { branchId: string | null }) {
+  const { t: translate } = useI18n();
   const [range, setRange] = useState(monthRange);
   const { data, isLoading } = useCashMovements(branchId, range.from, range.to);
   const { addCashMovement, deleteCashMovement } = useAccountingActions(branchId);
@@ -320,15 +322,15 @@ function CashMovements({ branchId }: { branchId: string | null }) {
   const submit = (e?: { preventDefault: () => void }) => {
     e?.preventDefault();
     const amount = Number(f.amount);
-    if (!f.reason.trim() || !(amount > 0)) return show("error", "Enter a reason and an amount");
+    if (!f.reason.trim() || !(amount > 0)) return show("error", translate("Enter a reason and an amount"));
     addCashMovement.mutate(
       { businessDate: f.businessDate, kind: f.kind, amount, reason: f.reason.trim(), note: f.note || undefined },
       {
         onSuccess: () => {
-          show("success", `${f.kind === "PAY_IN" ? "Pay-in" : "Payout"} of ${formatCurrency(amount)} recorded.`);
+          show("success", `${f.kind === "PAY_IN" ? translate("Pay-in") : translate("Payout")} of ${formatCurrency(amount)} recorded.`);
           setF({ ...f, amount: "", reason: "", note: "" });
         },
-        onError: (e) => show("error", errMsg(e)),
+        onError: (e) => show("error", errMsg(e, translate("Something went wrong"))),
       },
     );
   };
@@ -336,25 +338,24 @@ function CashMovements({ branchId }: { branchId: string | null }) {
   return (
     <div className="flex flex-col gap-4">
       <form onSubmit={submit} className="grid gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:grid-cols-2 lg:grid-cols-5">
-        <Input aria-label="Movement date" type="date" value={f.businessDate} onChange={(e) => setF({ ...f, businessDate: e.target.value })} />
+        <Input aria-label={translate("Movement date")} type="date" value={f.businessDate} onChange={(e) => setF({ ...f, businessDate: e.target.value })} />
         <select
-          aria-label="Movement kind"
+          aria-label={translate("Movement kind")}
           value={f.kind}
           onChange={(e) => setF({ ...f, kind: e.target.value })}
           className="rounded-md border border-border bg-background px-3 py-2 text-sm"
         >
-          <option value="PAYOUT">Payout (out of till)</option>
-          <option value="PAY_IN">Pay-in (into till)</option>
+          <option value="PAYOUT">{translate("Payout (out of till)")}</option>
+          <option value="PAY_IN">{translate("Pay-in (into till)")}</option>
         </select>
-        <Input aria-label="Movement amount" placeholder="Amount" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
-        <Input aria-label="Movement reason" placeholder="Reason (Safe drop, Change fund…)" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
-        <Input aria-label="Movement note" placeholder="Note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+        <Input aria-label={translate("Movement amount")} placeholder={translate("Amount")} inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+        <Input aria-label={translate("Movement reason")} placeholder={translate("Reason (Safe drop, Change fund…)")} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
+        <Input aria-label={translate("Movement note")} placeholder={translate("Note")} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         <div className="sm:col-span-2 lg:col-span-5">
-          <Button type="submit" disabled={addCashMovement.isPending}>Record movement</Button>
+          <Button type="submit" disabled={addCashMovement.isPending}>{translate("Record movement")}</Button>
         </div>
         <p className="sm:col-span-2 lg:col-span-5 text-xs text-muted-foreground">
-          Movements move money in or out of the drawer mid-day (safe drops, change fund top-ups, owner draws). They change
-          the expected till content at day close but are never revenue or expense, so they do not touch profit &amp; loss or tax.
+          {translate("Movements move money in or out of the drawer mid-day (safe drops, change fund top-ups, owner draws). They change the expected till content at day close but are never revenue or expense, so they do not touch profit & loss or tax.")}
         </p>
         <div className="sm:col-span-2 lg:col-span-5"><StatusNote note={status} onClear={clear} /></div>
       </form>
@@ -368,21 +369,21 @@ function CashMovements({ branchId }: { branchId: string | null }) {
               <div key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <span>
                   <span className={cn("font-medium", m.kind === "PAY_IN" ? "text-success" : "text-destructive")}>
-                    {m.kind === "PAY_IN" ? "Pay-in" : "Payout"}
+                    {m.kind === "PAY_IN" ? translate("Pay-in") : translate("Payout")}
                   </span>
                   <span className="text-muted-foreground"> · {m.businessDate.slice(0, 10)} · {m.reason}{m.note && ` · ${m.note}`}</span>
                 </span>
                 <span className="flex items-center gap-3">
                   {m.kind === "PAY_IN" ? "+" : "−"} {formatCurrency(m.amount)}
-                  <Button size="sm" variant="outline" onClick={() => deleteCashMovement.mutate(m.id, { onError: (err) => toast.error(errMsg(err)) })}>
-                    Delete
+                  <Button size="sm" variant="outline" onClick={() => deleteCashMovement.mutate(m.id, { onError: (err) => toast.error(errMsg(err, translate("Something went wrong"))) })}>
+                    {translate("Delete")}
                   </Button>
                 </span>
               </div>
             ))}
           </>
         ) : (
-          <p className="p-6 text-center text-sm text-muted-foreground">No cash movements in this range.</p>
+          <p className="p-6 text-center text-sm text-muted-foreground">{translate("No cash movements in this range.")}</p>
         )}
       </Card>
     </div>
@@ -390,6 +391,7 @@ function CashMovements({ branchId }: { branchId: string | null }) {
 }
 
 function PeriodClosings({ branchId }: { branchId: string | null }) {
+  const { t: translate } = useI18n();
   const { data, isLoading } = usePeriodClosings(branchId);
   const { lockPeriod } = useAccountingActions(branchId);
   const { note: status, show, clear } = useStatusNote();
@@ -401,10 +403,10 @@ function PeriodClosings({ branchId }: { branchId: string | null }) {
       { periodKind: f.periodKind, periodStart: f.periodStart, note: f.note || undefined },
       {
         onSuccess: () => {
-          show("success", "Period locked. Its figures are frozen.");
+          show("success", translate("Period locked. Its figures are frozen."));
           setF({ ...f, note: "" });
         },
-        onError: (e) => show("error", errMsg(e)),
+        onError: (e) => show("error", errMsg(e, translate("Something went wrong"))),
       },
     );
   };
@@ -413,21 +415,19 @@ function PeriodClosings({ branchId }: { branchId: string | null }) {
     <div className="flex flex-col gap-4">
       <form onSubmit={submit} className="grid gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:grid-cols-2 lg:grid-cols-4">
         <select
-          aria-label="Period kind"
+          aria-label={translate("Period kind")}
           value={f.periodKind}
           onChange={(e) => setF({ ...f, periodKind: e.target.value })}
           className="rounded-md border border-border bg-background px-3 py-2 text-sm"
         >
-          <option value="MONTHLY">Month</option>
-          <option value="YEARLY">Year</option>
+          <option value="MONTHLY">{translate("Month")}</option>
+          <option value="YEARLY">{translate("Year")}</option>
         </select>
-        <Input aria-label="Period start" type="date" value={f.periodStart} onChange={(e) => setF({ ...f, periodStart: e.target.value })} />
-        <Input aria-label="Period note" placeholder="Note (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
-        <div><Button type="submit" disabled={lockPeriod.isPending}>Lock period</Button></div>
+        <Input aria-label={translate("Period start")} type="date" value={f.periodStart} onChange={(e) => setF({ ...f, periodStart: e.target.value })} />
+        <Input aria-label={translate("Period note")} placeholder={translate("Note (optional)")} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+        <div><Button type="submit" disabled={lockPeriod.isPending}>{translate("Lock period")}</Button></div>
         <p className="sm:col-span-2 lg:col-span-4 text-xs text-muted-foreground">
-          Locking a month or year snapshots its figures and freezes them: cash closings, cash movements and
-          till-paid expenses inside the locked span can no longer change. Yearly closings must start on January 1st;
-          monthly closings on the 1st of a month.
+          {translate("Locking a month or year snapshots its figures and freezes them: cash closings, cash movements and till-paid expenses inside the locked span can no longer change. Yearly closings must start on January 1st; monthly closings on the 1st of a month.")}
         </p>
         <div className="sm:col-span-2 lg:col-span-4"><StatusNote note={status} onClear={clear} /></div>
       </form>
@@ -438,19 +438,19 @@ function PeriodClosings({ branchId }: { branchId: string | null }) {
           data.map((c) => (
             <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
               <span>
-                <span className="font-medium">{c.periodKind === "YEARLY" ? `Year ${c.periodStart.slice(0, 4)}` : c.periodStart.slice(0, 7)}</span>
-                <span className="text-muted-foreground"> · locked {c.lockedAt.slice(0, 10)}{c.note && ` · ${c.note}`}</span>
+                <span className="font-medium">{c.periodKind === "YEARLY" ? translate("Year {year}", { year: c.periodStart.slice(0, 4) }) : c.periodStart.slice(0, 7)}</span>
+                <span className="text-muted-foreground">{translate("· locked {date}", { date: c.lockedAt.slice(0, 10) })}{c.note && ` · ${c.note}`}</span>
               </span>
               <span className="text-muted-foreground">
-                sales {formatCurrency(c.netSales)} · expenses {formatCurrency(c.totalExpenses)} · payroll {formatCurrency(c.payrollCost)} ·{" "}
+                {translate("sales {formatCurrency} · expenses {formatCurrency2} · payroll {formatCurrency3} ·", { formatCurrency: formatCurrency(c.netSales), formatCurrency2: formatCurrency(c.totalExpenses), formatCurrency3: formatCurrency(c.payrollCost) })}{" "}
                 <span className={cn("font-medium", Number(c.netProfit) >= 0 ? "text-success" : "text-destructive")}>
-                  profit {formatCurrency(c.netProfit)}
+                  {translate("profit {formatCurrency}", { formatCurrency: formatCurrency(c.netProfit) })}
                 </span>
               </span>
             </div>
           ))
         ) : (
-          <p className="p-6 text-center text-sm text-muted-foreground">No locked periods yet.</p>
+          <p className="p-6 text-center text-sm text-muted-foreground">{translate("No locked periods yet.")}</p>
         )}
       </Card>
     </div>
