@@ -19,3 +19,7 @@ docker-compose.override.yml
 # own ./out directory; these are only produced by a local `dotnet build`.
 windows/msix/Launcher/bin/
 windows/msix/Launcher/obj/
+
+# XRechnung build temp
+apps/backend/.xr-tmp-*/
+.xr-tmp-*/

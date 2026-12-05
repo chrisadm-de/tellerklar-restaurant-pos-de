@@ -128,7 +128,7 @@ jobs:
           STAFF_URL=http://127.0.0.1:3055 SHOTS="$RUNNER_TEMP/csp-shots" node apps/web/e2e/csp-nonce.mjs
       - name: CSP browser evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: csp-browser-evidence
           path: |
