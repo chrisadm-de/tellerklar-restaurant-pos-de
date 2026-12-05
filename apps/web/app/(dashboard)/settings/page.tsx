@@ -688,9 +688,7 @@ function GeneralSettingsForm({
       </Card>
 
       <p className="text-xs text-muted-foreground">
-        {FORK.name} is free software under the GNU AGPL-3.0, based on Nodedr OrderRestro. Under
-        section 13, the source code of the version you are using is available to every user of
-        this service at{" "}
+        {t("{name} is free software under the GNU AGPL-3.0, based on Nodedr OrderRestro. Under section 13, the source code of the version you are using is available to every user of this service at", { name: FORK.name })}{" "}
         <a
           className="underline"
           href={FORK.sourceUrl}
