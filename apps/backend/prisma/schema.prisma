@@ -148,6 +148,16 @@ model Branch {
   phone     String?
   gstNumber String?
 
+  // XRechnung seller data (BT-27..BT-40, BT-31, BT-34, BG-16). Free-text
+  // 'address' is kept for the receipt; these structured fields make the
+  // branch a valid CII seller. Empty for non-B2B deployments.
+  invoiceStreet String?
+  invoiceCity   String?
+  invoiceZip    String?
+  invoiceVatId  String? // USt-IdNr. (BT-31)
+  invoiceEmail  String? // electronic address (BT-34, scheme EM)
+  invoiceIban   String? // SEPA creditor account (BT-84)
+
   // Multi-region tax config (2026-09-27). country is an ISO 3166-1 alpha-2
   // code driving default currency/locale suggestions in the UI; it does not
   // itself change pricing math. taxRegime picks the preset (label, mode,

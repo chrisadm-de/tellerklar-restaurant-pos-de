@@ -67,6 +67,18 @@ export class InvoicesController {
     return this.invoices.get(branchId, id);
   }
 
+  /** XRechnung 3.0.2 CII document (application/xml download). */
+  @Auth('invoices.manage')
+  @Get(':id/xrechnung')
+  async exportCii(
+    @CurrentUser() u: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+  ) {
+    await this.access(u, branchId);
+    return this.invoices.exportCii(branchId, id);
+  }
+
   @Auth('invoices.manage')
   @Patch(':id/paid')
   @AuditAction('invoice.paid', 'OutgoingInvoice')

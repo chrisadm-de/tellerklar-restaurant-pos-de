@@ -25,6 +25,7 @@ import {
 } from '@nodedr-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FiskaltrustDeService } from '../fiskaltrust-de/fiskaltrust-de.service';
+import { buildInvoiceCii } from './cii-writer';
 
 const MAX_SEQUENTIAL_ATTEMPTS = 50;
 
@@ -233,6 +234,50 @@ export class InvoicesService {
     });
     if (!row) throw new NotFoundException('Invoice not found');
     return this.toDto(row);
+  }
+
+  /**
+   * Builds the XRechnung 3.0.2 CII document for an issued invoice. Seller
+   * data comes from the branch's structured invoice fields; throws a clear
+   * 400 when either side is missing a mandatory field, so the operator fixes
+   * master data instead of shipping a document the validator rejects.
+   */
+  async exportCii(branchId: string, id: string): Promise<string> {
+    const row = await this.prisma.outgoingInvoice.findFirst({
+      where: { id, branchId },
+      include: { lines: { orderBy: { position: 'asc' } }, branch: true },
+    });
+    if (!row) throw new NotFoundException('Invoice not found');
+
+    const b = row.branch;
+    const missing = [
+      [!b.invoiceStreet, 'invoiceStreet'],
+      [!b.invoiceCity, 'invoiceCity'],
+      [!b.invoiceZip, 'invoiceZip'],
+      [!b.invoiceVatId, 'invoiceVatId'],
+      [!b.invoiceEmail, 'invoiceEmail'],
+      [!b.invoiceIban, 'invoiceIban'],
+    ]
+      .filter(([m]) => m)
+      .map(([, f]) => f as string);
+    if (missing.length > 0) {
+      throw new BadRequestException(
+        `Branch is missing seller invoice fields: ${missing.join(', ')}`,
+      );
+    }
+
+    const dto = this.toDto(row);
+    const cii = buildInvoiceCii(dto, {
+      name: b.name,
+      vatId: b.invoiceVatId!,
+      countryCode: b.country,
+      line1: b.invoiceStreet!,
+      city: b.invoiceCity!,
+      zip: b.invoiceZip!,
+      email: b.invoiceEmail!,
+      iban: b.invoiceIban!,
+    });
+    return cii;
   }
 
   /** Marks an open invoice paid (settled on account, outside the till). */

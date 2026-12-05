@@ -177,7 +177,27 @@ jobs:
         run: |
           for f in $(grep -rhoE 'process\.env\.[A-Z0-9_]+_E2E' test src | sed 's/process.env.//' | sort -u); do export "$f=1"; done
           export JWT_SECRET="$(openssl rand -hex 32)"
-          pnpm exec jest --config ./test/jest-e2e.json --runInBand --testTimeout=60000
+          pnpm exec jest --config ./test/jest-e2e.json --runInBand --forceExit --testTimeout=60000
+      - name: Backend build + runtime dependency check
+        run: |
+          pnpm --filter backend build
+          node apps/backend/scripts/check-runtime-deps.cjs
+      - name: XRechnung CII validation (KoSIT scenarios 3.0.2)
+        run: |
+          # Official KoSIT validator + XRechnung configuration releases —
+          # pinned, no build-time installs.
+          wget -q https://github.com/itplr-kosit/validator/releases/download/v1.6.3/validator-1.6.3-standalone.jar -O /tmp/validator.jar
+          wget -q "https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/v2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip" -O /tmp/xr-config.zip
+          unzip -q /tmp/xr-config.zip -d /tmp/xr-config
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq default-jre-headless
+          XR_VALIDATOR_JAR=/tmp/validator.jar \
+            XR_SCENARIOS_XML=/tmp/xr-config/scenarios.xml \
+            node scripts/dev/validate-xrechnung-sample.mjs
+      - name: Web unit tests
+        run: pnpm --filter ./apps/web test
+      - name: Web build
+        run: pnpm --filter ./apps/web build
 
   mobile-offline-layer:
     name: mobile-offline-layer
