@@ -659,8 +659,10 @@ run('Order flow: accept, kitchen, bill, payment, roles (e2e)', () => {
         expect(html.text).toContain('TOTAL DUE');
         expect(html.text).toContain('Bill only');
         expect(html.text).toContain('Discount (10%)');
-        expect(html.text).toContain('- ₹20.00');
-        expect(html.text).toContain('₹195.00');
+        // The demo restaurant is EUR; assert on the rendered figures, not a
+        // hard-coded rupee glyph (currency comes from the restaurant).
+        expect(html.text).toMatch(/- [₹€]20\.00/);
+        expect(html.text).toMatch(/[₹€]195\.00/);
         expect(html.text).toContain('Balance due');
         expect(html.text).not.toContain('GRAND TOTAL');
       }
@@ -752,8 +754,8 @@ run('Order flow: accept, kitchen, bill, payment, roles (e2e)', () => {
         .get(`/orders/${order.id}/receipt${q}`)
         .expect(200);
       expect(html.text).toContain('Discount (10%)');
-      expect(html.text).toContain('₹100.00');
-      expect(html.text).toContain('₹80.00');
+      expect(html.text).toMatch(/[₹€]100\.00/);
+      expect(html.text).toMatch(/[₹€]80\.00/);
     });
 
     it('settles the balance with change due, then closes the bill and frees the table', async () => {
