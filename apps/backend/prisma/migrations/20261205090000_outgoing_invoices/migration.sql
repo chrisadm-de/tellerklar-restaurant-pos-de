@@ -1,7 +1,7 @@
 -- B2B outgoing invoices (stage 1): buyer billing data on Customer, the
 -- OutgoingInvoice/Lines models, and the fiskaltrust …000C link on FtReceipt.
 -- Table/column names follow the schema @@map convention (orders, customers,
--- ft_receipts stay camelCase columns like the neighbouring tables).
+-- FtReceipt keeps its PascalCase table name, unlike the mapped neighbours).
 
 ALTER TABLE "customers"
   ADD COLUMN "billingName"        TEXT,
@@ -11,6 +11,8 @@ ALTER TABLE "customers"
   ADD COLUMN "billingCountryCode" TEXT,
   ADD COLUMN "billingVatId"       TEXT,
   ADD COLUMN "billingEmail"       TEXT;
+
+CREATE TYPE "OutgoingInvoiceStatus" AS ENUM ('ISSUED', 'PAID', 'CANCELLED');
 
 CREATE TABLE "outgoing_invoices" (
   "id"              TEXT NOT NULL,
@@ -36,7 +38,7 @@ CREATE TABLE "outgoing_invoices" (
   "taxTotal"   DECIMAL(12,2) NOT NULL,
   "grossTotal" DECIMAL(12,2) NOT NULL,
 
-  "status"    TEXT NOT NULL DEFAULT 'ISSUED',
+  "status"    "OutgoingInvoiceStatus" NOT NULL DEFAULT 'ISSUED',
 
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -60,14 +62,14 @@ CREATE TABLE "outgoing_invoice_lines" (
 
 -- The invoice receipt fiscalises the DOCUMENT, not an order: nullable, unique
 -- (one receipt per invoice), kept when the invoice reference goes away.
-ALTER TABLE "ft_receipts"
+ALTER TABLE "FtReceipt"
   ADD COLUMN "invoiceId" TEXT;
 
 CREATE UNIQUE INDEX "outgoing_invoices_branchId_invoiceNumber_key"
   ON "outgoing_invoices"("branchId", "invoiceNumber");
 CREATE INDEX "outgoing_invoices_branchId_status_issuedAt_idx"
   ON "outgoing_invoices"("branchId", "status", "issuedAt");
-CREATE UNIQUE INDEX "ft_receipts_invoiceId_key" ON "ft_receipts"("invoiceId");
+CREATE UNIQUE INDEX "FtReceipt_invoiceId_key" ON "FtReceipt"("invoiceId");
 
 CREATE INDEX "outgoing_invoice_lines_invoiceId_position_idx"
   ON "outgoing_invoice_lines"("invoiceId", "position");
@@ -86,6 +88,6 @@ ALTER TABLE "outgoing_invoice_lines"
   ADD CONSTRAINT "outgoing_invoice_lines_invoiceId_fkey"
   FOREIGN KEY ("invoiceId") REFERENCES "outgoing_invoices"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE "ft_receipts"
-  ADD CONSTRAINT "ft_receipts_invoiceId_fkey"
+ALTER TABLE "FtReceipt"
+  ADD CONSTRAINT "FtReceipt_invoiceId_fkey"
   FOREIGN KEY ("invoiceId") REFERENCES "outgoing_invoices"("id") ON DELETE SET NULL ON UPDATE CASCADE;

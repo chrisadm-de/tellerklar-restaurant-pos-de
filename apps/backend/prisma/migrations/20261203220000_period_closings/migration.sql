@@ -24,9 +24,8 @@ CREATE TABLE "period_closings" (
 
   "note"           TEXT,
   "lockedById"     TEXT NOT NULL,
-  "createdAt"      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-  CONSTRAINT "PeriodClosing_pkey" PRIMARY KEY ("id")
+  CONSTRAINT "period_closings_pkey" PRIMARY KEY ("id")
 );
 
 CREATE UNIQUE INDEX "period_closings_branchId_periodKind_periodStart_key" ON "period_closings"("branchId", "periodKind", "periodStart");
