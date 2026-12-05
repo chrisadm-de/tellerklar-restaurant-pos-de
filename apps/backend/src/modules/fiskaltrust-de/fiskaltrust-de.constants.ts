@@ -80,7 +80,7 @@ export const PAY_ONLINE = COUNTRY_DE | 0x0000000000000006n; // 06 ElZahlungsdien
 export const PAY_CUSTOMER_CARD = COUNTRY_DE | 0x0000000000000007n; // 07 Guthabenkarte
 export const PAY_SEPA = COUNTRY_DE | 0x0000000000000008n; // 08 SEPA-Überweisung
 export const PAY_OTHER_BANK = COUNTRY_DE | 0x0000000000000009n; // 09 Other bank transfer
-export const PAY_CHANGE = COUNTRY_DE | 0x000000000000000Bn; // 0B Wechselgeld
+export const PAY_CHANGE = COUNTRY_DE | 0x000000000000000bn; // 0B Wechselgeld
 // Tip to employee is its own pay CASE (not a flag on a payment method): the
 // DSFinV-K transform requires a NEGATIVE amount and maps it to TrinkgeldAN.
 // Source: germany/reference-tables/ftpayitemcase — 0x…0010 "Tip to employee".

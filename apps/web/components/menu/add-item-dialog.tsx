@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/lib/i18n/context";
 import { ImagePlus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,7 +49,7 @@ export function AddItemDialog({
   const [stationId, setStationId] = useState<string>("");
   const [price, setPrice] = useState("");
   const [halfPrice, setHalfPrice] = useState("");
-  const [taxRatePercent, setTaxRatePercent] = useState("5");
+  const [taxRateOverride, setTaxRateOverride] = useState<string | null>(null);
 
   const [isVeg, setIsVeg] = useState(true);
   const [optionDrafts, setOptionDrafts] = useState<GroupDraft[]>([]);
@@ -61,14 +61,14 @@ export function AddItemDialog({
 
   const { data: stations } = useStations(branchId);
   const { data: settings } = useDisplaySettings(branchId);
-  // Set the default tax rate from the branch's tax regime preset once
-  // settings are loaded, so e.g. EU_VAT branches get 7% instead of the
-  // India-GST default of 5%.
-  useEffect(() => {
-    if (settings?.branch?.taxRegime) {
-      setTaxRatePercent(String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate));
-    }
-  }, [settings?.branch?.taxRegime]);
+  // The default tax rate follows the branch's tax regime preset, so e.g.
+  // EU_VAT branches get 7% instead of the India-GST default of 5%. While the
+  // user has typed something, that value wins; reset() drops the override.
+  const taxRatePercent =
+    taxRateOverride ??
+    (settings?.branch?.taxRegime
+      ? String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate)
+      : "5");
   const createItem = useCreateMenuItem(branchId);
   const uploadImage = useUploadItemImage();
   const priceLabel =
@@ -79,11 +79,7 @@ export function AddItemDialog({
     setCategoryId("");
     setStationId("");
     setPrice("");
-    setTaxRatePercent(
-      settings?.branch?.taxRegime
-        ? String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate)
-        : "5",
-    );
+    setTaxRateOverride(null);
     setIsVeg(true);
     setOptionDrafts([]);
     setImageUrl(undefined);
@@ -276,7 +272,7 @@ export function AddItemDialog({
                   max="100"
                   step="0.01"
                   value={taxRatePercent}
-                  onChange={(e) => setTaxRatePercent(e.target.value)}
+                  onChange={(e) => setTaxRateOverride(e.target.value)}
                   required
                   className="rounded-xl"
                 />

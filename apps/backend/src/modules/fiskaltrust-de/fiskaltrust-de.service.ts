@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-base-to-string --
+   Receipt payloads and provider responses are parsed from JSON stored in the database and from the
+   middleware's own (untyped) reply shape; every value is re-validated before it is signed or stored. */
 /**
  * fiskaltrust-de.service.ts — KassenSichV fiscalisation via fiskaltrust.Middleware
  *
@@ -95,7 +98,7 @@ interface FtSignature {
 
 /** Parsed signature data for receipt printing (parallel to ReceiptMyData). */
 export interface ReceiptFt {
-  qrCodeData: string;          // KassenSichV QR content (0x…0001)
+  qrCodeData: string; // KassenSichV QR content (0x…0001)
   receiptIdentification: string;
   receiptNumber: string;
   receiptMoment: string;
@@ -171,7 +174,9 @@ export class FiskaltrustDeService {
   // ─── Configuration ─────────────────────────────────────────────────────────
 
   private get mode(): 'byodc' | 'cloud' {
-    const explicit = this.config.get<string>('FISKALTRUST_DE_MODE')?.toLowerCase();
+    const explicit = this.config
+      .get<string>('FISKALTRUST_DE_MODE')
+      ?.toLowerCase();
     if (explicit === 'cloud') return 'cloud';
     if (explicit === 'byodc') return 'byodc';
     // Infer: a fiskaltrust.cloud host is the hosted PosSystem API; anything else
@@ -185,7 +190,8 @@ export class FiskaltrustDeService {
 
   private get baseUrl(): string {
     return (
-      this.config.get<string>('FISKALTRUST_DE_URL') ?? 'http://fiskaltrust-middleware:80'
+      this.config.get<string>('FISKALTRUST_DE_URL') ??
+      'http://fiskaltrust-middleware:80'
     ).replace(/\/+$/, '');
   }
 
@@ -208,7 +214,10 @@ export class FiskaltrustDeService {
   }
 
   private get terminalId(): string {
-    return this.config.get<string>('FISKALTRUST_DE_TERMINAL_ID') ?? 'orderrestro-backend';
+    return (
+      this.config.get<string>('FISKALTRUST_DE_TERMINAL_ID') ??
+      'orderrestro-backend'
+    );
   }
 
   /**
@@ -226,7 +235,8 @@ export class FiskaltrustDeService {
   }
 
   get isEnabled(): boolean {
-    if (this.config.get<string>('FISKALTRUST_DE_ENABLED') !== 'true') return false;
+    if (this.config.get<string>('FISKALTRUST_DE_ENABLED') !== 'true')
+      return false;
     if (this.mode === 'cloud') return !!this.cashboxId && !!this.accessToken;
     return !!this.baseUrl;
   }
@@ -320,7 +330,10 @@ export class FiskaltrustDeService {
           })),
         ),
         payItems: JSON.stringify(
-          payItems.map((pi) => ({ ...pi, ftPayItemCase: pi.ftPayItemCase.toString() })),
+          payItems.map((pi) => ({
+            ...pi,
+            ftPayItemCase: pi.ftPayItemCase.toString(),
+          })),
         ),
         totalAmount: Number(order.totalAmount),
         currency: 'EUR',
@@ -432,7 +445,8 @@ export class FiskaltrustDeService {
       } else {
         // Money-only partial refund: spread the amount over the original lines
         // by value, so every VAT bucket is reversed with the tax it carried.
-        const share = grossSum > 0 ? (refundAmount * Number(item.lineTotal)) / grossSum : 0;
+        const share =
+          grossSum > 0 ? (refundAmount * Number(item.lineTotal)) / grossSum : 0;
         if (round2(share) <= 0) continue;
         quantity = Number(item.quantity ?? 1);
         amount = -share;
@@ -458,7 +472,9 @@ export class FiskaltrustDeService {
 
     // Σ charge items must equal Σ pay items: the refunded money is the pay item,
     // flagged as a return because it was collected once and is being paid back.
-    const chargeSum = round2(chargeItems.reduce((sum, ci) => sum + ci.Amount, 0));
+    const chargeSum = round2(
+      chargeItems.reduce((sum, ci) => sum + ci.Amount, 0),
+    );
     const payItems: FtPayItem[] = [
       {
         Description: String(method),
@@ -486,7 +502,10 @@ export class FiskaltrustDeService {
           })),
         ),
         payItems: JSON.stringify(
-          payItems.map((pi) => ({ ...pi, ftPayItemCase: pi.ftPayItemCase.toString() })),
+          payItems.map((pi) => ({
+            ...pi,
+            ftPayItemCase: pi.ftPayItemCase.toString(),
+          })),
         ),
         totalAmount: chargeSum,
         currency: 'EUR',
@@ -567,7 +586,10 @@ export class FiskaltrustDeService {
         receiptCase: RECEIPT_CASE_DAILY_CLOSING,
         chargeItems: JSON.stringify([]),
         payItems: JSON.stringify(
-          payItems.map((pi) => ({ ...pi, ftPayItemCase: pi.ftPayItemCase.toString() })),
+          payItems.map((pi) => ({
+            ...pi,
+            ftPayItemCase: pi.ftPayItemCase.toString(),
+          })),
         ),
         totalAmount: net,
         currency: 'EUR',
@@ -698,7 +720,8 @@ export class FiskaltrustDeService {
     tipAmount: unknown;
   }): { chargeItems: FtChargeItem[]; payItems: FtPayItem[] } {
     const discountTotal = round2(
-      Number(order.discountAmount ?? 0) + Number(order.loyaltyDiscountAmount ?? 0),
+      Number(order.discountAmount ?? 0) +
+        Number(order.loyaltyDiscountAmount ?? 0),
     );
     const grossSum = round2(
       order.items.reduce((sum, it) => sum + Number(it.lineTotal), 0),
@@ -718,7 +741,8 @@ export class FiskaltrustDeService {
       if (drift !== 0) {
         let maxIdx = 0;
         order.items.forEach((it, idx) => {
-          if (Number(it.lineTotal) > Number(order.items[maxIdx].lineTotal)) maxIdx = idx;
+          if (Number(it.lineTotal) > Number(order.items[maxIdx].lineTotal))
+            maxIdx = idx;
         });
         shares[maxIdx] = Math.min(
           round2(shares[maxIdx] + drift),
@@ -810,7 +834,9 @@ export class FiskaltrustDeService {
       });
       if (pending.length === 0) return;
 
-      this.logger.log(`Signing ${pending.length} pending fiskaltrust receipt(s)…`);
+      this.logger.log(
+        `Signing ${pending.length} pending fiskaltrust receipt(s)…`,
+      );
       for (const receipt of pending) {
         try {
           const result = await this.submit(receipt);
@@ -820,7 +846,9 @@ export class FiskaltrustDeService {
               status: 'SUBMITTED',
               ftReceiptIdentification: result.receiptIdentification || null,
               ftReceiptNumber: result.receiptNumber || null,
-              ftReceiptMoment: result.receiptMoment ? new Date(result.receiptMoment) : null,
+              ftReceiptMoment: result.receiptMoment
+                ? new Date(result.receiptMoment)
+                : null,
               qrCodeData: result.qrCodeData || null,
               tseSerial: result.tseSerial || null,
               transactionNumber: result.transactionNumber || null,
@@ -850,7 +878,11 @@ export class FiskaltrustDeService {
     if (retryCount >= MAX_RETRIES) {
       await this.prisma.ftReceipt.update({
         where: { id: receipt.id },
-        data: { status: 'FAILED', retryCount, lastError: message.slice(0, 1000) },
+        data: {
+          status: 'FAILED',
+          retryCount,
+          lastError: message.slice(0, 1000),
+        },
       });
       this.logger.error(
         `Receipt ${receipt.orderNumber} permanently FAILED after ${retryCount} retries: ${message}`,
@@ -883,7 +915,9 @@ export class FiskaltrustDeService {
       (ci: Record<string, unknown>) => ({
         ...(ci as unknown as FtChargeItem),
         ftChargeItemCase:
-          ci.ftChargeItemCase != null ? BigInt(String(ci.ftChargeItemCase)) : undefined,
+          ci.ftChargeItemCase != null
+            ? BigInt(String(ci.ftChargeItemCase))
+            : undefined,
       }),
     );
     const payItems: FtPayItem[] = JSON.parse(receipt.payItems).map(
@@ -924,7 +958,8 @@ export class FiskaltrustDeService {
     // is the proof the receipt was signed; a response without it means the
     // middleware did not sign (sandbox without a linked TSE, queue not started,
     // error state).
-    const qrSig = sigOf(sigs, 0x001n, 'kassensichv') ?? sigOf(sigs, 0x001n, 'qr');
+    const qrSig =
+      sigOf(sigs, 0x001n, 'kassensichv') ?? sigOf(sigs, 0x001n, 'qr');
     // A sandbox cashbox has no TSE: the queue accepts and journals the receipt
     // but answers with a single placeholder signature (type "0", caption
     // "S A N D B O X"). Treating that as an error made every successful
@@ -944,10 +979,9 @@ export class FiskaltrustDeService {
           data.ftReceiptIdentification ??
           data.ftReceiptJournal?.ftReceiptIdentification ??
           '',
-        receiptNumber:
-          (data.ftReceiptJournal?.ftReceiptNumber ??
-            data.ftReceiptIdentification ??
-            '') as string,
+        receiptNumber: (data.ftReceiptJournal?.ftReceiptNumber ??
+          data.ftReceiptIdentification ??
+          '') as string,
         receiptMoment:
           data.ftReceiptJournal?.ftReceiptMoment ??
           data.ftReceiptMoment ??
@@ -966,7 +1000,8 @@ export class FiskaltrustDeService {
       );
     }
 
-    const tseSerial = sigOf(sigs, 0x023n, 'serial')?.data ?? sigOf(sigs, 0x014n)?.data ?? '';
+    const tseSerial =
+      sigOf(sigs, 0x023n, 'serial')?.data ?? sigOf(sigs, 0x014n)?.data ?? '';
     const transactionNumber = sigOf(sigs, 0x017n, 'transaction')?.data ?? '';
     const signatureCounter = sigOf(sigs, 0x018n, 'counter')?.data ?? '';
 
@@ -976,10 +1011,9 @@ export class FiskaltrustDeService {
         data.ftReceiptIdentification ??
         data.ftReceiptJournal?.ftReceiptIdentification ??
         '',
-      receiptNumber:
-        (data.ftReceiptJournal?.ftReceiptNumber ??
-          data.ftReceiptIdentification ??
-          '') as string,
+      receiptNumber: (data.ftReceiptJournal?.ftReceiptNumber ??
+        data.ftReceiptIdentification ??
+        '') as string,
       receiptMoment:
         data.ftReceiptJournal?.ftReceiptMoment ??
         data.ftReceiptMoment ??
@@ -1001,8 +1035,12 @@ export class FiskaltrustDeService {
     ).replace(/"@n:(\d+)"/g, '$1');
 
     const url =
-      this.mode === 'byodc' ? `${this.baseUrl}/json/v1/sign` : `${this.baseUrl}/v2/sign`;
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      this.mode === 'byodc'
+        ? `${this.baseUrl}/json/v1/sign`
+        : `${this.baseUrl}/v2/sign`;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
     if (this.mode === 'cloud') {
       // Idempotency key: fresh per operation. The body is deterministic per
       // receipt (cbReceiptMoment pinned), so a retry is safe.
@@ -1071,7 +1109,10 @@ export class FiskaltrustDeService {
     // Re-case the pending row as a cancellation before it is ever signed.
     await this.prisma.ftReceipt.update({
       where: { id: row.id },
-      data: { receiptCase: RECEIPT_CASE_CANCEL, lastError: 'cancelled before signing' },
+      data: {
+        receiptCase: RECEIPT_CASE_CANCEL,
+        lastError: 'cancelled before signing',
+      },
     });
   }
 
@@ -1083,6 +1124,13 @@ export class FiskaltrustDeService {
       this.prisma.ftReceipt.count({ where: { ...where, status: 'PENDING' } }),
       this.prisma.ftReceipt.count({ where: { ...where, status: 'FAILED' } }),
     ]);
-    return { total, submitted, pending, failed, mode: this.mode, sandbox: this.isSandbox };
+    return {
+      total,
+      submitted,
+      pending,
+      failed,
+      mode: this.mode,
+      sandbox: this.isSandbox,
+    };
   }
 }

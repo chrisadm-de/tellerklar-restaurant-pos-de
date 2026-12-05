@@ -8,7 +8,13 @@
  * License: AGPL-3.0-only (same as OrderRestro)
  */
 
-import { BadRequestException, Controller, Get, Param, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Query,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { z } from 'zod';
 import type { SessionUser } from '@nodedr-restaurant/types';
@@ -24,8 +30,9 @@ const orderIdSchema = z
   .string()
   .refine(
     (v) =>
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ||
-      /^c[a-z0-9]{20,40}$/i.test(v),
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        v,
+      ) || /^c[a-z0-9]{20,40}$/i.test(v),
     { message: 'orderId must be a UUID or cuid2' },
   );
 
@@ -40,7 +47,9 @@ export class FiskaltrustDeController {
 
   @Auth('settings.manage')
   @Get('health')
-  @ApiOperation({ summary: 'Prüft, ob die fiskaltrust.Middleware erreichbar ist' })
+  @ApiOperation({
+    summary: 'Prüft, ob die fiskaltrust.Middleware erreichbar ist',
+  })
   async health() {
     const reachable = await this.service.health();
     return {
@@ -55,15 +64,22 @@ export class FiskaltrustDeController {
   @Get('stats')
   @ApiQuery({ name: 'branchId', required: false })
   @ApiOperation({ summary: 'Signierte/ausstehende/fehlgeschlagene Belege' })
-  async stats(@CurrentUser() user: SessionUser, @Query('branchId') branchId?: string) {
-    if (branchId) await this.branchAccess.assertAccess(user.restaurantId, branchId);
+  async stats(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId?: string,
+  ) {
+    if (branchId)
+      await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.service.stats(branchId);
   }
 
   @Auth('reports.access')
   @Get('receipt/:orderId')
   @ApiOperation({ summary: 'Belegdaten für den Bon-Druck (QR, TSE-Daten)' })
-  async receipt(@CurrentUser() user: SessionUser, @Param('orderId') orderId: string) {
+  async receipt(
+    @CurrentUser() user: SessionUser,
+    @Param('orderId') orderId: string,
+  ) {
     const parsed = orderIdSchema.safeParse(orderId);
     if (!parsed.success) throw new BadRequestException('Invalid orderId');
 

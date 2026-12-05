@@ -52,7 +52,8 @@ export function isDue(
   const dom = Number(localDate.slice(8, 10));
   if (s.frequency === 'WEEKLY') return dow === 1; // Mondays
   if (s.frequency === 'MONTHLY') return dom === 1;
-  if (s.frequency === 'YEARLY') return dom === 1 && localDate.endsWith('-01-01');
+  if (s.frequency === 'YEARLY')
+    return dom === 1 && localDate.endsWith('-01-01');
   return true;
 }
 

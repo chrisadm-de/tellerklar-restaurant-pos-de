@@ -60,11 +60,7 @@ export function expectedCash(
   netMovements = 0,
 ): number {
   return round2(
-    openingFloat +
-      cashSales -
-      cashRefunds -
-      cashExpenses +
-      netMovements,
+    openingFloat + cashSales - cashRefunds - cashExpenses + netMovements,
   );
 }
 
@@ -74,7 +70,8 @@ export function netCashMovements(
 ): number {
   return round2(
     movements.reduce(
-      (s, m) => s + (m.kind === 'PAY_IN' ? Number(m.amount) : -Number(m.amount)),
+      (s, m) =>
+        s + (m.kind === 'PAY_IN' ? Number(m.amount) : -Number(m.amount)),
       0,
     ),
   );

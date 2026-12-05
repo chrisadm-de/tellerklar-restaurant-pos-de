@@ -46,7 +46,9 @@ export class MyDataController {
 
   @Auth('settings.manage')
   @Get('health')
-  @ApiOperation({ summary: 'Prüft, ob die fiskaltrust CloudCashbox SaaS erreichbar ist' })
+  @ApiOperation({
+    summary: 'Prüft, ob die fiskaltrust CloudCashbox SaaS erreichbar ist',
+  })
   async health() {
     const ok = await this.service.health();
     return {
@@ -59,7 +61,9 @@ export class MyDataController {
   @Auth('reports.access')
   @Get('stats')
   @ApiQuery({ name: 'branchId', required: false })
-  @ApiOperation({ summary: 'Statistik: übermittelte/ausstehende/fehlgeschlagene Belege' })
+  @ApiOperation({
+    summary: 'Statistik: übermittelte/ausstehende/fehlgeschlagene Belege',
+  })
   async stats(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId?: string,
@@ -73,10 +77,7 @@ export class MyDataController {
   @Auth('settings.manage')
   @Post('cancel')
   @ApiOperation({ summary: 'Storniert einen Beleg bei myDATA (CancelInvoice)' })
-  async cancel(
-    @CurrentUser() user: SessionUser,
-    @Body() body: unknown,
-  ) {
+  async cancel(@CurrentUser() user: SessionUser, @Body() body: unknown) {
     const parsed = cancelSchema.safeParse(body);
     if (!parsed.success) {
       throw new BadRequestException(
@@ -97,12 +98,17 @@ export class MyDataController {
     await this.branchAccess.assertAccess(user.restaurantId, order.branchId);
 
     await this.service.cancelReceipt(parsed.data.orderId, parsed.data.reason);
-    return { success: true, message: 'Receipt cancellation submitted to myDATA' };
+    return {
+      success: true,
+      message: 'Receipt cancellation submitted to myDATA',
+    };
   }
 
   @Auth('reports.access')
   @Get('receipt/:orderId')
-  @ApiOperation({ summary: 'Belegdaten für Bon-Druck abrufen (MARK, QR-Code, UID)' })
+  @ApiOperation({
+    summary: 'Belegdaten für Bon-Druck abrufen (MARK, QR-Code, UID)',
+  })
   async receipt(
     @CurrentUser() user: SessionUser,
     @Param('orderId') orderId: string,

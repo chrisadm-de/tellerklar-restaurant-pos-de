@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await -- hand-built prisma/fetch fakes and untyped provider stubs are the point of these tests */
 // fiskaltrust Germany (KassenSichV) — fiscal record + signing.
 //
 // These tests guard the parts that are compliance defects if they regress:
@@ -92,7 +93,12 @@ describe('fiskaltrust DE case values', () => {
 describe('buildItems', () => {
   const baseOrder = {
     items: [
-      { nameSnapshot: 'Schnitzel', quantity: 2, lineTotal: 30, taxRateSnapshot: 7 },
+      {
+        nameSnapshot: 'Schnitzel',
+        quantity: 2,
+        lineTotal: 30,
+        taxRateSnapshot: 7,
+      },
       { nameSnapshot: 'Bier', quantity: 1, lineTotal: 10, taxRateSnapshot: 19 },
     ],
     payments: [{ method: 'CARD', amount: 40 }],
@@ -148,7 +154,12 @@ describe('recordPaidOrder country gate', () => {
           billedAt: new Date('2026-11-27T10:00:00Z'),
           updatedAt: new Date('2026-11-27T10:00:00Z'),
           items: [
-            { nameSnapshot: 'Schnitzel', quantity: 1, lineTotal: 40, taxRateSnapshot: 7 },
+            {
+              nameSnapshot: 'Schnitzel',
+              quantity: 1,
+              lineTotal: 40,
+              taxRateSnapshot: 7,
+            },
           ],
           payments: [{ method: 'CASH', amount: 40 }],
           discountAmount: 0,
@@ -181,7 +192,10 @@ describe('recordPaidOrder country gate', () => {
 
   it('is a no-op when the module is disabled', async () => {
     const { tx, created } = txWith({ country: 'DE', taxRegime: 'EU_VAT' });
-    await service({ FISKALTRUST_DE_ENABLED: 'false' }).recordPaidOrder(tx as never, 'o1');
+    await service({ FISKALTRUST_DE_ENABLED: 'false' }).recordPaidOrder(
+      tx as never,
+      'o1',
+    );
     expect(created).toHaveLength(0);
   });
 });
@@ -209,13 +223,19 @@ describe('sendPending', () => {
   });
 
   function prismaWith(rows: unknown[]) {
-    const updates: Array<{ where: { id: string }; data: Record<string, unknown> }> = [];
+    const updates: Array<{
+      where: { id: string };
+      data: Record<string, unknown>;
+    }> = [];
     return {
       updates,
       prisma: {
         ftReceipt: {
           findMany: async () => rows,
-          update: async (args: { where: { id: string }; data: Record<string, unknown> }) => {
+          update: async (args: {
+            where: { id: string };
+            data: Record<string, unknown>;
+          }) => {
             updates.push(args);
             return args;
           },
@@ -230,7 +250,14 @@ describe('sendPending', () => {
     orderNumber: '20261127-0001',
     receiptCase: RECEIPT_CASE_POS,
     chargeItems: JSON.stringify([
-      { Quantity: 1, Description: 'X', Amount: 40, VATRate: 7, Position: 1, ftChargeItemCase: '0' },
+      {
+        Quantity: 1,
+        Description: 'X',
+        Amount: 40,
+        VATRate: 7,
+        Position: 1,
+        ftChargeItemCase: '0',
+      },
     ]),
     payItems: JSON.stringify([
       { Description: 'CASH', Amount: 40, Position: 1, ftPayItemCase: '0' },

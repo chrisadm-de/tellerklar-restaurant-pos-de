@@ -512,8 +512,7 @@ export class AccountingService {
         },
       },
     });
-    if (closed)
-      throw new BadRequestException('That day is already closed');
+    if (closed) throw new BadRequestException('That day is already closed');
     const locked = await this.prisma.periodClosing.findFirst({
       where: {
         branchId,
@@ -613,7 +612,8 @@ export class AccountingService {
         },
       },
     });
-    if (existing) throw new BadRequestException('This period is already locked');
+    if (existing)
+      throw new BadRequestException('This period is already locked');
 
     // Snapshot the P&L figures via the existing report maths, over the whole
     // period, in the branch's own calendar.
@@ -632,7 +632,10 @@ export class AccountingService {
         }),
         this.prisma.expense.groupBy({
           by: ['category'],
-          where: { branchId, spentOn: { gte: dayStart(from), lt: dayAfter(to) } },
+          where: {
+            branchId,
+            spentOn: { gte: dayStart(from), lt: dayAfter(to) },
+          },
           _sum: { amount: true },
         }),
         this.prisma.payrollRun.findMany({
@@ -660,7 +663,10 @@ export class AccountingService {
           _sum: { amount: true },
         }),
         this.prisma.cashClosing.findMany({
-          where: { branchId, businessDate: { gte: dayStart(from), lte: dayStart(to) } },
+          where: {
+            branchId,
+            businessDate: { gte: dayStart(from), lte: dayStart(to) },
+          },
           select: { variance: true, cashSales: true, cashExpenses: true },
         }),
       ]);

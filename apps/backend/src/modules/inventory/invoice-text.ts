@@ -76,7 +76,8 @@ const GST_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 // EU VAT ID (ISO 3166-1 alpha-2 country code prefix + 2–12 alphanumeric chars).
 // Covers DE\d{9}, AT\d{8}, FR[A-Z0-9]{2}\d{9}, IT\d{11}, NL\d{9}B\d{2}, etc.
-const EU_VAT_ID_RE = /\b((?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)[A-Z0-9]{2,12})\b/g;
+const EU_VAT_ID_RE =
+  /\b((?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)[A-Z0-9]{2,12})\b/g;
 
 // German VAT ID: DE + 9 digits. Validates the checksum (mod-10 weighted).
 const DE_VAT_ID_RE = /\b(DE)(\d{9})\b/i;
@@ -93,7 +94,9 @@ export function deVatIdChecksumOk(vatId: string): boolean {
     product = (p * 2) % 11;
   }
   const check = 11 - product;
-  return check === Number(digits[8]) || (check === 10 && Number(digits[8]) === 0);
+  return (
+    check === Number(digits[8]) || (check === 10 && Number(digits[8]) === 0)
+  );
 }
 
 /** Verifies the GSTIN check character (mod-36 Luhn variant used by GSTN). */
@@ -194,7 +197,9 @@ export function parseInvoiceText(input: string): ParsedInvoice {
     vatId = `DE${deMatch[2]}`;
     vatIdValid = deVatIdChecksumOk(vatId);
     if (!vatIdValid)
-      warnings.push('VAT ID (USt-IdNr.) found but its check digit is wrong - verify it.');
+      warnings.push(
+        'VAT ID (USt-IdNr.) found but its check digit is wrong - verify it.',
+      );
   } else {
     // Try generic EU VAT ID pattern (non-German or German without checksum rule)
     const euMatches = text.toUpperCase().matchAll(EU_VAT_ID_RE);
@@ -234,7 +239,9 @@ export function parseInvoiceText(input: string): ParsedInvoice {
     'vat(?:\\s*@?\\s*[\\d.]+%)?',
     'iva(?:\\s*@?\\s*[\\d.]+%)?',
   ]);
-  const taxParts = [cgst, sgst, igst, euVat].filter((v): v is number => v !== null);
+  const taxParts = [cgst, sgst, igst, euVat].filter(
+    (v): v is number => v !== null,
+  );
   const taxAmount = taxParts.length
     ? Math.round(taxParts.reduce((a, b) => a + b, 0) * 100) / 100
     : null;
@@ -267,8 +274,7 @@ export function parseInvoiceText(input: string): ParsedInvoice {
   // if it mentions ₹ or Rs./INR, it's INR; otherwise null.
   const hasEur = /€|\beur\b/i.test(text);
   const hasInr = /₹|\b(?:rs\.?|inr)\b/i.test(text);
-  const currency: 'INR' | 'EUR' | null =
-    hasEur ? 'EUR' : hasInr ? 'INR' : null;
+  const currency: 'INR' | 'EUR' | null = hasEur ? 'EUR' : hasInr ? 'INR' : null;
 
   const key = [invoiceNumber, invoiceDate, totalAmount, supplierName];
   return {
