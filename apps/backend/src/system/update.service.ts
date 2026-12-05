@@ -16,7 +16,7 @@ export interface VersionInfo {
   checkedAt: string;
 }
 
-const GITHUB_REPO = 'Raktim94/nodedr-restaurant-pos';
+const GITHUB_REPO = 'chrisadm-de/tellerklar-restaurant-pos-de';
 // Avoid hammering GitHub's unauthenticated rate limit (60 req/hr per IP,
 // shared across every self-hosted install behind the same egress IP in the
 // worst case) — a check this infrequent is still fast enough to surface a
@@ -160,8 +160,8 @@ export class UpdateService {
   private async imageTagExists(tag: string): Promise<boolean | null> {
     // Both containers are replaced by an update, so both tags must exist.
     const repos = [
-      'raktim94/nodedr-restaurant-pos-backend',
-      'raktim94/nodedr-restaurant-pos-web',
+      'chrisadm-de/nodedr-restaurant-pos-backend',
+      'chrisadm-de/nodedr-restaurant-pos-web',
     ];
     const version = tag.replace(/^v/i, '');
     let missing = false;

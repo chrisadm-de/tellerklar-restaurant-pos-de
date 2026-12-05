@@ -6,7 +6,7 @@ name: Publish Docker images
 # file with no build step and no access to this repo's source, so `build:`
 # (used in the repo-root docker-compose.yml for a `git clone` + build flow)
 # is not an option there — the CasaOS manifest instead references
-# `ghcr.io/raktim94/nodedr-restaurant-pos-{backend,web}:<version>`, and
+# `ghcr.io/chrisadm-de/nodedr-restaurant-pos-{backend,web}:<version>`, and
 # those tags only exist because this workflow pushed them.
 #
 # Each architecture is built on a NATIVE runner (ubuntu-24.04-arm for arm64)

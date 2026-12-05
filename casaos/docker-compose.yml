@@ -23,7 +23,11 @@ services:
       - nodedr-restaurant-pos
 
   backend:
-    image: ghcr.io/raktim94/nodedr-restaurant-pos-backend:1.47.8
+    # TODO(fork): pin to a published version tag (e.g. :1.0.0) once this fork
+    # has pushed a v* tag and docker-publish.yml has produced it. This fork's
+    # GHCR namespace has no upstream version tags, so :edge is the only tag
+    # that exists today.
+    image: ghcr.io/chrisadm-de/nodedr-restaurant-pos-backend:edge
     container_name: nodedr-restaurant-pos-backend
     hostname: nodedr-restaurant-pos-backend
     restart: unless-stopped
@@ -85,7 +89,7 @@ services:
             en_US: Auto-generated login security key. Created automatically on first launch — leave it alone.
 
   web:
-    image: ghcr.io/raktim94/nodedr-restaurant-pos-web:1.47.8
+    image: ghcr.io/chrisadm-de/nodedr-restaurant-pos-web:edge
     container_name: nodedr-restaurant-pos-web
     hostname: nodedr-restaurant-pos-web
     restart: unless-stopped
@@ -110,7 +114,7 @@ services:
   # own hardened updater is published by .github/workflows/docker-publish.yml;
   # :edge tracks master until the next version tag publishes a pinned tag.
   updater:
-    image: ghcr.io/raktim94/nodedr-restaurant-pos-updater:edge
+    image: ghcr.io/chrisadm-de/nodedr-restaurant-pos-updater:edge
     container_name: nodedr-restaurant-pos-updater
     hostname: nodedr-restaurant-pos-updater
     restart: unless-stopped
