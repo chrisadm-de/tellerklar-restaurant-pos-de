@@ -1,9 +1,10 @@
 // The staff and QR language pickers use this list. Register each dictionary in context.tsx.
-export const LOCALES = ["en", "es", "fr", "it", "pt"] as const;
+export const LOCALES = ["en", "de", "es", "fr", "it", "pt"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const LOCALE_TAGS: Record<Locale, string> = {
   en: "en-GB",
+  de: "de-DE",
   es: "es-ES",
   fr: "fr-FR",
   it: "it-IT",
@@ -12,6 +13,7 @@ export const LOCALE_TAGS: Record<Locale, string> = {
 
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: "English",
+  de: "Deutsch",
   es: "Español",
   fr: "Français",
   it: "Italiano",
