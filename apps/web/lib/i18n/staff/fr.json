@@ -3744,5 +3744,9 @@
   "Variance %": "Écart %",
   "Vouchers": "Bons",
   "Vouchers without expected qty": "Bons sans qté prévue",
-  "All posted production inputs in the selected period, in each ingredient's stock unit. A dash means unavailable: if any voucher lacks an expected quantity, the expected total and variance are unknown. A zero expectation has no percentage variance. Quantities are not totalled across ingredients.": "Toutes les consommations de production validées sur la période sélectionnée, dans l’unité de stock de chaque ingrédient. Un tiret indique une information indisponible : si un bon ne précise pas la quantité prévue, le total prévu et l’écart sont inconnus. Une prévision égale à zéro ne permet pas de calculer l’écart en pourcentage. Les quantités d’ingrédients différents ne sont pas additionnées."
+  "All posted production inputs in the selected period, in each ingredient's stock unit. A dash means unavailable: if any voucher lacks an expected quantity, the expected total and variance are unknown. A zero expectation has no percentage variance. Quantities are not totalled across ingredients.": "Toutes les consommations de production validées sur la période sélectionnée, dans l’unité de stock de chaque ingrédient. Un tiret indique une information indisponible : si un bon ne précise pas la quantité prévue, le total prévu et l’écart sont inconnus. Une prévision égale à zéro ne permet pas de calculer l’écart en pourcentage. Les quantités d’ingrédients différents ne sont pas additionnées.",
+  "Pay-ins (added to till)": "Encaissements (ajoutés à la caisse)",
+  "Payouts (removed from till)": "Décaissements (retirés de la caisse)",
+  "Yearly": "Annuel",
+  "Invoice No: FF/2026/0457\nDate: 03/11/2026\nGrand Total: € 1.234,56": "Facture n° FF/2026/0457\nDate : 03/11/2026\nTotal : 1 234,56 €"
 }
