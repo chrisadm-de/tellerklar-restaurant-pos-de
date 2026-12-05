@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nodedr OrderRestro quickstart — macOS & Linux.
+# TellerKlar quickstart — macOS & Linux.
 #
 # Checks whether Docker is installed and running; installs it if not
 # (Docker Desktop via Homebrew on macOS, installing Homebrew first if needed, Docker Engine via the official
@@ -9,15 +9,15 @@
 # installer (which generates a .env with random secrets on first run).
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/Raktim94/nodedr-restaurant-pos/master/scripts/quickstart.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/scripts/quickstart.sh | bash
 #
 # Safe to re-run: every step only acts if the previous one didn't already
 # succeed, and an existing ./nodedr-restaurant-pos checkout is updated in
 # place rather than clobbered.
 set -euo pipefail
 
-REPO_URL="https://github.com/Raktim94/nodedr-restaurant-pos.git"
-REPO_DIR="nodedr-restaurant-pos"
+REPO_URL="https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git"
+REPO_DIR="tellerklar-restaurant-pos-de"
 SUDO=""
 os=$(uname -s)
 
@@ -106,7 +106,7 @@ else
   fi
 fi
 if [ -n "$SUDO" ]; then
-  echo "Using sudo for the OrderRestro installer. If you just joined the docker group, log out and back in for direct access."
+  echo "Using sudo for the TellerKlar installer. If you just joined the docker group, log out and back in for direct access."
 fi
 
 install_git_linux() {
@@ -167,5 +167,5 @@ else
 fi
 
 cd "$REPO_DIR"
-echo "==> Installing and starting Nodedr OrderRestro..."
+echo "==> Installing and starting TellerKlar..."
 $SUDO ./install.sh <"$TTY_IN"

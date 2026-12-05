@@ -2,17 +2,17 @@
   "name": "nodedr-orderrestro",
   "private": true,
   "version": "0.1.0",
-  "description": "Nodedr OrderRestro — offline-first Restaurant Management System",
+  "description": "TellerKlar — offline-first Restaurant Management System (fork of Nodedr OrderRestro)",
   "author": "Raktim Ranjit <mail@raktimranjit.com> (https://github.com/Raktim94)",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Raktim94/nodedr-restaurant-pos.git"
+    "url": "https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git"
   },
   "bugs": {
-    "url": "https://github.com/Raktim94/nodedr-restaurant-pos/issues"
+    "url": "https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/issues"
   },
-  "homepage": "https://orderrestro.nodedr.com/",
+  "homepage": "https://github.com/chrisadm-de/tellerklar-restaurant-pos-de#readme",
   "keywords": [
     "restaurant-management",
     "restaurant-pos",

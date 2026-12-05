@@ -1,6 +1,6 @@
 [Unit]
-Description=OrderRestro (Docker Compose)
-Documentation=https://orderrestro.nodedr.com/docs
+Description=TellerKlar (Docker Compose)
+Documentation=https://github.com/chrisadm-de/tellerklar-restaurant-pos-de
 Requires=docker.service
 After=docker.service network-online.target
 Wants=network-online.target

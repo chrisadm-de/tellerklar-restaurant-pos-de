@@ -26,7 +26,7 @@ if [ "$1" = configure ]; then
     systemctl restart nodedr-orderrestro.service >/dev/null 2>&1 || \
       echo "nodedr-orderrestro: could not start yet; check Docker, then run: sudo systemctl start nodedr-orderrestro" >&2
   fi
-  echo "OrderRestro is installed. Open http://localhost:1995 (first start pulls the images and can take a few minutes)."
+  echo "TellerKlar is installed. Open http://localhost:1995 (first start pulls the images and can take a few minutes)."
   echo "First-run setup asks for a setup token. Read it on this server with:"
   echo "  sudo docker exec nodedr-orderrestro-backend cat /data/state/setup-token"
 fi
