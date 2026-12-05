@@ -11,7 +11,7 @@ const { chromium } = require(process.argv[2] || 'playwright-core');
 
 const HERE = __dirname;
 const OUT = path.join(HERE, '..', 'screenshots', 'play-1.47');
-const SERVER = 'With your OrderRestro server';
+const SERVER = 'With your TellerKlar server';
 
 const SHOTS = [
   { file: '01-take-orders', img: 'phone-sell.png', top: 'Free restaurant POS', big: 'in seconds', sub: 'Tap dishes, pick the table, send the KOT.' },
@@ -41,7 +41,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:Lato,"Liberation San
 
 function shotHtml(s) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
-  <div class="brand"><img src="${LOGO}" alt="">OrderRestro</div>${s.tag ? `<div class="tag">${s.tag}</div>` : ''}
+  <div class="brand"><img src="${LOGO}" alt="">TellerKlar</div>${s.tag ? `<div class="tag">${s.tag}</div>` : ''}
   <div class="head"><div class="top">${s.top}</div><div class="big">${s.big}</div><div class="sub">${s.sub}</div></div>
   <div class="phone"><img src="file://${path.join(HERE, 'captures', s.img)}"></div></body></html>`;
 }
@@ -59,7 +59,7 @@ p b{color:#ffd9a8;font-weight:900}
 .phone{height:432px;border-radius:34px;background:#0b0b0b;padding:8px;box-shadow:0 20px 44px rgba(0,0,0,.5),0 0 0 2px rgba(247,233,215,.12)}
 .phone img{display:block;height:100%;border-radius:26px}
 </style></head><body>
-<div class="t"><img src="${LOGO}" alt=""><h1>OrderRestro</h1>
+<div class="t"><img src="${LOGO}" alt=""><h1>TellerKlar</h1>
 <p>Free restaurant POS app: billing, KOT and tables. <b>Works with no internet.</b></p></div>
 <div class="phones"><div class="phone"><img src="file://${path.join(HERE, 'captures', 'phone-sell.png')}"></div><div class="phone"><img src="file://${path.join(HERE, 'captures', 'phone-tables.png')}"></div></div></body></html>`;
 

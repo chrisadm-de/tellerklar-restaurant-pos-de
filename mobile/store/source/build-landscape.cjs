@@ -26,7 +26,7 @@ body{width:1920px;height:1080px;overflow:hidden;font-family:Lato,"Liberation San
 .shot{position:absolute;left:50%;transform:translateX(-50%);top:236px;height:800px;border-radius:22px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.5),0 0 0 3px rgba(247,233,215,.14)}
 .shot img{display:block;height:100%}
 </style></head><body>
-<div class="brand"><img src="${LOGO}" alt="">OrderRestro</div>
+<div class="brand"><img src="${LOGO}" alt="">TellerKlar</div>
 <div class="h"><div class="top">${cap[0]}</div><div class="big">${cap[1]}</div></div><div class="sub">${cap[2]}</div>
 <div class="shot"><img src="file://${img}"></div></body></html>`;
 (async () => {

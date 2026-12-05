@@ -33,7 +33,7 @@ test('an older server without server-info is still recognised, flagged legacy', 
   assert.equal(i.apiVersion, 1);
 });
 
-test('something that is not OrderRestro, or nothing at all, gives null', async () => {
+test('something that is not TellerKlar, or nothing at all, gives null', async () => {
   assert.equal(await withFetch(reply(200, { hello: 1 }), () => serverInfo('http://x')), null);
   assert.equal(await withFetch(async () => { throw new Error('down'); }, () => serverInfo('http://x')), null);
 });

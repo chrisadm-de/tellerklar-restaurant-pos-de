@@ -1,6 +1,6 @@
 # Store listing text (Google Play and App Store)
 
-**App name:** OrderRestro (Play title: OrderRestro: Restaurant POS)
+**App name:** TellerKlar (Play title: TellerKlar: Restaurant POS)
 **Subtitle / short description (80):** Free restaurant POS: billing, KOT, tables, kitchen. Works offline, no server.
 **Play video:** https://www.youtube.com/watch?v=L7nXdduvExc
 **Search terms targeted:** restaurant POS, free restaurant POS, restaurant app, restaurant billing, KOT, table management
@@ -14,7 +14,7 @@
 
 ## Full description
 
-OrderRestro is a free restaurant POS app for your phone: restaurant billing, KOT (kitchen order tickets), table management and kitchen orders in one restaurant app. Start on the phone with no server and no internet: add your dishes and tables, take orders, print bills and kitchen tickets, and close the day. When you grow, connect the restaurant's own OrderRestro server (open source, hosted by you) and the same app becomes the staff and rider app for it.
+TellerKlar is a free restaurant POS app for your phone: restaurant billing, KOT (kitchen order tickets), table management and kitchen orders in one restaurant app. Start on the phone with no server and no internet: add your dishes and tables, take orders, print bills and kitchen tickets, and close the day. When you grow, connect the restaurant's own TellerKlar server (open source, hosted by you) and the same app becomes the staff and rider app for it.
 
 Good for restaurants, cafes, food trucks, bakeries, bars, cloud kitchens and takeaway shops.
 
@@ -125,7 +125,7 @@ Free restaurant POS with no ads and no tracking. Delete your account any time.
 - Readable status bar on Android 15 and 16
 
 ## First release (1.14.1)
-First release of the OrderRestro app for Android and iPhone.
+First release of the TellerKlar app for Android and iPhone.
 
 ## Keywords (App Store, 100 chars)
 restaurant,pos,delivery,rider,kitchen,orders,waiter,cashier,dashboard,self-hosted

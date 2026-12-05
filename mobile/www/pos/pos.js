@@ -1,5 +1,5 @@
 import { offlineAllergens, allergenMessages } from './lib/allergens.js';
-// OrderRestro standalone POS. Opens with no connection, sells from the menu
+// TellerKlar standalone POS. Opens with no connection, sells from the menu
 // saved on this phone, prints, and sends the sales to the restaurant server
 // whenever it can. Plain DOM + modules: nothing here needs a build step.
 import { computeBill, round2, settle, upiLink } from './lib/bill.js';
@@ -453,7 +453,7 @@ function choosePrinter() {
 
 async function printBluetooth(bytes) {
   const np = plugins().NativePrinter;
-  if (!np) return toast('Bluetooth printing works in the OrderRestro app.');
+  if (!np) return toast('Bluetooth printing works in the TellerKlar app.');
   let printer = savedPrinter();
   if (!printer) printer = await choosePrinter();
   if (!printer) return;
@@ -2594,7 +2594,7 @@ async function settingsCard() {
   return `${refused.length ? `<div class="card mt"><h2 style="font-size:1.05rem">Refused by the server</h2>${refused
       .map((e) => `<div class="row"><div class="grow"><b>${BOOK_KIND[e.kind]}</b>${e.payload.amount ? ` ${money(e.payload.amount || e.payload.countedCash || 0)}` : ''}<br><small class="mute">${esc(transactionTime(e.createdAt))}</small><div class="note bad">${esc(e.error || 'Refused')}</div></div><div><button class="btn ghost" data-evretry="${esc(e.id)}">Try again</button><button class="btn line mt" data-evaside="${esc(e.id)}">Set aside</button></div></div>`)
       .join('')}</div>` : ''}
-    ${!S.snap.local && !can('offlineOptions') ? `<div class="note warn mt" role="status">Your server${S.caps.version && S.caps.version !== 'unknown' ? ` (version ${esc(S.caps.version)})` : ''} is older than this app. Pay later, the service charge, half portions and add-ons, and sending refunds, expenses and cash counts need OrderRestro server 1.38 or newer. Refunds and expenses stay on this phone and are sent once the server is updated.</div>` : ''}
+    ${!S.snap.local && !can('offlineOptions') ? `<div class="note warn mt" role="status">Your server${S.caps.version && S.caps.version !== 'unknown' ? ` (version ${esc(S.caps.version)})` : ''} is older than this app. Pay later, the service charge, half portions and add-ons, and sending refunds, expenses and cash counts need TellerKlar server 1.38 or newer. Refunds and expenses stay on this phone and are sent once the server is updated.</div>` : ''}
     <div class="card mt">
       <h2 style="font-size:1.05rem" lang="${setupLanguage}">${setupText('Shop settings')}</h2>
       ${S.snap.local ? `<form id="st-region" lang="${setupLanguage}" aria-label="${setupText('Regional settings')}">
@@ -2606,7 +2606,7 @@ async function settingsCard() {
       <input id="st-sc" type="number" inputmode="decimal" min="0" max="25" step="0.5" value="${S.scPct || ''}" placeholder="0 = off">
       <small class="mute">Never added by itself: the cashier ticks it only when the guest agrees (it cannot be compulsory). It reaches the server as a tip.</small>
       <h3 style="margin:1rem 0 .2rem;font-size:.95rem">Automatic backup</h3>
-      <p class="mute" style="margin:0">${auto ? (info ? `Last saved ${esc(new Date(info.at).toLocaleString())} to <b>${esc(info.location)}</b>${info.survivesUninstall ? '' : ' (removed if the app is uninstalled: copy it off the phone)'}.` : 'Saves everything once a day to Download/OrderRestro on this phone (the last 7 days are kept).') : 'Works in the OrderRestro app.'}</p>
+      <p class="mute" style="margin:0">${auto ? (info ? `Last saved ${esc(new Date(info.at).toLocaleString())} to <b>${esc(info.location)}</b>${info.survivesUninstall ? '' : ' (removed if the app is uninstalled: copy it off the phone)'}.` : 'Saves everything once a day to Download/TellerKlar on this phone (the last 7 days are kept).') : 'Works in the TellerKlar app.'}</p>
       ${auto ? '<button class="btn ghost block mt" id="st-bk">Back up now</button>' : ''}
     </div>`;
 }
@@ -2647,7 +2647,7 @@ function bindSettings(redraw) {
 }
 
 /**
- * Once a day (and after closing the day) the whole phone is saved as a JSON file to Download/OrderRestro, so a lost
+ * Once a day (and after closing the day) the whole phone is saved as a JSON file to Download/TellerKlar, so a lost
  * or cleared phone is not the only copy. Never contains the password or the staff PINs.
  */
 async function autoBackup(force = false) {
@@ -2736,7 +2736,7 @@ async function paintNearby() {
   if (!box || S.view !== 'sync') return;
   const np = plugins().Nearby;
   if (!np) {
-    box.innerHTML = `<h2 style="font-size:1.05rem">Nearby phones</h2><p class="mute">Sharing sales with a phone next to you works in the OrderRestro Android app.</p>`;
+    box.innerHTML = `<h2 style="font-size:1.05rem">Nearby phones</h2><p class="mute">Sharing sales with a phone next to you works in the TellerKlar Android app.</p>`;
     return;
   }
   const peers = nearby ? nearby.peers() : [];
