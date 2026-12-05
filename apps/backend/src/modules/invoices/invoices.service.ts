@@ -25,6 +25,7 @@ import {
 } from '@nodedr-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FiskaltrustDeService } from '../fiskaltrust-de/fiskaltrust-de.service';
+import { EmailService } from '../email/email.service';
 import { buildInvoiceCii } from './cii-writer';
 
 const MAX_SEQUENTIAL_ATTEMPTS = 50;
@@ -36,6 +37,7 @@ export class InvoicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly fiskaltrustDe: FiskaltrustDeService,
+    private readonly email: EmailService,
   ) {}
 
   /**
@@ -243,6 +245,19 @@ export class InvoicesService {
    * master data instead of shipping a document the validator rejects.
    */
   async exportCii(branchId: string, id: string): Promise<string> {
+    const { cii } = await this.buildCii(branchId, id);
+    return cii;
+  }
+
+  /**
+   * Loads the invoice + branch and builds the CII document. Shared by the
+   * export endpoint and the e-mail sender so both enforce the same
+   * master-data guard.
+   */
+  private async buildCii(
+    branchId: string,
+    id: string,
+  ): Promise<{ invoice: InvoiceDto; fileName: string; cii: string }> {
     const row = await this.prisma.outgoingInvoice.findFirst({
       where: { id, branchId },
       include: { lines: { orderBy: { position: 'asc' } }, branch: true },
@@ -277,7 +292,56 @@ export class InvoicesService {
       email: b.invoiceEmail!,
       iban: b.invoiceIban!,
     });
-    return cii;
+    return {
+      invoice: dto,
+      fileName: `${row.invoiceNumber}_xrechnung.xml`,
+      cii,
+    };
+  }
+
+  /**
+   * Sends the invoice by e-mail with the XRechnung XML attached. Recipient
+   * is given by the UI (pre-filled from the buyer billing e-mail); a buyer
+   * without an e-mail on file can still be mailed to an address entered
+   * manually here.
+   */
+  async sendByEmail(
+    branchId: string,
+    id: string,
+    to: string,
+  ): Promise<{ sent: true; recipient: string }> {
+    if (!this.email.isConfigured()) {
+      throw new BadRequestException(
+        'Email is not set up: set SMTP_URL and SMTP_FROM',
+      );
+    }
+    const { invoice, fileName, cii } = await this.buildCii(branchId, id);
+    if (!to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+      throw new BadRequestException('A valid recipient e-mail is required');
+    }
+    const fmt = (n: number) => n.toFixed(2);
+    await this.email.send({
+      to,
+      subject: `Rechnung ${invoice.invoiceNumber} — ${fmt(invoice.grossTotal)} ${invoice.currency}`,
+      text:
+        `Guten Tag,\n\n` +
+        `anbei die Rechnung ${invoice.invoiceNumber} vom ` +
+        `${invoice.issuedAt.slice(0, 10)} über ` +
+        `${fmt(invoice.grossTotal)} ${invoice.currency} ` +
+        `(fällig am ${invoice.dueAt.slice(0, 10)}).\n\n` +
+        `Die elektronische Rechnung (XRechnung 3.0) ist als XML-Anhang ` +
+        `beigefügt.\n\n` +
+        `Mit freundlichen Grüßen`,
+      attachments: [
+        {
+          filename: fileName,
+          content: Buffer.from(cii, 'utf8'),
+          contentType: 'application/xml',
+        },
+      ],
+    });
+    this.logger.log(`Invoice ${invoice.invoiceNumber} e-mailed to ${to}`);
+    return { sent: true, recipient: to };
   }
 
   /** Marks an open invoice paid (settled on account, outside the till). */

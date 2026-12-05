@@ -32,10 +32,11 @@ import { useBranch } from "@/hooks/use-branch";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { BalanceSheetTab, BankTab, BudgetsTab } from "@/components/accounting/finance-tabs";
+import { InvoicesTab } from "@/components/accounting/invoices-tab";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
-const TABS = ["expenses", "petty cash", "cash close", "cash movements", "period closings", "profit & loss", "balance sheet", "budgets", "bank", "gst", "branches"] as const;
+const TABS = ["expenses", "petty cash", "invoices", "cash close", "cash movements", "period closings", "profit & loss", "balance sheet", "budgets", "bank", "gst", "branches"] as const;
 type Tab = (typeof TABS)[number];
 
 function monthRange() {
@@ -590,6 +591,7 @@ export default function AccountingPage() {
       </div>
       {tab === "expenses" && <Expenses branchId={branchId} />}
       {tab === "petty cash" && <PettyCashTab branchId={branchId} />}
+      {tab === "invoices" && <InvoicesTab branchId={branchId} />}
       {tab === "cash close" && <CashClose branchId={branchId} />}
       {tab === "cash movements" && <CashMovements branchId={branchId} />}
       {tab === "period closings" && <PeriodClosings branchId={branchId} />}

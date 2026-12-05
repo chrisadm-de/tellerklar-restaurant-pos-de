@@ -59,6 +59,13 @@ export const createInvoiceSchema = z.object({
 });
 export type CreateInvoiceDto = z.infer<typeof createInvoiceSchema>;
 
+export const sendInvoiceEmailSchema = z.object({
+  branchId: z.string().min(1),
+  /** Recipient; defaults to the buyer billing e-mail in the UI. */
+  to: z.string().email(),
+});
+export type SendInvoiceEmailDto = z.infer<typeof sendInvoiceEmailSchema>;
+
 /** Issued invoice as returned to the UI. */
 export interface InvoiceDto {
   id: string;

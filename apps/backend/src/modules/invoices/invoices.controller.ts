@@ -15,9 +15,11 @@ import {
   createInvoiceSchema,
   invoiceCustomerBillingSchema,
   invoiceListQuerySchema,
+  sendInvoiceEmailSchema,
   type CreateInvoiceDto,
   type InvoiceCustomerBillingDto,
   type InvoiceListQueryDto,
+  type SendInvoiceEmailDto,
   type SessionUser,
 } from '@nodedr-restaurant/types';
 import { Auth } from '../../common/decorators/auth.decorator';
@@ -77,6 +79,20 @@ export class InvoicesController {
   ) {
     await this.access(u, branchId);
     return this.invoices.exportCii(branchId, id);
+  }
+
+  /** E-mails the invoice with the XRechnung XML attached. */
+  @Auth('invoices.manage')
+  @Post(':id/email')
+  @UsePipes(new ZodValidationPipe(sendInvoiceEmailSchema))
+  @AuditAction('invoice.emailed', 'OutgoingInvoice')
+  async sendEmail(
+    @CurrentUser() u: SessionUser,
+    @Param('id') id: string,
+    @Body() dto: SendInvoiceEmailDto,
+  ) {
+    await this.access(u, dto.branchId);
+    return this.invoices.sendByEmail(dto.branchId, id, dto.to);
   }
 
   @Auth('invoices.manage')
