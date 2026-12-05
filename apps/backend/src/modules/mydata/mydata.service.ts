@@ -473,6 +473,15 @@ export class MyDataService {
   async recordPaidOrder(tx: Tx, orderId: string): Promise<void> {
     if (!this.isEnabled) return;
 
+    // Idempotent: a retried checkout must never create a second myDATA row for
+    // the same order. A CANCELLED original does not block — a cancel
+    // legitimately adds a second document.
+    const existing = await tx.myDataReceipt.findFirst({
+      where: { orderId, status: { not: 'CANCELLED' } },
+      select: { id: true },
+    });
+    if (existing) return;
+
     const order = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
       include: {
