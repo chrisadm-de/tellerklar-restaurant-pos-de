@@ -232,6 +232,15 @@ describe('sendPending', () => {
       prisma: {
         ftReceipt: {
           findMany: async () => rows,
+          // sendPending claims each row PENDING -> SIGNING before the HTTP
+          // call; the mock mirrors that so exactly one claim per row passes.
+          updateMany: async (args: {
+            where: { id: string; status: string };
+            data: { status: string };
+          }) => {
+            updates.push(args as never);
+            return { count: 1 };
+          },
           update: async (args: {
             where: { id: string };
             data: Record<string, unknown>;
@@ -281,9 +290,10 @@ describe('sendPending', () => {
     const svc = new FiskaltrustDeService(prisma as never, config());
     await svc.sendPending();
 
-    expect(updates).toHaveLength(1);
-    expect(updates[0].data.status).toBe('SUBMITTED');
-    expect(updates[0].data.qrCodeData).toContain('V0;DE;');
+    expect(updates).toHaveLength(2); // claim (SIGNING) + final update
+    expect(updates[1].data.status).toBe('SUBMITTED');
+    expect(updates[0].data.status).toBe('SIGNING'); // claimed before HTTP
+    expect(updates[1].data.qrCodeData).toContain('V0;DE;');
   });
 
   it('increments retryCount on failure without moving to FAILED yet', async () => {
@@ -298,7 +308,10 @@ describe('sendPending', () => {
     const svc = new FiskaltrustDeService(prisma as never, config());
     await svc.sendPending();
 
-    expect(updates[0].data.retryCount).toBe(1);
-    expect(updates[0].data.status).toBeUndefined(); // still PENDING
+    expect(updates).toHaveLength(2); // claim (SIGNING) + failure handling
+    expect(updates[0].data.status).toBe('SIGNING'); // claimed before HTTP
+    expect(updates[1].data.retryCount).toBe(1);
+    // Claim released: the failure update moves SIGNING back to PENDING.
+    expect(updates[1].data.status).toBe('PENDING');
   });
 });

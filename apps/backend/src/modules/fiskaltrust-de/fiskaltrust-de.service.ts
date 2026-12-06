@@ -556,7 +556,7 @@ export class FiskaltrustDeService {
 
     const reference = `daily-${input.branchId}-${input.businessDate}`;
     const existing = await this.prisma.ftReceipt.findFirst({
-      where: { orderNumber: reference, documentType: 'SALE' },
+      where: { orderNumber: reference, documentType: 'DAILY_CLOSING' },
       select: { id: true },
     });
     if (existing) return;
@@ -579,10 +579,13 @@ export class FiskaltrustDeService {
 
     await this.prisma.ftReceipt.create({
       data: {
+        // No Order exists behind a Tagesabschluss; orderId carries the stable
+        // daily reference instead (cbReceiptReference must stay identical on
+        // retries). documentType distinguishes the class for DSFinV-K.
         orderId: reference,
         orderNumber: reference,
         branchId: input.branchId,
-        documentType: 'SALE',
+        documentType: 'DAILY_CLOSING',
         receiptCase: RECEIPT_CASE_DAILY_CLOSING,
         chargeItems: JSON.stringify([]),
         payItems: JSON.stringify(
@@ -838,6 +841,14 @@ export class FiskaltrustDeService {
         `Signing ${pending.length} pending fiskaltrust receipt(s)…`,
       );
       for (const receipt of pending) {
+        // Atomically claim the row before any HTTP call (updateMany on the
+        // still-PENDING condition). A second replica or a concurrent run
+        // loses the claim and skips: one receipt is signed at most once.
+        const claimed = await this.prisma.ftReceipt.updateMany({
+          where: { id: receipt.id, status: 'PENDING' },
+          data: { status: 'SIGNING' },
+        });
+        if (claimed.count === 0) continue;
         try {
           const result = await this.submit(receipt);
           await this.prisma.ftReceipt.update({
@@ -875,6 +886,8 @@ export class FiskaltrustDeService {
   ): Promise<void> {
     const message = err instanceof Error ? err.message : String(err);
     const retryCount = (receipt.retryCount ?? 0) + 1;
+    // Release the SIGNING claim back to PENDING (or strand as FAILED at the
+    // retry limit): without this the claimed row could never be retried.
     if (retryCount >= MAX_RETRIES) {
       await this.prisma.ftReceipt.update({
         where: { id: receipt.id },
@@ -890,7 +903,11 @@ export class FiskaltrustDeService {
     } else {
       await this.prisma.ftReceipt.update({
         where: { id: receipt.id },
-        data: { retryCount, lastError: message.slice(0, 1000) },
+        data: {
+          status: 'PENDING',
+          retryCount,
+          lastError: message.slice(0, 1000),
+        },
       });
       this.logger.warn(
         `Signing receipt ${receipt.orderNumber} failed (retry ${retryCount}/${MAX_RETRIES}): ${message}`,

@@ -4315,6 +4315,13 @@ model FtReceipt {
 
 enum FtReceiptStatus {
   PENDING // Created, not yet signed by the middleware
+  // Claimed by a sendPending run that is signing right now. Claimed via an
+  // updateMany on the PENDING condition, so two concurrent runs can never
+  // sign the same row. On failure the claim is released back to PENDING; on a
+  // crash the row stays SIGNING (never re-submitted — the timeout may still
+  // have signed) and needs operator recovery, which is safer than a duplicate
+  // TSE signature.
+  SIGNING
   SUBMITTED // Signed, TSE data received
   FAILED // Signing failed permanently (after max retries)
 }
@@ -4324,5 +4331,6 @@ enum FtReceiptStatus {
 enum FtReceiptDocumentType {
   SALE // Regular POS receipt (Beleg / Kassenbeleg)
   REFUND // Return of a paid sale, referencing the original receipt
+  DAILY_CLOSING // Tagesabschluss summary receipt (…0007); no Order behind it
 }
 
