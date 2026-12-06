@@ -13,6 +13,7 @@ import {
   Controller,
   Get,
   Param,
+  Post,
   Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
@@ -94,5 +95,19 @@ export class FiskaltrustDeController {
 
     const data = await this.service.getReceiptData(orderId);
     return data ? { submitted: true, ...data } : { submitted: false };
+  }
+
+  /**
+   * Requeues a FAILED receipt for signing. settings.manage only: re-fiscalising
+   * a stranded receipt is a back-office intervention, never a cashier action.
+   */
+  @Auth('settings.manage')
+  @Post('receipts/:receiptId/requeue')
+  @ApiOperation({
+    summary:
+      'Stellt einen fehlgeschlagenen Beleg zum erneuten Signieren zurück in die Warteschlange',
+  })
+  async requeue(@Param('receiptId') receiptId: string) {
+    return this.service.requeueFailed(receiptId);
   }
 }

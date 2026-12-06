@@ -337,7 +337,22 @@ function matchSigByCase(
   sigs: FtSignature[],
   sss: number,
 ): FtSignature | undefined {
-  return sigs.find((s) => (s.ftSignatureType & 0xfff) === sss);
+  // ftSignatureType may arrive as a plain number. Int64 values lose precision
+  // in JSON.parse, and a wrong match cancels the wrong signature entry —
+  // compare on the untruncated string tail (low 12 bits of the hex form)
+  // whenever the value is numeric, mirroring findSig in submitReceipt.
+  return sigs.find((s) => {
+    if (typeof s.ftSignatureType === 'number') {
+      return !Number.isSafeInteger(s.ftSignatureType)
+        ? undefined
+        : (s.ftSignatureType & 0xfff) === sss;
+    }
+    const asNumber = Number(s.ftSignatureType);
+    if (Number.isSafeInteger(asNumber)) return (asNumber & 0xfff) === sss;
+    // Precision was lost — fall back to the hex tail of the raw string.
+    const tail = Number.parseInt(String(s.ftSignatureType).slice(-3), 16);
+    return Number.isFinite(tail) ? tail === sss : false;
+  });
 }
 
 function matchSigByCaption(
@@ -1174,6 +1189,32 @@ export class MyDataService {
    * Wird von escpos-receipt.ts aufgerufen, um die myDATA-Daten
    * für den Bon zu holen.
    */
+  /**
+   * Requeues one FAILED receipt for submission.
+   *
+   * A receipt that hit MAX_RETRIES strands in FAILED forever unless an
+   * operator intervenes — but a failed myDATA transmission is never an excuse
+   * for a missing fiscal record. settings.manage may reset the row to PENDING
+   * (retryCount back to 0, error kept for the audit trail): the next 5-minute
+   * cron picks it up again. Only FAILED rows can be requeued; PENDING rows
+   * will be retried anyway and SUBMITTED rows must never be sent twice.
+   */
+  async requeueFailed(receiptId: string): Promise<{ requeued: boolean }> {
+    const result = await this.prisma.myDataReceipt.updateMany({
+      where: { id: receiptId, status: 'FAILED' },
+      data: { status: 'PENDING', retryCount: 0 },
+    });
+    if (result.count === 0) {
+      throw new BadRequestException(
+        `Receipt ${receiptId} is not in state FAILED — nothing to requeue`,
+      );
+    }
+    this.logger.log(
+      `Receipt ${receiptId} requeued for submission after failure`,
+    );
+    return { requeued: true };
+  }
+
   async getReceiptData(orderId: string): Promise<ReceiptMyData | null> {
     if (!this.isEnabled) return null;
 
@@ -1247,6 +1288,12 @@ export class MyDataService {
           },
         },
       },
+      // The docs are explicit: "The void of an order requires cbArea" — the
+      // middleware forwards it as tableAA on the myDATA void (8.6). A cancel
+      // without it is rejected as malformed after burning the round trip.
+      ...(original.tableArea
+        ? { cbArea: original.tableArea.slice(0, 50) }
+        : {}),
       cbNote: reason ?? 'Storno',
     };
 

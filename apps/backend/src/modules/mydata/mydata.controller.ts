@@ -133,4 +133,19 @@ export class MyDataController {
     }
     return { submitted: true, ...data };
   }
+
+  /**
+   * Requeues a FAILED receipt for submission. settings.manage only — see the
+   * fiskaltrust-de twin for the rationale: a failed transmission never
+   * excuses a missing fiscal record.
+   */
+  @Auth('settings.manage')
+  @Post('receipts/:receiptId/requeue')
+  @ApiOperation({
+    summary:
+      'Stellt einen fehlgeschlagenen Beleg zur erneuten myDATA-Übermittlung zurück in die Warteschlange',
+  })
+  async requeue(@Param('receiptId') receiptId: string) {
+    return this.service.requeueFailed(receiptId);
+  }
 }
