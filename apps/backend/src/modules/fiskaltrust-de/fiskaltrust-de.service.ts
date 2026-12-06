@@ -706,6 +706,24 @@ export class FiskaltrustDeService {
       ftChargeItemCase: chargeItemCase(Number(l.vatRate)),
     }));
 
+    // Per-line round2 of (net + tax) can drift ±0.01 from the invoice's own
+    // grossTotal, because the totals were rounded from the breakdown, not from
+    // the lines. Σcharge ≠ Σpay is rejected by the middleware on receipt
+    // validation, so absorb the drift on the largest line — the same technique
+    // buildItems uses for discounts.
+    const grossTotal = round2(Number(invoice.grossTotal));
+    const lineSum = round2(chargeItems.reduce((sum, ci) => sum + ci.Amount, 0));
+    const drift = round2(grossTotal - lineSum);
+    if (drift !== 0 && chargeItems.length > 0) {
+      const largest = chargeItems.reduce((max, ci) =>
+        ci.Amount > max.Amount ? ci : max,
+      );
+      largest.Amount = round2(largest.Amount + drift);
+      this.logger.debug(
+        `Invoice ${invoice.invoiceNumber}: absorbed ${drift} rounding drift on one line so Σcharge = ${grossTotal}`,
+      );
+    }
+
     // The receivable as a SEPA pay item: an invoice is settled on account,
     // never with counter cash, and BANK_TRANSFER maps to PAY_SEPA (0x…0008).
     const payItems: FtPayItem[] = [
