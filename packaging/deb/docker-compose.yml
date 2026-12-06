@@ -32,6 +32,11 @@ services:
       VERIFACTU_PRODUCER_NAME: "${VERIFACTU_PRODUCER_NAME:-}"
       VERIFACTU_PRODUCER_COUNTRY: "${VERIFACTU_PRODUCER_COUNTRY:-}"
       VERIFACTU_SYSTEM_ID: "${VERIFACTU_SYSTEM_ID:-}"
+      # In-app updates (Settings > Updates): the backend asks the `updater`
+      # service below to pull the new published images. Without these the
+      # button is dead on every apt install.
+      UPDATER_URL: "http://updater:8080"
+      UPDATER_TOKEN: "${UPDATER_TOKEN:?missing UPDATER_TOKEN in /etc/nodedr-orderrestro/nodedr-orderrestro.env}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -52,6 +57,19 @@ services:
       - "${HOST_PORT:-1995}:3000"
     depends_on:
       - backend
+  # In-app update helper. A container cannot replace itself, so this sidecar
+  # pulls the new images and recreates the two app containers on the same
+  # config. It holds the Docker socket and is reachable only on this compose
+  # network, gated by UPDATER_TOKEN.
+  updater:
+    image: ghcr.io/chrisadm-de/tellerklar-updater:@VERSION@
+    container_name: nodedr-orderrestro-updater
+    restart: unless-stopped
+    environment:
+      UPDATER_TOKEN: "${UPDATER_TOKEN:?missing UPDATER_TOKEN in /etc/nodedr-orderrestro/nodedr-orderrestro.env}"
+      TARGET_CONTAINERS: "nodedr-orderrestro-backend,nodedr-orderrestro-web"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
 volumes:
   pg_data:
   uploads_data:
