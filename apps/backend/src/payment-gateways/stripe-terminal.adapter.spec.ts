@@ -100,9 +100,10 @@ describe('Stripe Terminal createPayment', () => {
     ];
     const f = jest
       .spyOn(global, 'fetch')
-      .mockImplementation(
-        () =>
+      .mockImplementation(() =>
+        Promise.resolve(
           new Response(JSON.stringify(bodies.shift() ?? {}), { status: 200 }),
+        ),
       );
     const r = await stripeTerminalAdapter.createPayment(c, input);
     const calls = f.mock.calls as [string, RequestInit][];
@@ -131,23 +132,17 @@ describe('Stripe Terminal createPayment', () => {
   it('cancels a reader busy with a stale action before the new one', async () => {
     let call = 0;
     jest.spyOn(global, 'fetch').mockImplementation(() => {
-      call++;
-      if (call === 1)
-        return new Response(JSON.stringify({ id: 'pi_1' }), { status: 200 });
-      if (call === 2)
-        return new Response(
-          JSON.stringify({
-            id: 'tmr_1',
-            action: { status: 'in_progress', type: 'process_payment_intent' },
-          }),
-          { status: 200 },
-        );
-      if (call === 3)
-        return new Response(JSON.stringify({ id: 'tmr_1' }), { status: 200 });
-      return new Response(
-        JSON.stringify({ id: 'tmr_1', action: { status: 'succeeded' } }),
-        { status: 200 },
-      );
+      const res = (body: unknown) =>
+        Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      const n2 = ++call;
+      if (n2 === 1) return res({ id: 'pi_1' });
+      if (n2 === 2)
+        return res({
+          id: 'tmr_1',
+          action: { status: 'in_progress', type: 'process_payment_intent' },
+        });
+      if (n2 === 3) return res({ id: 'tmr_1' });
+      return res({ id: 'tmr_1', action: { status: 'succeeded' } });
     });
     const r = await stripeTerminalAdapter.createPayment(c, input);
     const calls = (jest.spyOn(global, 'fetch').mock.calls ?? []) as unknown as [
@@ -173,20 +168,22 @@ describe('Stripe Terminal createPayment', () => {
     let n = 0;
     f.mockImplementation(() => {
       n++;
-      return new Response(
-        JSON.stringify(
-          n === 1
-            ? {
-                id: 'pi_1',
-                status: 'requires_payment_method',
-                amount: 2000,
-                amount_received: 0,
-                currency: 'eur',
-                metadata: { gatewayPaymentId: 'gp1' },
-              }
-            : { id: 'tmr_1', action: null },
+      return Promise.resolve(
+        new Response(
+          JSON.stringify(
+            n === 1
+              ? {
+                  id: 'pi_1',
+                  status: 'requires_payment_method',
+                  amount: 2000,
+                  amount_received: 0,
+                  currency: 'eur',
+                  metadata: { gatewayPaymentId: 'gp1' },
+                }
+              : { id: 'tmr_1', action: null },
+          ),
+          { status: 200 },
         ),
-        { status: 200 },
       );
     });
     const s = await stripeTerminalAdapter.fetchStatus(c2, 'pi_1');
@@ -195,20 +192,22 @@ describe('Stripe Terminal createPayment', () => {
     n = 0;
     f.mockImplementation(() => {
       n++;
-      return new Response(
-        JSON.stringify(
-          n === 1
-            ? {
-                id: 'pi_1',
-                status: 'requires_payment_method',
-                amount: 2000,
-                amount_received: 0,
-                currency: 'eur',
-                metadata: { gatewayPaymentId: 'gp1' },
-              }
-            : { id: 'tmr_1', action: { status: 'in_progress' } },
+      return Promise.resolve(
+        new Response(
+          JSON.stringify(
+            n === 1
+              ? {
+                  id: 'pi_1',
+                  status: 'requires_payment_method',
+                  amount: 2000,
+                  amount_received: 0,
+                  currency: 'eur',
+                  metadata: { gatewayPaymentId: 'gp1' },
+                }
+              : { id: 'tmr_1', action: { status: 'in_progress' } },
+          ),
+          { status: 200 },
         ),
-        { status: 200 },
       );
     });
     const live = await stripeTerminalAdapter.fetchStatus(c2, 'pi_1');
