@@ -233,7 +233,18 @@ export class AccountingService {
         this.prisma.expense.findMany({
           where: {
             branchId,
-            status: 'APPROVED',
+            // Which expenses actually moved cash by the export date?
+            //  - APPROVED: always (a till expense counts from approval).
+            //  - PENDING with a petty-cash ledger row: also yes — voucher()
+            //    debits the box the moment it is written, before approval; a
+            //    rejection reverses it with an ADJUSTMENT.
+            //  - PENDING without one (a till expense awaiting approval): no —
+            //    the cash has not left yet, so counting it would understate
+            //    the till and break the journal against the cash close.
+            OR: [
+              { status: 'APPROVED' },
+              { status: 'PENDING', pettyCashEntry: { isNot: null } },
+            ],
             spentOn: { gte: dayStart(from), lte: dayStart(to) },
           },
           include: { pettyCashEntry: { select: { id: true } } },
@@ -808,37 +819,112 @@ export class AccountingService {
           subtotal: true,
           discountAmount: true,
           loyaltyDiscountAmount: true,
-          items: { select: { lineTotal: true, taxRateSnapshot: true } },
+          items: {
+            select: {
+              id: true,
+              quantity: true,
+              lineTotal: true,
+              taxRateSnapshot: true,
+            },
+          },
         },
       }),
-      this.prisma.refund.groupBy({
-        by: ['orderId'],
+      // Per-refund detail, not a per-order sum: a refund that returns a specific
+      // item must reduce THAT item's rate bucket, not every rate on the bill.
+      this.prisma.refund.findMany({
         where: { createdAt: range, order: { branchId } },
-        _sum: { amount: true },
+        select: {
+          orderId: true,
+          amount: true,
+          stockReturns: { select: { orderItemId: true, quantity: true } },
+        },
       }),
     ]);
-    const refunded = new Map(
-      refunds.map((r) => [r.orderId, Number(r._sum.amount ?? 0)]),
-    );
+
+    // orderId -> { cash, returnedUnits: Map<orderItemId, qty> }
+    const byOrder = new Map<
+      string,
+      { cash: number; returned: Map<string, number> }
+    >();
+    for (const r of refunds) {
+      const entry = byOrder.get(r.orderId) ?? { cash: 0, returned: new Map() };
+      entry.cash = round2(entry.cash + Number(r.amount));
+      for (const sr of r.stockReturns) {
+        entry.returned.set(
+          sr.orderItemId,
+          (entry.returned.get(sr.orderItemId) ?? 0) + sr.quantity,
+        );
+      }
+      byOrder.set(r.orderId, entry);
+    }
+
     const lines = orders.flatMap((o) => {
       const subtotal = Number(o.subtotal);
       // Loyalty points are tender, not a price reduction: computeBill() keeps
       // them out of the stored tax, so reducing the taxable value here would
       // make this report disagree with what was actually charged on the bill.
       const charged = subtotal - Number(o.discountAmount);
-      // A refund reverses the taxable sale for GST purposes just as it does
-      // for P&L. Prorate every line by how much of this bill was refunded.
-      const refundRatio = Math.min(
-        1,
-        (refunded.get(o.id) ?? 0) / Math.max(Number(o.totalAmount), 0.01),
-      );
-      const factor =
-        (subtotal > 0 ? Math.max(0, charged) / subtotal : 1) *
-        (1 - refundRatio);
-      return o.items.map((i) => ({
-        lineTotal: Number(i.lineTotal),
-        taxRatePercent: Number(i.taxRateSnapshot),
-        factor,
+      const chargedFactor = subtotal > 0 ? Math.max(0, charged) / subtotal : 1;
+      const refund = byOrder.get(o.id);
+
+      // Per-line charged amount after the order-level discount, which
+      // computeBill spreads proportionally over the lines.
+      const rows = o.items.map((i) => {
+        const lineTotal = Number(i.lineTotal);
+        return {
+          id: i.id,
+          quantity: Number(i.quantity ?? 1) || 1,
+          taxRatePercent: Number(i.taxRateSnapshot),
+          lineTotal,
+          chargedLine: lineTotal * chargedFactor,
+          reversal: 0,
+        };
+      });
+
+      if (refund && refund.cash > 0) {
+        // 1) Itemised returns reduce exactly the returned units on their own
+        //    line, so a returned 19% drink lowers the 19% bucket only.
+        for (const row of rows) {
+          const returnedQty = refund.returned.get(row.id) ?? 0;
+          if (returnedQty <= 0) continue;
+          const frac = Math.min(1, returnedQty / row.quantity);
+          row.reversal = round2(row.chargedLine * frac);
+        }
+        // 2) The rest of the refunded cash (money-only partial refunds, price
+        //    corrections, tips) is spread over what is left, proportionally.
+        const itemised = round2(rows.reduce((s, r) => s + r.reversal, 0));
+        const leftover = round2(refund.cash - itemised);
+        if (leftover > 0) {
+          const remaining = rows.map((r) =>
+            Math.max(0, round2(r.chargedLine - r.reversal)),
+          );
+          const remainingSum = round2(remaining.reduce((s, v) => s + v, 0));
+          const basis =
+            remainingSum > 0 ? remaining : rows.map((r) => r.chargedLine);
+          const basisSum = round2(basis.reduce((s, v) => s + v, 0));
+          if (basisSum > 0) {
+            rows.forEach((row, idx) => {
+              row.reversal = round2(
+                row.reversal + (leftover * basis[idx]) / basisSum,
+              );
+            });
+          }
+        }
+        // 3) Never reverse more than the line actually earned.
+        for (const row of rows) {
+          row.reversal = Math.min(row.reversal, Math.max(0, row.chargedLine));
+        }
+      }
+
+      return rows.map((row) => ({
+        lineTotal: row.lineTotal,
+        taxRatePercent: row.taxRatePercent,
+        // Effective factor: what is left of the line after its own reversal,
+        // relative to the raw line total (gstSummary multiplies by it).
+        factor:
+          row.lineTotal > 0
+            ? Math.max(0, row.chargedLine - row.reversal) / row.lineTotal
+            : 0,
       }));
     });
     return { from, to, orders: orders.length, ...gstSummary(lines) };

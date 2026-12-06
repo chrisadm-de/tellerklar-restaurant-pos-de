@@ -117,15 +117,17 @@ describe('AccountingService reports', () => {
             subtotal: 100,
             discountAmount: 0,
             loyaltyDiscountAmount: 0,
-            items: [{ lineTotal: 100, taxRateSnapshot: 18 }],
+            items: [
+              { id: 'li1', quantity: 1, lineTotal: 100, taxRateSnapshot: 18 },
+            ],
           },
         ]),
       },
       refund: {
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
-        groupBy: jest
+        findMany: jest
           .fn()
-          .mockResolvedValue([{ orderId: 'o1', _sum: { amount: 50 } }]),
+          .mockResolvedValue([{ orderId: 'o1', amount: 50, stockReturns: [] }]),
       },
       expense: {
         groupBy: jest.fn().mockResolvedValue([]),
@@ -189,14 +191,52 @@ describe('AccountingService reports', () => {
         subtotal: 100,
         discountAmount: 0,
         loyaltyDiscountAmount: 20,
-        items: [{ lineTotal: 100, taxRateSnapshot: 18 }],
+        items: [
+          { id: 'li1', quantity: 1, lineTotal: 100, taxRateSnapshot: 18 },
+        ],
       },
     ]);
-    prisma.refund.groupBy.mockResolvedValue([]);
+    prisma.refund.findMany.mockResolvedValue([]);
     const r = await svc.gstReport('b1', '2026-10-01', '2026-10-31');
     // The bill stored 15.25 of tax on the 100 line; redeeming 20 of loyalty
     // points is a tender, so the report must still show that tax.
     expect(r.totalTax).toBe(15.25);
+  });
+
+  // The bug this replaces: a single refund ratio was applied to every rate on
+  // the bill, so returning a 19% drink also cut the 7% food bucket. Itemised
+  // returns must reverse only the returned item's rate.
+  it('reverses a returned item on its own rate bucket, not across the bill', async () => {
+    const { svc, prisma } = setup();
+    prisma.order.findMany.mockResolvedValue([
+      {
+        id: 'o1',
+        totalAmount: 119,
+        subtotal: 119,
+        discountAmount: 0,
+        loyaltyDiscountAmount: 0,
+        items: [
+          { id: 'food', quantity: 1, lineTotal: 107, taxRateSnapshot: 7 },
+          { id: 'drink', quantity: 2, lineTotal: 24, taxRateSnapshot: 19 },
+        ],
+      },
+    ]);
+    // One drink returned: 12 cash, tied to the 19% line only.
+    prisma.refund.findMany.mockResolvedValue([
+      {
+        orderId: 'o1',
+        amount: 12,
+        stockReturns: [{ orderItemId: 'drink', quantity: 1 }],
+      },
+    ]);
+    const r = await svc.gstReport('b1', '2026-10-01', '2026-10-31');
+    const by = Object.fromEntries(r.rows.map((row) => [row.ratePercent, row]));
+    // Food (7%) untouched: 107 gross, tax 107*7/107 = 7.00
+    expect(by[7].total).toBe(107);
+    expect(by[7].tax).toBe(7);
+    // Drink (19%): one of two returned, so 12 gross left, tax 12*19/119 = 1.92
+    expect(by[19].total).toBe(12);
+    expect(by[19].tax).toBe(1.92);
   });
 
   it('refuses a cash expense on an already closed day', async () => {
