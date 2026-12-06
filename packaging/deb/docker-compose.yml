@@ -17,7 +17,7 @@ services:
       timeout: 5s
       retries: 10
   backend:
-    image: ghcr.io/chrisadm-de/nodedr-restaurant-pos-backend:@VERSION@
+    image: ghcr.io/chrisadm-de/tellerklar-backend:@VERSION@
     container_name: nodedr-orderrestro-backend
     restart: unless-stopped
     environment:
@@ -45,7 +45,7 @@ services:
       - 'c 189:* rmw'
       - 'c 180:* rmw'
   web:
-    image: ghcr.io/chrisadm-de/nodedr-restaurant-pos-web:@VERSION@
+    image: ghcr.io/chrisadm-de/tellerklar-web:@VERSION@
     container_name: nodedr-orderrestro-web
     restart: unless-stopped
     ports:

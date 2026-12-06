@@ -27,9 +27,9 @@ services:
     # has pushed a v* tag and docker-publish.yml has produced it. This fork's
     # GHCR namespace has no upstream version tags, so :edge is the only tag
     # that exists today.
-    image: ghcr.io/chrisadm-de/nodedr-restaurant-pos-backend:edge
-    container_name: nodedr-restaurant-pos-backend
-    hostname: nodedr-restaurant-pos-backend
+    image: ghcr.io/chrisadm-de/tellerklar-backend:edge
+    container_name: tellerklar-backend
+    hostname: tellerklar-backend
     restart: unless-stopped
     environment:
       DATABASE_URL: "postgresql://nodedr:please-change-this-password@nodedr-restaurant-pos-postgres:5432/nodedr_restaurant"
@@ -89,9 +89,9 @@ services:
             en_US: Auto-generated login security key. Created automatically on first launch — leave it alone.
 
   web:
-    image: ghcr.io/chrisadm-de/nodedr-restaurant-pos-web:edge
-    container_name: nodedr-restaurant-pos-web
-    hostname: nodedr-restaurant-pos-web
+    image: ghcr.io/chrisadm-de/tellerklar-web:edge
+    container_name: tellerklar-web
+    hostname: tellerklar-web
     restart: unless-stopped
     ports:
       - target: 3000
@@ -114,9 +114,9 @@ services:
   # own hardened updater is published by .github/workflows/docker-publish.yml;
   # :edge tracks master until the next version tag publishes a pinned tag.
   updater:
-    image: ghcr.io/chrisadm-de/nodedr-restaurant-pos-updater:edge
-    container_name: nodedr-restaurant-pos-updater
-    hostname: nodedr-restaurant-pos-updater
+    image: ghcr.io/chrisadm-de/tellerklar-updater:edge
+    container_name: tellerklar-updater
+    hostname: tellerklar-updater
     restart: unless-stopped
     environment:
       UPDATER_TOKEN: "nodedr-restaurant-updater"

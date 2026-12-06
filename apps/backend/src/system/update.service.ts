@@ -160,8 +160,8 @@ export class UpdateService {
   private async imageTagExists(tag: string): Promise<boolean | null> {
     // Both containers are replaced by an update, so both tags must exist.
     const repos = [
-      'chrisadm-de/nodedr-restaurant-pos-backend',
-      'chrisadm-de/nodedr-restaurant-pos-web',
+      'chrisadm-de/tellerklar-backend',
+      'chrisadm-de/tellerklar-web',
     ];
     const version = tag.replace(/^v/i, '');
     let missing = false;

@@ -6,7 +6,7 @@ name: Publish Docker images
 # file with no build step and no access to this repo's source, so `build:`
 # (used in the repo-root docker-compose.yml for a `git clone` + build flow)
 # is not an option there — the CasaOS manifest instead references
-# `ghcr.io/chrisadm-de/nodedr-restaurant-pos-{backend,web}:<version>`, and
+# `ghcr.io/chrisadm-de/tellerklar-{backend,web}:<version>`, and
 # those tags only exist because this workflow pushed them.
 #
 # Each architecture is built on a NATIVE runner (ubuntu-24.04-arm for arm64)
@@ -92,17 +92,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [nodedr-restaurant-pos-backend, nodedr-restaurant-pos-web, nodedr-restaurant-pos-updater]
+        image: [tellerklar-backend, tellerklar-web, tellerklar-updater]
         platform: [linux/amd64, linux/arm64]
         include:
-          - image: nodedr-restaurant-pos-backend
+          - image: tellerklar-backend
             dockerfile: apps/backend/Dockerfile
             context: .
-          - image: nodedr-restaurant-pos-web
+          - image: tellerklar-web
             dockerfile: apps/web/Dockerfile
             context: .
           # updater/Dockerfile copies server.js relative to its own folder
-          - image: nodedr-restaurant-pos-updater
+          - image: tellerklar-updater
             dockerfile: updater/Dockerfile
             context: updater
           - platform: linux/amd64
@@ -153,7 +153,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        image: [nodedr-restaurant-pos-backend, nodedr-restaurant-pos-web, nodedr-restaurant-pos-updater]
+        image: [tellerklar-backend, tellerklar-web, tellerklar-updater]
     steps:
       - uses: actions/download-artifact@v5
         with:
