@@ -183,8 +183,12 @@ jobs:
         run: |
           if [ "$VERSION" = "edge" ]; then
             TAGS="-t $IMAGE:edge -t $IMAGE:sha-${GITHUB_SHA::7}"
-          else
+          elif [ "$GITHUB_REF" = "refs/heads/master" ] || [ "$GITHUB_REF_TYPE" = "tag" ]; then
             TAGS="-t $IMAGE:$VERSION -t $IMAGE:latest"
+          else
+            # A versioned publish from a non-master branch must not move :latest;
+            # the version tag alone records the build.
+            TAGS="-t $IMAGE:$VERSION"
           fi
           docker buildx imagetools create $TAGS \
             $(printf "$IMAGE@sha256:%s " *)
