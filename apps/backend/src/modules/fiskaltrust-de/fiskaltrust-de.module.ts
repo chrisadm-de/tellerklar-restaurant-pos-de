@@ -5,8 +5,8 @@
  * call recordPaidOrder() during checkout, in the same transaction as the
  * OPEN→PAID update.
  *
- * Parallel to VerifactuModule (Spain) and MyDataModule (Greece); all three are
- * selected per branch by the fiscal dispatcher.
+ * Parallel to VerifactuModule (Spain); both are selected per branch by the
+ * fiscal dispatcher.
  *
  * License: AGPL-3.0-only (same as TellerKlar)
  */

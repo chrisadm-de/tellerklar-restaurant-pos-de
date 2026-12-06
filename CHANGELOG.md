@@ -129,6 +129,55 @@ in both apps, ESLint clean in both, and the full CI run on GitHub
 (typecheck, lint, unit, build, backend e2e against real Postgres 16, XRechnung
 KoSIT validation, mobile offline layer).
 
+### 2026-12-06
+
+**Greek myDATA module removed**
+
+- `apps/backend/src/modules/mydata/` deleted (service, controller, module,
+  spec, ESC/POS patch note, schema fragment, README). The fork targets Germany;
+  the module only ran behind `MYDATA_ENABLED`, which no deploy file — root
+  compose, CasaOS, deb compose, `.env.example`, deb env — ever set.
+- `orders.service.ts` no longer calls it at checkout or on refund;
+  `MyDataModule` removed from `app.module.ts` and `orders.module.ts`.
+- `MyDataReceipt` and both enums (`MyDataReceiptStatus`, `MyDataDocumentType`)
+  removed from `schema.prisma`. Their two migrations were withdrawn and
+  `20261206230000_drop_mydata_receipt` drops the table and types with
+  `IF EXISTS`, so a database built from the current chain is unaffected while
+  one that still had the table gets cleaned up.
+- **Data was discarded deliberately** (owner's decision, variant B): any sandbox
+  MARKs in `MyDataReceipt` are gone. `prisma migrate deploy` still works on a
+  database that already recorded the withdrawn migrations; only `migrate
+  dev`/`status` will report them as missing locally.
+- Docs: `docs/DSGVO-TOMS.md` no longer lists `MyDataReceipt` as a fiscal record
+  or myDATA as a branch guard; the fiskaltrust-de comments that described the
+  German module as "mirroring myDATA" now stand on their own.
+
+**Accounting and fiscal fixes**
+
+- Journal export: a petty-cash voucher debits the box before approval, so a
+  PENDING voucher with a ledger row is now booked; a PENDING till expense (cash
+  not yet out) still is not.
+- GST report: an itemised return now reverses only the returned item's rate
+  bucket instead of one order-wide ratio that cut unrelated rates.
+- B2B invoice receipts absorb line-rounding drift on the largest line so the
+  charge-item sum matches the receivable.
+- Petty-cash amount fields accept a comma decimal separator.
+
+**Deploy and CI**
+
+- `UPDATER_TOKEN` is required (fail-closed) in the root compose and CasaOS, and
+  the deb package ships the updater service it was missing.
+- `docker-publish.yml` refuses to repoint `:edge` from a non-master dispatch;
+  CasaOS `x-casaos.version` was 1.39.2 against 1.47.8 release notes.
+- The Cashfree webhook test read the clock twice, so it flaked when the
+  millisecond ticked between signature and header; now one clock read.
+- B2B invoices tab translated in all five staff languages (21 new keys each).
+
+Verified: backend 863 unit tests, `tsc --noEmit` and ESLint clean across
+`apps/backend/src`; web typecheck and ESLint clean; staff-catalog parity guard
+passes; full migration chain applied against a throwaway Postgres 16 with no
+schema drift; CI green on `5fffe98`.
+
 ## Unchanged from upstream
 
 - `LICENSE` — the AGPL-3.0 text is byte-identical to the canonical version from
@@ -157,9 +206,6 @@ KoSIT validation, mobile offline layer).
 
 - DSFinV-K export (German audit data export).
 - Queue-start receipt and daily-closing receipt wiring.
-- Removal of the Greek myDATA module (the fork targets Germany only, but the
-  module and its table are still present; the rows may hold real sandbox MARKs
-  that must not be discarded without an export first).
 - The fork publishes no Google Play, Microsoft Store or CasaOS app-store listing;
   the README says so instead of linking upstream's.
 - `logo.png` and `brand-lockup.png` were replaced in the fork-identity commit but

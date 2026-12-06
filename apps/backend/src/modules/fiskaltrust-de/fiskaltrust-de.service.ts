@@ -12,10 +12,9 @@
  * This module never signs anything itself; it builds the ReceiptRequest,
  * stores the fiscal row inside the checkout transaction, and submits it.
  *
- * Structure mirrors mydata.service.ts (Greece), because both talk to the same
- * fiskaltrust ReceiptRequest/ReceiptResponse shape. The *case values* are not
- * shared: Germany's tables publish v=0 (0x4445_0000_…), Greece's v=2
- * (0x4752_2000_…). See fiskaltrust-de.constants.ts.
+ * Structure follows the fiskaltrust ReceiptRequest/ReceiptResponse shape. The
+ * *case values* are country-specific: Germany's tables publish v=0
+ * (0x4445_0000_…). See fiskaltrust-de.constants.ts.
  *
  * Guarantees, in the order they matter:
  *   1. A paid sale never exists without a fiscal row: recordPaidOrder() writes
@@ -96,7 +95,7 @@ interface FtSignature {
   caption: string;
 }
 
-/** Parsed signature data for receipt printing (parallel to ReceiptMyData). */
+/** Parsed signature data for receipt printing. */
 export interface ReceiptFt {
   qrCodeData: string; // KassenSichV QR content (0x…0001)
   receiptIdentification: string;

@@ -42,13 +42,11 @@ function setup(
     $transaction: jest.fn(async (fn: any) => fn(tx)),
   };
   const verifactu: any = { recordRefund: jest.fn(async () => ({})) };
-  const mydata: any = { recordRefund: jest.fn(async () => ({})) };
   const fiskaltrustDe: any = { recordRefund: jest.fn(async () => ({})) };
   const svc: any = Object.create(OrdersService.prototype);
   svc.prisma = prisma;
   svc.giftCards = giftCards;
   svc.verifactu = verifactu;
-  svc.mydata = mydata;
   svc.fiskaltrustDe = fiskaltrustDe;
   svc.realtime = { emitToBranch: jest.fn() };
   svc.audit = { record: jest.fn(async () => ({})) };

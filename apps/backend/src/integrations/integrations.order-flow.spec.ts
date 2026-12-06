@@ -166,7 +166,6 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
     {} as never,
     { emitForBranch: jest.fn() } as never,
     {} as never,
-    {} as never,
     {} as never, // fiskaltrust-de
     {} as never, // referrals
   );

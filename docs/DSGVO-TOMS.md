@@ -33,7 +33,7 @@ Aus dem Prisma-Schema (`apps/backend/prisma/schema.prisma`), Stand Dezember 2026
 | **Stammkunden** | `Customer`: name, phone, email, address, birthday/anniversary, allergies, notes, loyalty points, USt-IdNr. (B2B-Felder) | Stammkundenpflege, Treuepunkte, Rechnungen | Art. 6(1)(a) Einwilligung für Marketing / (f) berechtigtes Interesse für Vertragskonto |
 | **Lieferadressen** | `CustomerAddress`; wird beim Auftrag in `Order.deliveryAddress` **kopiert** (spätere Löschung schreibt alte Belege nicht um) | Lieferung | Art. 6(1)(b) |
 | **Gast-Sessions** | `TableSessionGrant`: nur **Hash** eines Trägers, an Session gebunden; kein Klartexttoken in der DB | QR/Tisch-Bestellung ohne Login | Art. 6(1)(f), datensparsam nach § 165 TDDDG |
-| **Belege (Fiskal)** | `FtReceipt`: Belegdaten, MARK, QR-Code, Hash; `MyDataReceipt` (GR-Modul, in DE ungenutzt) | Pflicht nach § 146a AO / KassenSichV | legal duty Art. 6(1)(c) + Art. 17(3)(b) |
+| **Belege (Fiskal)** | `FtReceipt`: Belegdaten, MARK, QR-Code, Hash | Pflicht nach § 146a AO / KassenSichV | legal duty Art. 6(1)(c) + Art. 17(3)(b) |
 | **Rechnungen (B2B)** | `OutgoingInvoice` mit **Snapshot** der Käuferdaten (`billingName`, `billingVatId`, …), XRechnung | EN 16931 e-Rechnung, § 14 UStG | legal duty |
 | **Audit-Log** | `AuditLog`: userId, Aktion, Entität, Metadaten, Zeitstempel; `userId` geht bei Account-Löschung auf `NULL` (SetNull) | Nachvollziehbarkeit, GOBD | Art. 6(1)(c)/(f) |
 | **Betriebskommunikation** | `Notification`, E-Mail-Versand über konfigurierten SMTP | betriebliche Hinweise | Art. 6(1)(f) |
@@ -88,11 +88,11 @@ Aussonderung nach § 146a Abs. 4 AO).
 |---|---|---|
 | **Pseudonymisierung von Session-Trägern** | Gast-Bearer-Tokens nur als SHA-Hash in DB, kein Klartext | `TableSessionGrant` (Schema-Kommentar) |
 | **Passwort-/PIN-Hashing** | PIN-/Passwort-Hash, keine Klartext-Speicherung; Sessions serverseitig invalidierbar | `User.passwordHash` etc., Auth-Modul |
-| **Rollen-/Zweigstellen-Trennung** | RBAC mit feingranularen Permissions, `UserBranch`-Scope, `BranchAccessService` als DI-Wächter in MyData/Invoices-Modulen | `RBAC`-Module, CI-Tests |
+| **Rollen-/Zweigstellen-Trennung** | RBAC mit feingranularen Permissions, `UserBranch`-Scope, `BranchAccessService` als DI-Wächter im Invoices-Modul | `RBAC`-Module, CI-Tests |
 | **Auditierbarkeit** | Alle sachlichen Aktionen in `AuditLog`; Nutzer-ID-Referenz wird bei Kontoende entpersonifiziert (SetNull), die Historie bleibt prüfbar ohne Personenbezug | Schema-Kommentar |
 | **Transportverschlüsselung** | Cookie-Flag `COOKIE_SECURE` (**opt-in, default `false`** — für den Betrieb über TLS/öffentliches Internet im Deploy-Environment auf `true` setzen), CSP-Konzept (`docs/WEB-CSP.md`), TLS beim Reverse-Proxy/Hoster zu konfigurieren | `auth.controller.ts` (Kommentar "Default to false; opt in explicitly"), CSP-Doku |
 | **Datensparsame Voreinstellung beim Checkout** | Gast kann Tisch ohne Konto/Bestellhistorie nutzen; Rechnungsdaten werden nur erfragt, wenn eine B2B-Rechnung ausgestellt wird | Order-Flow, Invoice-Snapshot-Logik |
-| **Markt-Trennung der Fiskal-Module** | DE-Instanz läuft mit `fiskaltrust-de` (KassenSichV); die GR-(`mydata`) und ES-(`verifactu`)Pfade sind im Code vorhanden, aber nur aktiv, wenn die jeweilige Markt-/Landes-Konfiguration es vorsieht — keine übergreifende Absicherung von Daten in fremde Rechtsräume | `orders.service.ts` Dispatch nach `country` |
+| **Markt-Trennung der Fiskal-Module** | DE-Instanz läuft mit `fiskaltrust-de` (KassenSichV); der ES-(`verifactu`)Pfad ist im Code vorhanden, aber nur aktiv, wenn Filial-Land `ES` und das Modul aktiviert ist. Das griechische myDATA-Modul wurde entfernt (kein GR-Betrieb im DE-Fork) | `orders.service.ts` Dispatch, `verifactu.service.ts` Country-Check |
 | **Snapshot-Prinzip für Rechnungen** | Käuferdaten werden in den Beleg **kopiert**; spätere Änderung oder Löschung eines Kundenkontos verfälscht keine ausgestellten Rechnung *(Recht auf Berichtigung wird über Rechnungs­korrektur, nicht über Neuschreiben alter Dokumente erfüllt — GOBD)* | `OutgoingInvoice`-Kommentar |
 | **Externe Netzausgänge begrenzt** | fiskaltrust (Belegdaten, Pflicht), SMTP (E-Mail), Update-Check (anonym). Kein Telemetrie-, kein Analysekanal | `update.service.ts`, Mail-Modul |
 | **Backups** | Zeitgesteuertes Backup-Modul mit Schedule-Logik und Speicherort-Config; **Verschlüsselung des Backup-Ablageorts** (rest-at-rest) ist dem Betrieb zugeordnet — bei k3s-Guide: restic-Repo mit Verschlüsselung | `backup-schedule.ts`, k3s-Backup-Skill |
