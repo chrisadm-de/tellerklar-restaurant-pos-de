@@ -26,6 +26,8 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { FiskaltrustDeService } from '../fiskaltrust-de/fiskaltrust-de.service';
 import { EmailService } from '../email/email.service';
+import { localDate } from '../../common/time';
+import { BranchTimeService } from '../../common/services/branch-time.service';
 import { buildInvoiceCii } from './cii-writer';
 
 const MAX_SEQUENTIAL_ATTEMPTS = 50;
@@ -38,6 +40,7 @@ export class InvoicesService {
     private readonly prisma: PrismaService,
     private readonly fiskaltrustDe: FiskaltrustDeService,
     private readonly email: EmailService,
+    private readonly time: BranchTimeService,
   ) {}
 
   /**
@@ -180,18 +183,31 @@ export class InvoicesService {
       select: { name: true },
     });
     if (!branch) throw new NotFoundException('Branch not found');
+    // The year in the number is the branch's local calendar year of issuance,
+    // not the server's UTC year: an invoice issued 2026-12-31 23:30 CET is a
+    // 2026 document for the Branch, even if the server has already rolled
+    // over — the same convention every period report uses.
+    const year = localDate(
+      new Date(),
+      await this.time.tzForBranch(branchId),
+    ).slice(0, 4);
     const prefix = `${
       branch.name
         .replace(/[^A-Za-z0-9]/g, '')
         .slice(0, 6)
         .toUpperCase() || 'INV'
-    }-${new Date().getFullYear()}-`;
+    }-${year}-`;
     const last = await tx.outgoingInvoice.findFirst({
       where: { branchId, invoiceNumber: { startsWith: prefix } },
       orderBy: { invoiceNumber: 'desc' },
       select: { invoiceNumber: true },
     });
     const base = last ? Number(last.invoiceNumber.slice(prefix.length)) : 0;
+    // padStart(4) is presentation, not a cap: at 10000 the numbers simply grow
+    // to five digits. A width cap would collide/reuse numbers once passed; the
+    // descending lexical ordering of the lookup breaks only on MIXED widths
+    // ("9999" > "10000"), so the candidate-taken loop below is what actually
+    // keeps the allocation correct in that range.
     if (Number.isNaN(base)) {
       // Never reuse: an unparseable predecessor means start above it.
       return `${prefix}0001a`;
