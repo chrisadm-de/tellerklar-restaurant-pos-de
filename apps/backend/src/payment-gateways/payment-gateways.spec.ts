@@ -160,11 +160,16 @@ describe('Cashfree webhook verification', () => {
     // the same payload with a fresh timestamp must still be recognised as a
     // duplicate (signature freshness is enforced separately above).
     expect(r.eventId).toBe(createHash('sha256').update(body).digest('hex'));
+    // One clock read for both the signature and the header: calling Date.now()
+    // twice lets the clock tick between them, so the signature covers ts_A
+    // while the header carries ts_B and verification fails. That flake showed
+    // up in CI (roughly one in twenty thousand runs) and is not a real bug.
+    const laterTs = String(Date.now() + 1000);
     const later = cashfreeAdapter.verifyWebhook(
       ctx,
       {
-        'x-webhook-signature': b64(secret, String(Date.now()) + body),
-        'x-webhook-timestamp': String(Date.now()),
+        'x-webhook-signature': b64(secret, laterTs + body),
+        'x-webhook-timestamp': laterTs,
       },
       body,
     );
