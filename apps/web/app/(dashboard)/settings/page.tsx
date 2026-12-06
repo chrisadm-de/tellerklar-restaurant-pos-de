@@ -12,7 +12,6 @@ import {
   type TaxRegime,
 } from "@tellerklar-restaurant/types";
 import { KioskCard } from "@/components/settings/kiosk-card";
-import { KitchenTicketsCard } from "@/components/settings/kitchen-tickets-card";
 import { MobileAppCard } from "@/components/settings/mobile-app-card";
 import { PrinterDiagnosticsCard } from "@/components/settings/printer-diagnostics-card";
 import { BluetoothPrinterCard } from "@/components/settings/bluetooth-printer-card";
