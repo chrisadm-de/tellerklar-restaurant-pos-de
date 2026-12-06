@@ -77,6 +77,7 @@ const order = {
   totalAmount: 124,
   updatedAt: new Date('2026-11-24T10:00:00Z'),
   table: { number: 'T4' },
+  branch: { country: 'GR' },
   items: [
     { nameSnapshot: 'Souvlaki', lineTotal: 100, taxRateSnapshot: 24 },
     { nameSnapshot: 'Water', lineTotal: 24, taxRateSnapshot: 0 },

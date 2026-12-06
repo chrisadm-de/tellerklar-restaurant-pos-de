@@ -514,8 +514,23 @@ export class MyDataService {
         items: { include: { menuItem: true } },
         payments: true,
         table: true,
+        branch: { select: { country: true } },
       },
     });
+
+    // Market gate. Without it a German or Spanish branch on a deployment that
+    // also set MYDATA_ENABLED would be fiscalised with Greek case values and
+    // AADE document types. An EMPTY country stays allowed on purpose: older
+    // installs never set it, and silently stopping their fiscalisation would
+    // be worse than the cross-market risk. Only a positively different market
+    // is skipped.
+    const country = (order.branch.country ?? '').trim().toUpperCase();
+    if (country && country !== 'GR' && country !== 'EL') {
+      this.logger.debug(
+        `Order ${order.orderNumber}: branch country ${country} is not GR — no myDATA receipt`,
+      );
+      return;
+    }
 
     // Charge Items aus Bestellpositionen — each item carries its own
     // taxRateSnapshot (Decimal), so VAT is derived per-line, not per-order.
