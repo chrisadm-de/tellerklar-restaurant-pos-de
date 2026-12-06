@@ -16,7 +16,16 @@ import { ApiError } from "@/lib/api";
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 // One key per attempt: a double tap or a retry sends the same key and posts once. A new key is made after success.
 const newKey = () => uuid();
-const cents = (v: string) => Math.round(Number(v) * 100);
+// Staff in de/es/fr/it/pt type a comma as the decimal separator. Normalise it
+// before every parse — Number("10,50") is NaN, which silently rejected valid
+// input. Returns null for anything that is not a plain amount with at most two
+// decimals, so the caller can show its own error message.
+const parseAmount = (raw: string): number | null => {
+  const s = raw.trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+};
 
 export function PettyCashTab({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
@@ -28,8 +37,9 @@ export function PettyCashTab({ branchId }: { branchId: string | null }) {
   const [v, setV] = useState({ amount: "", category: "", payee: "", receiptRef: "", note: "", key: newKey() });
   const [c, setC] = useState({ counted: "", note: "", key: newKey() });
   const balance = Number(data?.balance ?? 0);
-  const diff = c.counted === "" ? null : (cents(c.counted) - Math.round(balance * 100)) / 100;
-  const valid = (s: string) => Number(s) > 0 && cents(s) / 100 === Number(s);
+  const countedAmount = parseAmount(c.counted);
+  const diff = countedAmount === null ? null : Math.round(countedAmount * 100 - balance * 100) / 100;
+  const valid = (s: string) => (parseAmount(s) ?? 0) > 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -51,11 +61,12 @@ export function PettyCashTab({ branchId }: { branchId: string | null }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid(top.amount)) return show("error", t("Enter an amount with at most two decimals"));
+            const topAmount = parseAmount(top.amount)!;
             topup.mutate(
-              { amount: Number(top.amount), note: top.note || undefined, clientRequestId: top.key },
+              { amount: topAmount, note: top.note || undefined, clientRequestId: top.key },
               {
                 onSuccess: () => {
-                  show("success", t("Added {currency} to the box.", { currency: fmt.currency(Number(top.amount)) }));
+                  show("success", t("Added {currency} to the box.", { currency: fmt.currency(topAmount) }));
                   setTop({ amount: "", note: "", key: newKey() });
                 },
                 onError: (err) => show("error", errMsg(err, t("Something went wrong"))),
@@ -74,9 +85,10 @@ export function PettyCashTab({ branchId }: { branchId: string | null }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid(v.amount) || !v.category.trim()) return show("error", t("Enter an amount and a category"));
+            const voucherAmount = parseAmount(v.amount)!;
             voucher.mutate(
               {
-                amount: Number(v.amount),
+                amount: voucherAmount,
                 category: v.category.trim(),
                 payee: v.payee || undefined,
                 receiptRef: v.receiptRef || undefined,
@@ -85,7 +97,7 @@ export function PettyCashTab({ branchId }: { branchId: string | null }) {
               },
               {
                 onSuccess: () => {
-                  show("success", t("Paid out {currency}.", { currency: fmt.currency(Number(v.amount)) }));
+                  show("success", t("Paid out {currency}.", { currency: fmt.currency(voucherAmount) }));
                   setV({ amount: "", category: "", payee: "", receiptRef: "", note: "", key: newKey() });
                 },
                 onError: (err) => show("error", errMsg(err, t("Something went wrong"))),
@@ -105,10 +117,10 @@ export function PettyCashTab({ branchId }: { branchId: string | null }) {
           className="flex flex-col gap-2 rounded-xl bg-card p-4 ring-1 ring-foreground/10"
           onSubmit={(e) => {
             e.preventDefault();
-            if (c.counted === "" || cents(c.counted) / 100 !== Number(c.counted) || Number(c.counted) < 0)
+            if (countedAmount === null || countedAmount < 0)
               return show("error", t("Enter the cash you counted"));
             count.mutate(
-              { countedCash: Number(c.counted), note: c.note || undefined, clientRequestId: c.key },
+              { countedCash: countedAmount, note: c.note || undefined, clientRequestId: c.key },
               {
                 onSuccess: () => {
                   show("success", diff === 0 ? t("The box matches the book.") : t("Recorded a difference of {currency}.", { currency: fmt.currency(diff ?? 0) }));
