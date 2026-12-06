@@ -98,16 +98,20 @@ export class FiskaltrustDeController {
   }
 
   /**
-   * Requeues a FAILED receipt for signing. settings.manage only: re-fiscalising
-   * a stranded receipt is a back-office intervention, never a cashier action.
+   * Requeues one FAILED receipt for signing; ?force=true also recovers a row
+   * stranded in SIGNING by a crash (may duplicate a TSE signature — the
+   * operator must check the fiskaltrust portal queue afterwards).
    */
   @Auth('settings.manage')
   @Post('receipts/:receiptId/requeue')
   @ApiOperation({
     summary:
-      'Stellt einen fehlgeschlagenen Beleg zum erneuten Signieren zurück in die Warteschlange',
+      'Stellt einen fehlgeschlagenen Beleg zum erneuten Signieren zurück in die Warteschlange; force=true auch für beim Signieren abgestürzte SIGNING-Belege',
   })
-  async requeue(@Param('receiptId') receiptId: string) {
-    return this.service.requeueFailed(receiptId);
+  async requeue(
+    @Param('receiptId') receiptId: string,
+    @Query('force') force?: string,
+  ) {
+    return this.service.requeueFailed(receiptId, force === 'true');
   }
 }

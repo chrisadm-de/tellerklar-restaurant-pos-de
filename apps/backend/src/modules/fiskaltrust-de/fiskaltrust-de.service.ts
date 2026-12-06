@@ -591,11 +591,6 @@ export class FiskaltrustDeService {
     if (branch?.country !== 'DE') return;
 
     const reference = `daily-${input.branchId}-${input.businessDate}`;
-    const existing = await this.prisma.ftReceipt.findFirst({
-      where: { orderNumber: reference, documentType: 'DAILY_CLOSING' },
-      select: { id: true },
-    });
-    if (existing) return;
 
     // Net till movement of the day: what the closing receipt summarises. Pay
     // items describe the cash flow; charge items stay empty because a
@@ -613,30 +608,47 @@ export class FiskaltrustDeService {
       },
     ];
 
-    await this.prisma.ftReceipt.create({
-      data: {
-        // No Order exists behind a Tagesabschluss; orderId carries the stable
-        // daily reference instead (cbReceiptReference must stay identical on
-        // retries). documentType distinguishes the class for DSFinV-K.
-        orderId: reference,
-        orderNumber: reference,
-        branchId: input.branchId,
-        documentType: 'DAILY_CLOSING',
-        receiptCase: RECEIPT_CASE_DAILY_CLOSING,
-        chargeItems: JSON.stringify([]),
-        payItems: JSON.stringify(
-          payItems.map((pi) => ({
-            ...pi,
-            ftPayItemCase: pi.ftPayItemCase.toString(),
-          })),
-        ),
-        totalAmount: net,
-        currency: 'EUR',
-        cbReceiptMoment: new Date(),
-        status: 'PENDING',
-        sandbox: this.isSandbox,
-      },
-    });
+    try {
+      await this.prisma.ftReceipt.create({
+        data: {
+          // No Order exists behind a Tagesabschluss; orderId carries the stable
+          // daily reference instead (cbReceiptReference must stay identical on
+          // retries). documentType distinguishes the class for DSFinV-K.
+          orderId: reference,
+          orderNumber: reference,
+          branchId: input.branchId,
+          documentType: 'DAILY_CLOSING',
+          receiptCase: RECEIPT_CASE_DAILY_CLOSING,
+          chargeItems: JSON.stringify([]),
+          payItems: JSON.stringify(
+            payItems.map((pi) => ({
+              ...pi,
+              ftPayItemCase: pi.ftPayItemCase.toString(),
+            })),
+          ),
+          totalAmount: net,
+          currency: 'EUR',
+          cbReceiptMoment: new Date(),
+          status: 'PENDING',
+          sandbox: this.isSandbox,
+        },
+      });
+    } catch (err) {
+      // Database-enforced idempotency (partial unique index on orderNumber
+      // WHERE documentType='DAILY_CLOSING'): a concurrent closeDay lost the race
+      // and the day already carries exactly one closing receipt — treat P2002
+      // as success instead of creating a second TSE Tagesabschluss signature.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        this.logger.log(
+          `Daily closing for ${input.businessDate} already fiscalised (unique index), skipping`,
+        );
+        return;
+      }
+      throw err;
+    }
 
     this.logger.log(
       `FtReceipt daily closing created for ${input.businessDate} (pending signature)`,
@@ -1152,18 +1164,52 @@ export class FiskaltrustDeService {
    * Only FAILED rows can be requeued — a row stranded in SIGNING needs
    * operator recovery instead (it may already have been signed remotely).
    */
-  async requeueFailed(receiptId: string): Promise<{ requeued: boolean }> {
+  /**
+   * Operator requeue for stranded receipts.
+   *
+   * FAILED: a receipt that exhausted its retries gets a fresh run (retryCount
+   * back to 0). PENDING rows are retried anyway and SUBMITTED rows must never
+   * be sent twice.
+   *
+   * SIGNING (force=true): a crash between the PENDING→SIGNING claim and the
+   * result update strands the row forever — no worker selects SIGNING, no
+   * timeout sweep exists. Re-signing an unknown state is risky (the timed-out
+   * request may still have signed remotely), so this path is
+   * operator-explicit (force), logged loudly, and only reachable by hand.
+   */
+  async requeueFailed(
+    receiptId: string,
+    force = false,
+  ): Promise<{ requeued: boolean; force?: boolean }> {
     const result = await this.prisma.ftReceipt.updateMany({
       where: { id: receiptId, status: 'FAILED' },
       data: { status: 'PENDING', retryCount: 0 },
     });
-    if (result.count === 0) {
-      throw new BadRequestException(
-        `Receipt ${receiptId} is not in state FAILED — nothing to requeue`,
+    if (result.count > 0) {
+      this.logger.log(
+        `Receipt ${receiptId} requeued for signing after failure`,
       );
+      return { requeued: true };
     }
-    this.logger.log(`Receipt ${receiptId} requeued for signing after failure`);
-    return { requeued: true };
+
+    if (force) {
+      const claimed = await this.prisma.ftReceipt.updateMany({
+        where: { id: receiptId, status: 'SIGNING' },
+        data: { status: 'PENDING', retryCount: 0 },
+      });
+      if (claimed.count > 0) {
+        this.logger.warn(
+          `Receipt ${receiptId} requeued from SIGNING by operator override — ` +
+            'if the original signing attempt completed remotely, this produces ' +
+            'a DUPLICATE TSE signature; check the fiskaltrust portal queue.',
+        );
+        return { requeued: true, force: true };
+      }
+    }
+
+    throw new BadRequestException(
+      `Receipt ${receiptId} is not in state FAILED${force ? ' or SIGNING' : ''} — nothing to requeue`,
+    );
   }
 
   async getReceiptData(orderId: string): Promise<ReceiptFt | null> {
