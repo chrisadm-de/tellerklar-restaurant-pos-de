@@ -119,8 +119,13 @@ export class PublicKioskService {
   }
 
   private findByRequestId(branchId: string, clientRequestId: string) {
+    // Scoped to the kiosk's own order type: @@unique([branchId, clientRequestId])
+    // already prevents a second order under the same key, but a staff/offline
+    // order can carry a client-generated key too. Without the type filter a
+    // kiosk retry with a guessed key would return that unrelated order's items
+    // and totals to an unauthenticated guest.
     return this.prisma.order.findFirst({
-      where: { branchId, clientRequestId },
+      where: { branchId, clientRequestId, type: 'KIOSK' },
       include: { items: true },
     });
   }
