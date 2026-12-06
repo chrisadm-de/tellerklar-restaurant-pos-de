@@ -1,4 +1,4 @@
-import { combineAllergenSummaries, type AllergenSummary } from "@nodedr-restaurant/types";
+import { combineAllergenSummaries, type AllergenSummary } from "@tellerklar-restaurant/types";
 
 // Pure basket logic for the self-service kiosk. No React, no imports, so it is
 // unit-testable with `node --test`. Money here is PREVIEW ONLY: the server

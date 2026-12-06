@@ -1,6 +1,6 @@
 name: Windows MSIX build
 
-# Real build/package/install verification for the OrderRestro Windows
+# Real build/package/install verification for the TellerKlar Windows
 # client, run on an actual windows-latest runner since no Windows machine
 # is available in local development. This is the authoritative PASS/FAIL
 # signal for "does the MSIX build and install" — see windows/msix/README.md
@@ -71,13 +71,13 @@ jobs:
           # build-windows-msix.ps1's -SelfSignedTest cert subject tracks
           # that same value — so the default (strict) placeholder check
           # is the real, meaningful signal here, not a false failure.
-          ./validate-msix.ps1 -MsixPath ./out/OrderRestro.msix
+          ./validate-msix.ps1 -MsixPath ./out/TellerKlar.msix
 
       - name: Install + verify Start Menu registration
         shell: pwsh
         working-directory: windows/msix
         run: |
-          Add-AppxPackage -Path ./out/OrderRestro.msix -ErrorAction Stop
+          Add-AppxPackage -Path ./out/TellerKlar.msix -ErrorAction Stop
           # Read the identity Name from the manifest rather than hardcoding
           # it a second time here — a prior mismatch (manifest updated,
           # this string left stale) made Get-AppxPackage silently find
@@ -91,7 +91,7 @@ jobs:
       - name: Simulate existing user config (pre-upgrade)
         shell: pwsh
         run: |
-          $configDir = Join-Path $env:LOCALAPPDATA 'OrderRestro'
+          $configDir = Join-Path $env:LOCALAPPDATA 'TellerKlar'
           New-Item -ItemType Directory -Force -Path $configDir | Out-Null
           '{"ServerUrl":"http://192.168.1.50:1995"}' | Set-Content (Join-Path $configDir 'config.json')
 
@@ -133,14 +133,14 @@ jobs:
         shell: pwsh
         working-directory: windows/msix
         run: |
-          Add-AppxPackage -Path ./out/OrderRestro.msix -ErrorAction Stop
+          Add-AppxPackage -Path ./out/TellerKlar.msix -ErrorAction Stop
           [xml]$manifest = Get-Content ./AppxManifest.xml
           $pkg = Get-AppxPackage -Name $manifest.Package.Identity.Name
           if (-not $pkg) { throw "Package not found after upgrade install" }
           if ($pkg.Version.ToString() -ne $manifest.Package.Identity.Version) {
             throw "Expected version $($manifest.Package.Identity.Version) after upgrade, got $($pkg.Version)"
           }
-          $configPath = Join-Path $env:LOCALAPPDATA 'OrderRestro\config.json'
+          $configPath = Join-Path $env:LOCALAPPDATA 'TellerKlar\config.json'
           if (-not (Test-Path $configPath)) { throw "Pre-upgrade config.json did not survive the upgrade" }
           $config = Get-Content $configPath -Raw | ConvertFrom-Json
           if ($config.ServerUrl -ne 'http://192.168.1.50:1995') {
@@ -204,7 +204,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: OrderRestro-wack-report-${{ github.sha }}
+          name: TellerKlar-wack-report-${{ github.sha }}
           path: windows/msix/out/wack-report.xml
           if-no-files-found: warn
 
@@ -221,8 +221,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: OrderRestro-msix-${{ github.sha }}
-          path: windows/msix/out/OrderRestro.msix
+          name: TellerKlar-msix-${{ github.sha }}
+          path: windows/msix/out/TellerKlar.msix
           if-no-files-found: warn
 
   # Separate job (not a step added to build-and-install above) so the
@@ -254,7 +254,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: windows/msix/out/download-cache
-          key: ${{ runner.os }}-orderrestro-server-downloads-${{ hashFiles('windows/msix/stage-server-assets.ps1') }}
+          key: ${{ runner.os }}-tellerklar-server-downloads-${{ hashFiles('windows/msix/stage-server-assets.ps1') }}
 
       - name: Add Windows SDK tools (makeappx, signtool) to PATH
         shell: pwsh
@@ -274,13 +274,13 @@ jobs:
         shell: pwsh
         working-directory: windows/msix
         run: |
-          ./validate-msix.ps1 -MsixPath ./out/OrderRestro.msix -ExpectEmbeddedServer
+          ./validate-msix.ps1 -MsixPath ./out/TellerKlar.msix -ExpectEmbeddedServer
 
       - name: Install package
         shell: pwsh
         working-directory: windows/msix
         run: |
-          Add-AppxPackage -Path ./out/OrderRestro.msix -ErrorAction Stop
+          Add-AppxPackage -Path ./out/TellerKlar.msix -ErrorAction Stop
           [xml]$manifest = Get-Content ./AppxManifest.xml
           $pkg = Get-AppxPackage -Name $manifest.Package.Identity.Name
           if (-not $pkg) { throw "Package not found after install" }
@@ -298,12 +298,12 @@ jobs:
         run: |
           [xml]$manifest = Get-Content (Join-Path $env:GITHUB_WORKSPACE 'windows\msix\AppxManifest.xml')
           $pkg = Get-AppxPackage -Name $manifest.Package.Identity.Name
-          $exePath = Join-Path $pkg.InstallLocation 'OrderRestro.exe'
+          $exePath = Join-Path $pkg.InstallLocation 'TellerKlar.exe'
 
           # Pre-seed config.json with Mode=embedded so InitializeAsync skips
           # FirstRunChoiceForm (a modal dialog — nothing in this job can
           # click through it) and goes straight into ServerSupervisor.
-          $configDir = Join-Path $env:LOCALAPPDATA 'OrderRestro'
+          $configDir = Join-Path $env:LOCALAPPDATA 'TellerKlar'
           New-Item -ItemType Directory -Force -Path $configDir | Out-Null
           '{"Mode":"embedded","ServerUrl":"http://localhost:1995"}' | Set-Content (Join-Path $configDir 'config.json')
 
@@ -396,7 +396,7 @@ jobs:
               if ($r.StatusCode -ne 200) { throw "HTTP $($r.StatusCode) for $u" }
           }
           Write-Host "/login and its $($urls.Count) static files are all served." -ForegroundColor Green
-          $serverRuntime = Join-Path $env:LOCALAPPDATA 'OrderRestro\server\server-runtime'
+          $serverRuntime = Join-Path $env:LOCALAPPDATA 'TellerKlar\server\server-runtime'
           $longest = (Get-Content (Join-Path $serverRuntime 'runtime-manifest.tsv') | ForEach-Object { $_.Split("`t")[0].Length } | Measure-Object -Maximum).Maximum
           Write-Host "Longest relative path in the runtime: $longest characters (limit 170)."
           if ($longest -gt 170) { throw "Runtime path too long: $longest" }
@@ -417,17 +417,17 @@ jobs:
         run: |
           [xml]$manifest = Get-Content (Join-Path $env:GITHUB_WORKSPACE 'windows\msix\AppxManifest.xml')
           $pkg = Get-AppxPackage -Name $manifest.Package.Identity.Name
-          $exePath = Join-Path $pkg.InstallLocation 'OrderRestro.exe'
-          $configDir = Join-Path $env:LOCALAPPDATA 'OrderRestro'
+          $exePath = Join-Path $pkg.InstallLocation 'TellerKlar.exe'
+          $configDir = Join-Path $env:LOCALAPPDATA 'TellerKlar'
           $supervisorErrorLog = Join-Path $configDir 'server\logs\supervisor-error.log'
 
-          $firstProc = Get-Process -Name 'OrderRestro' -ErrorAction SilentlyContinue | Select-Object -First 1
+          $firstProc = Get-Process -Name 'TellerKlar' -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $firstProc) { throw "Test setup invalid: the first instance from the previous step isn't running" }
           $firstPid = $firstProc.Id
 
           if (Test-Path $supervisorErrorLog) { Remove-Item $supervisorErrorLog -Force }
 
-          Write-Host "Launching a second OrderRestro.exe while the first (PID $firstPid) is still running..." -ForegroundColor Cyan
+          Write-Host "Launching a second TellerKlar.exe while the first (PID $firstPid) is still running..." -ForegroundColor Cyan
           $second = Start-Process -FilePath $exePath -PassThru
           $exited = $second.WaitForExit(15000)
           if (-not $exited) {
@@ -467,12 +467,12 @@ jobs:
         run: |
           [xml]$manifest = Get-Content (Join-Path $env:GITHUB_WORKSPACE 'windows\msix\AppxManifest.xml')
           $pkg = Get-AppxPackage -Name $manifest.Package.Identity.Name
-          $exePath = Join-Path $pkg.InstallLocation 'OrderRestro.exe'
-          $configDir = Join-Path $env:LOCALAPPDATA 'OrderRestro'
+          $exePath = Join-Path $pkg.InstallLocation 'TellerKlar.exe'
+          $configDir = Join-Path $env:LOCALAPPDATA 'TellerKlar'
           $supervisorErrorLog = Join-Path $configDir 'server\logs\supervisor-error.log'
 
-          Write-Host "Force-killing OrderRestro.exe (simulating Task Manager / a crash)..." -ForegroundColor Cyan
-          Get-Process -Name 'OrderRestro' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Write-Host "Force-killing TellerKlar.exe (simulating Task Manager / a crash)..." -ForegroundColor Cyan
+          Get-Process -Name 'TellerKlar' -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
 
           $pgRunning = $false
@@ -487,7 +487,7 @@ jobs:
 
           if (Test-Path $supervisorErrorLog) { Remove-Item $supervisorErrorLog -Force }
 
-          Write-Host "Relaunching OrderRestro against the orphaned Postgres..." -ForegroundColor Cyan
+          Write-Host "Relaunching TellerKlar against the orphaned Postgres..." -ForegroundColor Cyan
           Start-Process -FilePath $exePath
 
           function Wait-Health($url, $timeoutSec) {
@@ -511,7 +511,7 @@ jobs:
           if (-not $recovered) {
               Write-Host "---- startup.log ----" -ForegroundColor Yellow
               Get-Content (Join-Path $configDir 'server\logs\startup.log') -ErrorAction SilentlyContinue | Select-Object -Last 40
-              throw "OrderRestro did not recover after a forced kill left Postgres orphaned"
+              throw "TellerKlar did not recover after a forced kill left Postgres orphaned"
           }
           Write-Host "Recovered cleanly: relaunch reused the orphaned Postgres instance." -ForegroundColor Green
 
@@ -527,13 +527,13 @@ jobs:
         run: |
           [xml]$manifest = Get-Content (Join-Path $env:GITHUB_WORKSPACE 'windows\msix\AppxManifest.xml')
           $pkg = Get-AppxPackage -Name $manifest.Package.Identity.Name
-          $exePath = Join-Path $pkg.InstallLocation 'OrderRestro.exe'
-          $serverDir = Join-Path $env:LOCALAPPDATA 'OrderRestro\server'
+          $exePath = Join-Path $pkg.InstallLocation 'TellerKlar.exe'
+          $serverDir = Join-Path $env:LOCALAPPDATA 'TellerKlar\server'
           $runtime = Join-Path $serverDir 'server-runtime'
           $startupLog = Join-Path $serverDir 'logs\startup.log'
           $supervisorErrorLog = Join-Path $serverDir 'logs\supervisor-error.log'
 
-          Get-Process -Name 'OrderRestro' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process -Name 'TellerKlar' -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
           # Force-killing the launcher leaves its server (node, postgres) running. Stop those too, otherwise the
           # health check below is answered by the OLD server within seconds and says nothing about this launch.
@@ -589,13 +589,13 @@ jobs:
         run: |
           [xml]$manifest = Get-Content (Join-Path $env:GITHUB_WORKSPACE 'windows\msix\AppxManifest.xml')
           $pkg = Get-AppxPackage -Name $manifest.Package.Identity.Name
-          $exePath = Join-Path $pkg.InstallLocation 'OrderRestro.exe'
-          $serverDir = Join-Path $env:LOCALAPPDATA 'OrderRestro\server'
+          $exePath = Join-Path $pkg.InstallLocation 'TellerKlar.exe'
+          $serverDir = Join-Path $env:LOCALAPPDATA 'TellerKlar\server'
           $runtime = Join-Path $serverDir 'server-runtime'
           $startupLog = Join-Path $serverDir 'logs\startup.log'
           $supervisorErrorLog = Join-Path $serverDir 'logs\supervisor-error.log'
 
-          Get-Process -Name 'OrderRestro' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process -Name 'TellerKlar' -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
           $pgCtlStop = Join-Path $runtime 'postgres\bin\pg_ctl.exe'
           $pgDataStop = Join-Path $serverDir 'pgdata'
@@ -635,13 +635,13 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Get-Process -Name 'OrderRestro' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Get-Process -Name 'TellerKlar' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           # pg_ctl runs from the writable runtime copy, not the MSIX
           # install location (see ServerPaths.RuntimeServerDir / the
           # "Access is denied" comment on EnsureRuntimeCopyAsync) — use
           # that same copy here too, not $pkg.InstallLocation.
-          $pgCtl = Join-Path $env:LOCALAPPDATA 'OrderRestro\server\server-runtime\postgres\bin\pg_ctl.exe'
-          $pgData = Join-Path $env:LOCALAPPDATA 'OrderRestro\server\pgdata'
+          $pgCtl = Join-Path $env:LOCALAPPDATA 'TellerKlar\server\server-runtime\postgres\bin\pg_ctl.exe'
+          $pgData = Join-Path $env:LOCALAPPDATA 'TellerKlar\server\pgdata'
           if ((Test-Path $pgCtl) -and (Test-Path $pgData)) {
               & $pgCtl stop -D $pgData -m immediate -w 2>&1 | Out-Null
           }
@@ -655,10 +655,10 @@ jobs:
           $pkg = Get-AppxPackage -Name $manifest.Package.Identity.Name -ErrorAction SilentlyContinue
           if ($pkg) { Remove-AppxPackage -Package $pkg.PackageFullName }
 
-      - name: One-click installer works on a clean PC (untrusted cert -> Install-OrderRestro)
+      - name: One-click installer works on a clean PC (untrusted cert -> Install-TellerKlar)
         shell: powershell
         # A real PC does not trust this build's self-signed certificate, so a
-        # plain double-click fails. Install-OrderRestro.cmd/.ps1 trusts it for
+        # plain double-click fails. Install-TellerKlar.cmd/.ps1 trusts it for
         # app installs (Trusted People only) and installs. Start from a machine
         # that trusts nothing: remove the certificate the build step added.
         run: |
@@ -667,17 +667,17 @@ jobs:
           foreach ($store in 'Cert:\LocalMachine\Root','Cert:\LocalMachine\TrustedPeople','Cert:\CurrentUser\Root','Cert:\CurrentUser\TrustedPeople') {
               Get-ChildItem $store -ErrorAction SilentlyContinue | Where-Object { $_.Subject -eq $subject } | Remove-Item -Force -ErrorAction SilentlyContinue
           }
-          Copy-Item windows\msix\Install-OrderRestro.ps1, windows\msix\Install-OrderRestro.cmd, windows\msix\Repair-OrderRestro.ps1, windows\msix\Repair-OrderRestro.cmd, windows\msix\INSTALL-README.txt windows\msix\out\ -Force
+          Copy-Item windows\msix\Install-TellerKlar.ps1, windows\msix\Install-TellerKlar.cmd, windows\msix\Repair-TellerKlar.ps1, windows\msix\Repair-TellerKlar.cmd, windows\msix\INSTALL-README.txt windows\msix\out\ -Force
 
           # Without the installer, Windows must refuse the package (proves the test is real).
           $plain = $true
-          try { Add-AppxPackage -Path windows\msix\out\OrderRestro.msix -ErrorAction Stop } catch { $plain = $false; Write-Host "Plain install refused as expected: $($_.Exception.Message)" }
+          try { Add-AppxPackage -Path windows\msix\out\TellerKlar.msix -ErrorAction Stop } catch { $plain = $false; Write-Host "Plain install refused as expected: $($_.Exception.Message)" }
           if ($plain) { throw "Plain install succeeded on a machine that trusts nothing - the test is not testing the certificate path" }
 
-          powershell -NoProfile -ExecutionPolicy Bypass -File windows\msix\out\Install-OrderRestro.ps1 -NoLaunch -NoPause
-          if ($LASTEXITCODE -ne 0) { throw "Install-OrderRestro.ps1 failed with exit code $LASTEXITCODE" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows\msix\out\Install-TellerKlar.ps1 -NoLaunch -NoPause
+          if ($LASTEXITCODE -ne 0) { throw "Install-TellerKlar.ps1 failed with exit code $LASTEXITCODE" }
           $pkg = Get-AppxPackage -Name $manifest.Package.Identity.Name
-          if (-not $pkg) { throw "Package not installed after Install-OrderRestro.ps1" }
+          if (-not $pkg) { throw "Package not installed after Install-TellerKlar.ps1" }
           Write-Host "Installed via the one-click installer: $($pkg.PackageFullName)" -ForegroundColor Green
           Remove-AppxPackage -Package $pkg.PackageFullName
 
@@ -699,13 +699,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: OrderRestro-embedded-server-msix-${{ github.sha }}
+          name: TellerKlar-embedded-server-msix-${{ github.sha }}
           path: |
-            windows/msix/out/OrderRestro.msix
+            windows/msix/out/TellerKlar.msix
             windows/msix/out/*.msixupload
-            windows/msix/out/Install-OrderRestro.ps1
-            windows/msix/out/Install-OrderRestro.cmd
-            windows/msix/out/Repair-OrderRestro.ps1
-            windows/msix/out/Repair-OrderRestro.cmd
+            windows/msix/out/Install-TellerKlar.ps1
+            windows/msix/out/Install-TellerKlar.cmd
+            windows/msix/out/Repair-TellerKlar.ps1
+            windows/msix/out/Repair-TellerKlar.cmd
             windows/msix/out/INSTALL-README.txt
           if-no-files-found: warn

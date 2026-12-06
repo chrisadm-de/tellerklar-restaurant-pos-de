@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { allergenSourceSchema } from '@nodedr-restaurant/types';
+import { allergenSourceSchema } from '@tellerklar-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   revisionHeads,

@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import type { KotStatusDto } from "@nodedr-restaurant/types";
+import type { KotStatusDto } from "@tellerklar-restaurant/types";
 import { useEffect, useSyncExternalStore } from "react";
 import { CloudOff } from "lucide-react";
 import { Button } from "@/components/ui/button";

@@ -1,6 +1,6 @@
 "use client";
 
-import { combineAllergenSummaries } from "@nodedr-restaurant/types";
+import { combineAllergenSummaries } from "@tellerklar-restaurant/types";
 import { AllergenSummary } from "@/components/allergens/allergen-summary";
 import { Check } from "lucide-react";
 import { PauseBadge } from "@/components/menu/pause-badge";

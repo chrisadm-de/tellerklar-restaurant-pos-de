@@ -1,4 +1,4 @@
-import { setBackupScheduleSchema } from '@nodedr-restaurant/types';
+import { setBackupScheduleSchema } from '@tellerklar-restaurant/types';
 import { nextCalendarOccurrence } from './backup-schedule';
 
 const daily = {

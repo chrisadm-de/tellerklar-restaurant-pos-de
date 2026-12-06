@@ -8,7 +8,7 @@ inventory, CRM, payments, security, AI, etc. — ~305 line items each marked
 Shipped/Partial/Planned against the real codebase) see
 [`FEATURE-CHECKLIST.md`](./FEATURE-CHECKLIST.md). This file tracks the same
 ground phase-by-phase for engineering; that one is organized by product
-category for anyone (including the website) that wants "what does OrderRestro
+category for anyone (including the website) that wants "what does TellerKlar
 actually do today."
 
 ## Current phase: 5–8 core features shipped (see each phase for what is and is not built)
@@ -337,7 +337,7 @@ containers, not just "it compiles."
       country-filtered setup, encrypted Test/Live credentials, hosted
       checkout with server-side confirmation. Razorpay, Stripe and Cashfree have
       adapters (not yet run against a live provider sandbox); other providers
-      are catalog-only. Razorpay and Stripe refunds are sent from OrderRestro;
+      are catalog-only. Razorpay and Stripe refunds are sent from TellerKlar;
       Cashfree refunds are still made in the provider dashboard.
 - [ ] Not built: direct accounting-software and delivery-platform connectors,
       weighing scale, label printers, barcode scanner, GraphQL API.
@@ -427,7 +427,7 @@ reach it (tax code masters, delivery-platform rate cards, etc.).
   applied directly via `psql` against a real local Postgres (all prior
   migrations replayed first) to confirm it's syntactically and
   semantically correct against the actual schema — but **run
-  `pnpm --filter @nodedr-restaurant/types build && cd apps/backend && npx
+  `pnpm --filter @tellerklar-restaurant/types build && cd apps/backend && npx
   prisma generate && npx prisma migrate deploy` for real once, and re-run
   the backend's own test suite, before trusting this in production.**
   `packages/types` and all of `apps/web` (including every file touched

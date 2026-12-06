@@ -1,4 +1,4 @@
-# OrderRestro 1.45.0
+# TellerKlar 1.45.0
 
 Server release. Update straight from 1.44.0 (or 1.43.0's server, 1.42.2). Two additive database migrations; nothing existing is changed or removed.
 

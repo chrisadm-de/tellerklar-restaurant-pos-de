@@ -86,9 +86,9 @@ export async function serverInfo(base, timeout = 4000) {
   const t0 = Date.now();
   try {
     const r = await request(base, 'GET', '/api/v1/mobile/server-info', undefined, { timeout });
-    if (r.status === 200 && r.data && r.data.product === 'orderrestro') return { ...r.data, ms: Date.now() - t0, legacy: false };
+    if (r.status === 200 && r.data && r.data.product === 'tellerklar') return { ...r.data, ms: Date.now() - t0, legacy: false };
     // Servers older than this feature only have setup-status: still an TellerKlar server, but no capabilities.
-    if (await reachable(base, timeout)) return { product: 'orderrestro', version: 'unknown', apiVersion: 1, capabilities: {}, ms: Date.now() - t0, legacy: true };
+    if (await reachable(base, timeout)) return { product: 'tellerklar', version: 'unknown', apiVersion: 1, capabilities: {}, ms: Date.now() - t0, legacy: true };
   } catch {
     /* fall through */
   }

@@ -5,7 +5,7 @@
  *   GET  /v1/fiskaltrust-de/stats            — submitted / pending / failed
  *   GET  /v1/fiskaltrust-de/receipt/:orderId — receipt data for printing
  *
- * License: AGPL-3.0-only (same as OrderRestro)
+ * License: AGPL-3.0-only (same as TellerKlar)
  */
 
 import {
@@ -18,7 +18,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { z } from 'zod';
-import type { SessionUser } from '@nodedr-restaurant/types';
+import type { SessionUser } from '@tellerklar-restaurant/types';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { BranchAccessService } from '../../common/services/branch-access.service';

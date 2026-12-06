@@ -1,7 +1,7 @@
 "use client";
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
-import { PERMISSIONS } from "@nodedr-restaurant/types";
+import { PERMISSIONS } from "@tellerklar-restaurant/types";
 import { Checkbox } from "@/components/ui/checkbox";
 
 // Computed once at module load — PERMISSIONS is a static const, no need to

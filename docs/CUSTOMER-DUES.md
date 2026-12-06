@@ -1,6 +1,6 @@
 # Customer credit and dues
 
-A customer can pay part of a bill now and the rest later, or leave a bill unpaid. OrderRestro keeps the bill open, records every payment against it, and shows who owes what.
+A customer can pay part of a bill now and the rest later, or leave a bill unpaid. TellerKlar keeps the bill open, records every payment against it, and shows who owes what.
 
 ## Record a part payment or a credit bill
 

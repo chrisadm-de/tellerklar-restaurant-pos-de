@@ -17,7 +17,7 @@ const withFetch = async (fn, run) => {
 test('a current server reports version and capabilities', async () => {
   const f = async (url) =>
     url.endsWith('/server-info')
-      ? { status: 200, json: async () => ({ product: 'orderrestro', version: '1.23.0', apiVersion: 2, capabilities: { standaloneSalesSync: true } }) }
+      ? { status: 200, json: async () => ({ product: 'tellerklar', version: '1.23.0', apiVersion: 2, capabilities: { standaloneSalesSync: true } }) }
       : { status: 404, json: async () => ({}) };
   const i = await withFetch(f, () => serverInfo('http://x'));
   assert.equal(i.version, '1.23.0');

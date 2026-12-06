@@ -1,6 +1,6 @@
 # Allergen declarations and review history
 
-OrderRestro can record ingredient, menu-item and modifier declarations and show their combined information. This is an optional, branch-scoped information workflow. It does not certify a dish, prevent cross-contact, identify every batch served or replace trained staff.
+TellerKlar can record ingredient, menu-item and modifier declarations and show their combined information. This is an optional, branch-scoped information workflow. It does not certify a dish, prevent cross-contact, identify every batch served or replace trained staff.
 
 **Professional/local validation is still pending for issue #209.** The implemented workflow, wording, source coverage and local requirements need review with qualified food-safety professionals before operational reliance. No jurisdiction's allergen list is selected automatically.
 

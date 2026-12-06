@@ -265,7 +265,7 @@ export function expensesCsv(expenses, timeZone) {
   return out.join('\r\n') + '\r\n';
 }
 
-export const BACKUP_FORMAT = 'orderrestro-standalone-backup';
+export const BACKUP_FORMAT = 'tellerklar-standalone-backup';
 
 /** Everything on the phone (never the password) as one JSON file. */
 export function backupJson(data, now = new Date()) {

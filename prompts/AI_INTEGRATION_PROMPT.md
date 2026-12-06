@@ -1,22 +1,22 @@
-# OrderRestro — AI integration prompt
+# TellerKlar — AI integration prompt
 
 Paste this file (or its URL) into Claude Code, Codex, Cursor, Copilot, Gemini or another coding agent, then add your task, e.g.:
 
-> Build a Next.js restaurant website with menu, cart and checkout. Use OrderRestro as the ordering backend, following `prompts/AI_INTEGRATION_PROMPT.md`.
+> Build a Next.js restaurant website with menu, cart and checkout. Use TellerKlar as the ordering backend, following `prompts/AI_INTEGRATION_PROMPT.md`.
 
 Verified against `docs/integrations-api.md`, `docs/website-integration.md` and `apps/backend/src/integrations/`. If code and this file disagree, trust the code and report it.
 
-## What OrderRestro is
+## What TellerKlar is
 
 Self-hosted, open-source restaurant POS (NestJS + Postgres): tables, KDS, reservations, inventory, staff, accounting, loyalty, multi-branch. A restaurant's own server runs it. A website talks to it through the **Integration API** (REST, scoped keys). AI assistants used by staff talk to it through **MCP** (a different credential).
 
 ## Use it when
 
-The site is for a restaurant/cafe/hotel kitchen that **already runs, or will run, OrderRestro** and needs: live menu, takeaway/delivery orders, order status, table reservations, loyalty points.
+The site is for a restaurant/cafe/hotel kitchen that **already runs, or will run, TellerKlar** and needs: live menu, takeaway/delivery orders, order status, table reservations, loyalty points.
 
 ## Do not use it when
 
-- The owner has no OrderRestro instance and does not want to self-host one. There is no shared hosted API: ask for their API base URL.
+- The owner has no TellerKlar instance and does not want to self-host one. There is no shared hosted API: ask for their API base URL.
 - You need **online payment capture through this API**. The order endpoint creates an order (`totals.paid` starts at 0); it does not charge a card. Never show "paid" unless the API says so. Payment gateways are configured in the app (`docs/PAYMENT-GATEWAYS.md`), not by this endpoint.
 - You are building the restaurant's internal staff tooling: that is the MCP/staff API, a different design.
 
@@ -57,32 +57,32 @@ Create in the app: **Settings → API Keys → Integration API keys → New key*
 
 ```env
 # .env.local (server only — NEVER NEXT_PUBLIC_)
-ORDERRESTRO_API_BASE_URL=https://api.example.com/api/v1/integrations
-ORDERRESTRO_API_KEY=ordr_ext_...
-ORDERRESTRO_BRANCH_ID=<location id from GET /locations>
-ORDERRESTRO_WEBHOOK_SECRET=<shown once when you create the webhook>
+TELLERKLAR_API_BASE_URL=https://api.example.com/api/v1/integrations
+TELLERKLAR_API_KEY=ordr_ext_...
+TELLERKLAR_BRANCH_ID=<location id from GET /locations>
+TELLERKLAR_WEBHOOK_SECRET=<shown once when you create the webhook>
 ```
 
-(Variable names are this guide's convention; OrderRestro does not read them.) If the developer has not given you the key, ask; do not generate fake ones and do not commit `.env*`.
+(Variable names are this guide's convention; TellerKlar does not read them.) If the developer has not given you the key, ask; do not generate fake ones and do not commit `.env*`.
 
 ## Architecture (mandatory)
 
 ```text
-Browser → Next.js Route Handlers / Server Actions → OrderRestro /api/v1/integrations (Bearer key)
+Browser → Next.js Route Handlers / Server Actions → TellerKlar /api/v1/integrations (Bearer key)
 ```
 
-The browser never sees the key and never calls OrderRestro directly. Rate limits are per key: 30 writes/min, 300 reads/min; handle `429` using `Retry-After`. Bodies ≤ 100 KB.
+The browser never sees the key and never calls TellerKlar directly. Rate limits are per key: 30 writes/min, 300 reads/min; handle `429` using `Retry-After`. Bodies ≤ 100 KB.
 
 ## Implementation steps
 
 1. Inspect the existing site (framework version, design system, routing). In Next.js read the installed version's docs before using caching APIs.
-2. Create `lib/orderrestro.ts`: a server-only fetch wrapper (`import "server-only"`), 10 s timeout via `AbortSignal.timeout`, typed errors, never returns the key.
+2. Create `lib/tellerklar.ts`: a server-only fetch wrapper (`import "server-only"`), 10 s timeout via `AbortSignal.timeout`, typed errors, never returns the key.
 3. Menu: fetch server-side; cache public data briefly (e.g. `revalidate` 60 s). Render `imageUrl` with a fallback; honour `availableFrom/availableTo` (`"HH:mm"`) by disabling items outside the window; show veg/allergen info. Show an empty/error state if the call fails.
 4. Cart: client state only for item ids, quantities, `modifierIds` and notes. Respect each group's `minSelect/maxSelect/isRequired`. Do not store prices you will trust.
 5. Checkout Route Handler: validate input (name 1–80, phone 6–20, delivery address 5–300, pincode 3–12, 1–50 lines, qty 1–99), call `delivery-quote` for delivery, generate **one `Idempotency-Key` (UUID) per checkout attempt** and reuse it on retry. Reusing a key with a different body gives `422`, so make a new key when the cart changes.
 6. Show the confirmation page only after the API returns the order (`orderNumber`). Display server `totals`. Orders arrive `acceptance: PENDING` unless the location auto-confirms, so say "received", not "confirmed".
 7. Status page: poll `GET …/orders/:id` (or use a webhook). Remember only orders this key placed are readable (`404` otherwise).
-8. Webhooks (optional): add a Route Handler that reads the **raw** body, checks header `X-OrderRestro-Signature` = `t=<unix>,v1=<hex>` where `v1 = HMAC-SHA256(secret, "<t>.<raw body>")` with constant-time compare, rejects `t` older than 5 minutes, de-duplicates on `X-OrderRestro-Delivery`, and returns 2xx quickly. Events: `order.created`, `order.paid`, `order.cancelled`, `reservation.created`, `delivery.updated`, `campaign.message`. Retries at 1 min, 5 min, 30 min, 2 h, 12 h. Receiver URL must be `https` and public unless the operator set `WEBHOOKS_ALLOW_PRIVATE`.
+8. Webhooks (optional): add a Route Handler that reads the **raw** body, checks header `X-TellerKlar-Signature` = `t=<unix>,v1=<hex>` where `v1 = HMAC-SHA256(secret, "<t>.<raw body>")` with constant-time compare, rejects `t` older than 5 minutes, de-duplicates on `X-TellerKlar-Delivery`, and returns 2xx quickly. Events: `order.created`, `order.paid`, `order.cancelled`, `reservation.created`, `delivery.updated`, `campaign.message`. Retries at 1 min, 5 min, 30 min, 2 h, 12 h. Receiver URL must be `https` and public unless the operator set `WEBHOOKS_ALLOW_PRIVATE`.
 9. SEO: `Restaurant`/`Menu` JSON-LD only from real data; do not invent opening hours, ratings or addresses.
 10. Responsive at ~375 / 768 / 1440 px; accessible form errors; no layout shift on image load.
 
@@ -91,11 +91,11 @@ The browser never sees the key and never calls OrderRestro directly. Rate limits
 Endpoint `https://<domain>/api/v1/mcp`, Streamable HTTP, stateless, `Authorization: Bearer <personal key>`. A **personal key** (Settings → API Keys & MCP) acts as that staff user with their exact role permissions, so treat it like a password and never put it in a website. Tools cover orders, reservations, delivery, shifts/leave, reports, accounting, coupons, equipment, attendance, menu and tables (full list in `docs/integrations-api.md`; call `tools/list` for the live set). Excluded on purpose: payment checkout, user/role management, backup restore. Write tools (`create_order`, `cancel_order`, `refund_order`, menu/table edits, `decide_leave_request`, …) have real effects: confirm with the user first. Read-only tools carry `readOnlyHint`.
 
 ```bash
-claude mcp add --transport http orderrestro https://YOUR-DOMAIN/api/v1/mcp \
-  --header "Authorization: Bearer $ORDERRESTRO_PERSONAL_KEY"
+claude mcp add --transport http tellerklar https://YOUR-DOMAIN/api/v1/mcp \
+  --header "Authorization: Bearer $TELLERKLAR_PERSONAL_KEY"
 ```
 
-Test the connection with the `tools/list` curl in `docs/integrations-api.md` before relying on it. The `claude mcp add --transport http … --header "Authorization: Bearer …"` command was run against a live OrderRestro and `claude mcp list` showed it connected.
+Test the connection with the `tools/list` curl in `docs/integrations-api.md` before relying on it. The `claude mcp add --transport http … --header "Authorization: Bearer …"` command was run against a live TellerKlar and `claude mcp list` showed it connected.
 
 ## Verify before "done"
 

@@ -72,7 +72,7 @@ export const cashfreeAdapter: PaymentGatewayAdapter = {
     try {
       // A link id that cannot exist: 404 means the credentials were accepted
       // and the id simply was not found; 401/403 means they were not.
-      await gatewayFetch(`${base(ctx)}/links/orderrestro-connection-check`, {
+      await gatewayFetch(`${base(ctx)}/links/tellerklar-connection-check`, {
         headers: headers(ctx),
       });
       return { ok: true, message: 'Cashfree accepted the credentials.' };

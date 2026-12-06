@@ -38,13 +38,13 @@ don't need to wait for this to land in the official app store:
    account. First-run setup asks for a **setup token** so a stranger who finds
    the address cannot claim your server: open the app's **Logs** in CasaOS
    (backend container) and copy the token from the `FIRST-RUN SETUP TOKEN`
-   box, or read `/DATA/AppData/nodedr-restaurant-pos/state/setup-token`. It is
+   box, or read `/DATA/AppData/tellerklar-restaurant-pos/state/setup-token`. It is
    deleted when the first owner is created, and sign-up then stays closed.
    To choose your own token, add a `SETUP_TOKEN` environment variable
    (16+ characters) to the backend before first start.
 
 Your data (Postgres database + uploaded images) persists at
-`/DATA/AppData/nodedr-restaurant-pos/` on the CasaOS box, following the same
+`/DATA/AppData/tellerklar-restaurant-pos/` on the CasaOS box, following the same
 convention CasaOS's own backup/restore UI expects for every other app.
 
 ## Why three containers

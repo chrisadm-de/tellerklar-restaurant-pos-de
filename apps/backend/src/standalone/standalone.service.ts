@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   permissionSatisfied,
   type SessionUser,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { allowedUnits } from '../modules/inventory/units';
 import { assertSaleCurrency, SaleCurrencyMismatch } from '../common/money';
 import { PrismaService } from '../prisma/prisma.service';

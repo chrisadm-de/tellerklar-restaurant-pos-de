@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
-import { formatCustomerAddress } from "@nodedr-restaurant/types";
+import { formatCustomerAddress } from "@tellerklar-restaurant/types";
 import { useEffect, useState } from "react";
 import { useCustomerAddresses, useCustomers } from "@/hooks/use-customers";
 

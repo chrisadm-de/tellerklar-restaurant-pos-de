@@ -1,6 +1,6 @@
 "use client";
 
-import { combineAllergenSummaries } from "@nodedr-restaurant/types";
+import { combineAllergenSummaries } from "@tellerklar-restaurant/types";
 import { AllergenSummary } from "@/components/allergens/allergen-summary";
 import { UploadImage } from "@/components/ui/upload-image";
 import { PauseBadge } from "@/components/menu/pause-badge";

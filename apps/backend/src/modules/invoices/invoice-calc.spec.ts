@@ -10,7 +10,7 @@ import {
   invoiceTotals,
   isValidDeVatId,
   round2,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 
 describe('invoice money calculations', () => {
   it('rounds correctly away from float drift', () => {

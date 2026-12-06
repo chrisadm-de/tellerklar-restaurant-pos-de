@@ -3,7 +3,7 @@
   var C = window.Capacitor;
   var native = !!(C && C.isNativePlatform && C.isNativePlatform());
   var P = (C && C.Plugins) || {};
-  var KEY = 'orderrestro.recent';
+  var KEY = 'tellerklar.recent';
   var form = document.getElementById('f');
   var inLocal = document.getElementById('local');
   var inOnline = document.getElementById('online');
@@ -64,7 +64,7 @@
       ? function (u) { return http.get({ url: u, connectTimeout: 6000, readTimeout: 6000 }); }
       : function (u) { return fetch(u).then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); }); };
     var r = await get(url + '/api/v1/auth/setup-status');
-    if (r.status !== 200 || !r.data || typeof r.data.isSetup !== 'boolean') throw new Error('not-orderrestro');
+    if (r.status !== 200 || !r.data || typeof r.data.isSetup !== 'boolean') throw new Error('not-tellerklar');
     return r.data;
   }
 

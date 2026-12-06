@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage } from '@nestjs/throttler';
-import type { SessionUser } from '@nodedr-restaurant/types';
+import type { SessionUser } from '@tellerklar-restaurant/types';
 import type {
   GatewayPaymentStatus,
   GatewayRefundStatus,

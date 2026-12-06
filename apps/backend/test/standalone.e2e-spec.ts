@@ -450,7 +450,7 @@ run('Standalone mode (e2e)', () => {
       .body;
     expect(info).toEqual(
       expect.objectContaining({
-        product: 'orderrestro',
+        product: 'tellerklar',
         apiVersion: 2,
         version: expect.any(String),
       }),

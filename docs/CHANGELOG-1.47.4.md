@@ -1,4 +1,4 @@
-# OrderRestro 1.47.4
+# TellerKlar 1.47.4
 
 Image update + restart. **One additive database migration (new allergen tables, empty and unused unless you turn the feature on); existing accounts and data are untouched.**
 

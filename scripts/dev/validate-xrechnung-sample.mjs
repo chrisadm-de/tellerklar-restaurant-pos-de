@@ -26,7 +26,7 @@ if (!validatorJar || !scenariosXml) {
 }
 
 // Compile inside the backend tree so module resolution finds the workspace
-// packages (@nodedr-restaurant/types) — a /tmp outDir cannot resolve them.
+// packages (@tellerklar-restaurant/types) — a /tmp outDir cannot resolve them.
 const backendDir = join(repoRoot, 'apps', 'backend');
 const work = mkdtempSync(join(backendDir, '.xr-tmp-'));
 execSync(

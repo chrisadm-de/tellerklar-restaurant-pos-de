@@ -40,7 +40,7 @@ export function changeServer() {
   void plugin<{ forget: () => Promise<void> }>("ServerLink")?.forget();
 }
 
-const PUSH_TOKEN_KEY = "orderrestro.pushToken";
+const PUSH_TOKEN_KEY = "tellerklar.pushToken";
 
 export function savedPushToken(): string | null {
   try {
@@ -58,7 +58,7 @@ export function savePushToken(token: string | null) {
   }
 }
 
-interface OrderRestroNativeBridge {
+interface TellerKlarNativeBridge {
   saveFile?: (name: string, mime: string, base64: string) => boolean;
 }
 
@@ -68,7 +68,7 @@ interface OrderRestroNativeBridge {
  * usual link download there) or when the app could not save it.
  */
 export async function saveFileInApp(name: string, blob: Blob): Promise<boolean> {
-  const bridge = typeof window === "undefined" ? undefined : (window as unknown as { OrderRestroNative?: OrderRestroNativeBridge }).OrderRestroNative;
+  const bridge = typeof window === "undefined" ? undefined : (window as unknown as { TellerKlarNative?: TellerKlarNativeBridge }).TellerKlarNative;
   if (!bridge?.saveFile) return false;
   try {
     const bytes = new Uint8Array(await blob.arrayBuffer());

@@ -1,7 +1,7 @@
 # First-run setup, sign-up and search-engine indexing
 
 ## The problem this closes
-A self-hosted OrderRestro is often put on a domain, tunnel or public IP. Before this change:
+A self-hosted TellerKlar is often put on a domain, tunnel or public IP. Before this change:
 
 - On a server with **no restaurant yet**, anyone who reached `/signup` could claim it and become the owner.
 - Once a restaurant existed, `POST /api/v1/auth/register` was already refused (403) unless `ALLOW_PUBLIC_SIGNUP=true`,
@@ -18,10 +18,10 @@ Hiding a button or adding `noindex` does **not** secure a server. The enforcemen
 
 | Platform | Where the token is |
 |---|---|
-| `install.sh` (Docker) | printed at the end of the install; also `docker compose logs backend` or `docker exec nodedr-restaurant-backend cat /data/state/setup-token` |
-| CasaOS / ZimaOS | backend container **Logs** (the `FIRST-RUN SETUP TOKEN` box) or `/DATA/AppData/nodedr-restaurant-pos/state/setup-token` |
-| Ubuntu/Debian `.deb` | `sudo docker exec nodedr-orderrestro-backend cat /data/state/setup-token` |
-| Windows MSIX | `setup-token.txt` in the OrderRestro data folder, next to `backend.env` (**not verified on a real Windows machine yet**) |
+| `install.sh` (Docker) | printed at the end of the install; also `docker compose logs backend` or `docker exec tellerklar-restaurant-backend cat /data/state/setup-token` |
+| CasaOS / ZimaOS | backend container **Logs** (the `FIRST-RUN SETUP TOKEN` box) or `/DATA/AppData/tellerklar-restaurant-pos/state/setup-token` |
+| Ubuntu/Debian `.deb` | `sudo docker exec tellerklar-backend cat /data/state/setup-token` |
+| Windows MSIX | `setup-token.txt` in the TellerKlar data folder, next to `backend.env` (**not verified on a real Windows machine yet**) |
 
 3. Enter the restaurant, owner and token. The token file is deleted and the first-run flow is closed permanently.
 
@@ -33,7 +33,7 @@ allowing it.
 
 ## After setup
 - `POST /auth/register` returns 403 for everyone, including with a valid token. `/signup` shows
-  *"This OrderRestro installation has already been set up. Please sign in or contact the restaurant administrator for
+  *"This TellerKlar installation has already been set up. Please sign in or contact the restaurant administrator for
   access."* with a Sign in link; the login page has no Create account link. If the setup-status call fails, the page
   shows a retry message, never the form.
 - Existing installs keep all data and accounts. On start the server only deletes any stale token file. **Upgrade needs

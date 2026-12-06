@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const base = process.env.STAFF_URL ?? 'http://localhost:1995';
-const key = 'orderrestro.sidebar.collapsed';
+const key = 'tellerklar.sidebar.collapsed';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome' });
 if (process.env.SHOTS) await mkdir(process.env.SHOTS, { recursive: true });
 

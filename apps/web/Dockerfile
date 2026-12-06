@@ -1,5 +1,5 @@
 # Built from the MONOREPO ROOT context (see docker-compose.yml `context: .`)
-# because this app depends on the workspace package @nodedr-restaurant/types.
+# because this app depends on the workspace package @tellerklar-restaurant/types.
 
 FROM node:22-alpine AS base
 RUN corepack enable
@@ -30,7 +30,7 @@ ENV BACKEND_URL=${BACKEND_URL}
 COPY packages/types packages/types
 COPY apps/web apps/web
 COPY mobile/www/pos/lib/region-currency.js mobile/www/pos/lib/region-currency.js
-RUN pnpm --filter @nodedr-restaurant/types build
+RUN pnpm --filter @tellerklar-restaurant/types build
 RUN pnpm --filter web build
 
 # --- runtime ---

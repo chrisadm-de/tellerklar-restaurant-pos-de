@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { resolveTaxLabel, type KioskOrderDto } from '@nodedr-restaurant/types';
+import { resolveTaxLabel, type KioskOrderDto } from '@tellerklar-restaurant/types';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertMenuItemsAvailable } from '../menu/item-availability';

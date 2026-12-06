@@ -3,7 +3,7 @@
 // "the server said no", and needs a hard timeout so a stalled network can't
 // leave a customer staring at a spinner forever.
 
-import type { AllergenSummary, KioskServiceType } from "@nodedr-restaurant/types";
+import type { AllergenSummary, KioskServiceType } from "@tellerklar-restaurant/types";
 import type { ReportedPause } from "./menu-pauses";
 
 export interface KioskModifier {

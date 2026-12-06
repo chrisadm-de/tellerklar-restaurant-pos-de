@@ -15,7 +15,7 @@ import {
   TAX_REGIME_PRESETS,
   type TaxMode,
   type TaxRegime,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { moneyFormatter } from '../../common/money';
 import {
   CMD,

@@ -1,4 +1,4 @@
-# Contributing to Nodedr OrderRestro
+# Contributing to TellerKlar
 
 First off — thank you for considering a contribution. This is a young,
 fast-moving project (Phases 0-3 of a 20-module scope are done; see
@@ -75,10 +75,10 @@ Docker for it.
 
 ```bash
 git clone https://github.com/Raktim94/nodedr-restaurant-pos.git
-cd nodedr-restaurant-pos
+cd tellerklar-restaurant-pos
 cp .env.example .env                 # edit JWT_SECRET / POSTGRES_PASSWORD for anything beyond local dev
 docker compose up -d --build
-docker exec nodedr-restaurant-backend npx ts-node prisma/seed.ts   # first run only — demo data + login
+docker exec tellerklar-restaurant-backend npx ts-node prisma/seed.ts   # first run only — demo data + login
 ```
 
 Open <http://localhost:1995> and sign in with `owner@demo.local` /
@@ -93,7 +93,7 @@ they are not published directly to the host.
 pnpm install
 docker compose up -d postgres                               # just the DB
 cp apps/backend/.env.example apps/backend/.env               # point DATABASE_URL at your Postgres
-pnpm --filter @nodedr-restaurant/types build
+pnpm --filter @tellerklar-restaurant/types build
 (cd apps/backend && pnpm exec prisma migrate dev && pnpm exec prisma db seed)
 pnpm dev   # runs backend (:4001) and web (:1995) together via Turborepo
 ```

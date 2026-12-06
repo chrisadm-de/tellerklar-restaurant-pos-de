@@ -1,4 +1,4 @@
-# myDATA (AADE) Integration — OrderRestro Backend
+# myDATA (AADE) Integration — TellerKlar Backend
 
 NestJS-Modul für myDATA-konforme Belegübermittlung über die
 fiskaltrust CloudCloudbox SaaS (Griechenland).
@@ -61,7 +61,7 @@ Checkout (orders.service.ts)
 | DB-Tabelle | FtReceipt | (verifactu) | MyDataReceipt |
 | Env-Variablen | FISKALTRUST_* | VERIFACTU_* | MYDATA_* |
 
-## Integration in OrderRestro
+## Integration in TellerKlar
 
 ### 1. Prisma-Schema erweitern
 
@@ -159,10 +159,10 @@ In `03-backend.yml` oder `.env`:
 1. **fiskaltrust CloudCloudbox Account** — im fiskaltrust.Portal (Sandbox zuerst)
 2. **Queue konfigurieren** — CashBox mit griechischer VAT-Nummer im Portal anlegen
 3. **Echte Credentials** — `MYDATA_API_KEY` in `01-secret.yml` eintragen
-4. **Code kompilieren** — das Modul in den OrderRestro-Backend-Sourcecode integrieren und bauen (`pnpm build`)
+4. **Code kompilieren** — das Modul in den TellerKlar-Backend-Sourcecode integrieren und bauen (`pnpm build`)
 5. **Neues Image** — Backend-Image neu bauen mit dem mydata-Modul und auf GHCR pushen
 6. **Deployment aktualisieren** — `03-backend.yml` mit neuem Image-Tag + Env-Variablen
 7. **Test-Beleg** — Bestellung im POS → Checkout → Bon mit MARK + QR-Code prüfen
 8. **Rechtliche Prüfung** — Steuerberater für Produktivbetrieb
-9. **griechische Steuersätze konfigurieren** — 24% / 13% / 6% in OrderRestro eintragen
+9. **griechische Steuersätze konfigurieren** — 24% / 13% / 6% in TellerKlar eintragen
 10. **Provider-Erklärung** — falls Route 1 (licensed provider): Restaurant muss Provider bei AADE innerhalb 10 Tage melden (Α.1112/2025, art. 6)

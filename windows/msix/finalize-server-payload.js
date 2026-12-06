@@ -19,7 +19,7 @@
 //
 // 3. Verify the result (fails the build, never ships a payload that cannot start): the files the web app and
 //    backend need at start-up are present, and no file path is deep enough to break on a PC with a long Windows
-//    user name. The runtime copy lives under %LOCALAPPDATA%\OrderRestro\server\server-runtime (about 56 characters
+//    user name. The runtime copy lives under %LOCALAPPDATA%\TellerKlar\server\server-runtime (about 56 characters
 //    plus the user name), and Windows programs (node.exe included) fail to open paths past 260 characters unless
 //    the PC has long paths switched on, which most do not. Next's standalone output used to leave a second,
 //    complete copy of `next` under web/node_modules/.pnpm/next@<version>_<hash>/ (1,297 files, paths up to 191

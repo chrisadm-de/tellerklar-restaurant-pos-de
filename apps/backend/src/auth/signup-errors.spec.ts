@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { JwtService } from '@nestjs/jwt';
-import type { RegisterDto } from '@nodedr-restaurant/types';
+import type { RegisterDto } from '@tellerklar-restaurant/types';
 import type { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
 import type { SetupTokenService } from './setup-token.service';

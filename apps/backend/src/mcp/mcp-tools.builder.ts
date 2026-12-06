@@ -12,7 +12,7 @@ import {
   permissionSatisfied,
   type ReservationStatusDto,
   type SessionUser,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMayManageRole } from '../common/privilege-ceiling';
 import { BranchAccessService } from '../common/services/branch-access.service';
@@ -307,7 +307,7 @@ export class McpToolsBuilder {
 
   build(actor: SessionUser): McpServer {
     const server = new McpServer(
-      { name: 'orderrestro', version: '1.0.0' },
+      { name: 'tellerklar', version: '1.0.0' },
       { capabilities: { tools: {} } },
     );
     const tools = this.toolDefs(actor);

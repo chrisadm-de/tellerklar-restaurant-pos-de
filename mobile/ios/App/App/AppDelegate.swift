@@ -56,12 +56,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 /// screen); after that the app opens that server's own web app, with the native
 /// bridge (push, location, haptics) available inside its pages.
 enum ServerStore {
-    static let activeKey = "orderrestro.serverUrl" // the address in use (also the pre-1.16 single address)
-    static let localKey = "orderrestro.localUrl"
-    static let externalKey = "orderrestro.externalUrl"
-    static let lastLocalKey = "orderrestro.lastLocalUrl"
-    static let lastExternalKey = "orderrestro.lastExternalUrl"
-    static let modeKey = "orderrestro.mode" // "app" or "standalone"
+    static let activeKey = "tellerklar.serverUrl" // the address in use (also the pre-1.16 single address)
+    static let localKey = "tellerklar.localUrl"
+    static let externalKey = "tellerklar.externalUrl"
+    static let lastLocalKey = "tellerklar.lastLocalUrl"
+    static let lastExternalKey = "tellerklar.lastExternalUrl"
+    static let modeKey = "tellerklar.mode" // "app" or "standalone"
     static var mode: String { d.string(forKey: modeKey) ?? "app" }
     private static var d: UserDefaults { UserDefaults.standard }
 
@@ -155,7 +155,7 @@ enum ServerStore {
             let next = resolve()
             if !next.isEmpty && next != now { relaunchUI() }
         }
-        m.start(queue: DispatchQueue(label: "orderrestro.network"))
+        m.start(queue: DispatchQueue(label: "tellerklar.network"))
         monitor = m
     }
 }

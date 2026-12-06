@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import type { ReservationStatusDto } from "@nodedr-restaurant/types";
+import type { ReservationStatusDto } from "@tellerklar-restaurant/types";
 import { Check, X, Users } from "lucide-react";
 import { useState } from "react";
 import { AddReservationDialog } from "@/components/reservations/add-reservation-dialog";

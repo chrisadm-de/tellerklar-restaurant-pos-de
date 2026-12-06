@@ -5,14 +5,14 @@
 # (Docker Desktop via Homebrew on macOS, installing Homebrew first if needed, Docker Engine via the official
 # get.docker.com script on Linux). Does the same for git (Homebrew on macOS,
 # the system package manager on Linux) if it's missing too. Then clones (or
-# updates) nodedr-restaurant-pos into ./nodedr-restaurant-pos and runs its
+# updates) tellerklar-restaurant-pos into ./tellerklar-restaurant-pos and runs its
 # installer (which generates a .env with random secrets on first run).
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/scripts/quickstart.sh | bash
 #
 # Safe to re-run: every step only acts if the previous one didn't already
-# succeed, and an existing ./nodedr-restaurant-pos checkout is updated in
+# succeed, and an existing ./tellerklar-restaurant-pos checkout is updated in
 # place rather than clobbered.
 set -euo pipefail
 
@@ -158,7 +158,7 @@ case "$os" in
     ;;
 esac
 
-echo "==> Getting nodedr-restaurant-pos..."
+echo "==> Getting tellerklar-restaurant-pos..."
 if [ -d "$REPO_DIR/.git" ]; then
   echo "Existing checkout found in ./$REPO_DIR — updating it instead of re-cloning."
   git -C "$REPO_DIR" pull --ff-only

@@ -1,4 +1,4 @@
-import { COUNTRY_CODES } from "@nodedr-restaurant/types";
+import { COUNTRY_CODES } from "@tellerklar-restaurant/types";
 
 export function countryOptions(locale = "en"): { code: string; name: string }[] {
   let names: Intl.DisplayNames | null = null;

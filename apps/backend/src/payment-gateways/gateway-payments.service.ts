@@ -23,7 +23,7 @@ import {
 } from './adapters/adapter';
 import { getAdapter } from './adapters/registry';
 import { fromMinor, toMinor } from './money';
-import type { RefundDto } from '@nodedr-restaurant/types';
+import type { RefundDto } from '@tellerklar-restaurant/types';
 import { PaymentGatewaysService } from './payment-gateways.service';
 
 // A link already made for this exact bill is reused for this long, so a

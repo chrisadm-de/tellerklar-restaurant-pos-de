@@ -99,16 +99,16 @@ npm ci
 npx cap sync android
 cd android
 ./gradlew assembleDebug                         # app/build/outputs/apk/debug
-ORDERRESTRO_KEYSTORE_PROPERTIES=/path/keystore.properties ./gradlew bundleRelease   # signed .aab for Play
+TELLERKLAR_KEYSTORE_PROPERTIES=/path/keystore.properties ./gradlew bundleRelease   # signed .aab for Play
 ```
 
 `keystore.properties` holds `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Keep the keystore and that file out of git and back them up: losing the upload key means asking Google to reset it. Use Play App Signing.
 
 ## Push notifications (Firebase)
 
-Create a Firebase project, add the Android app `com.nodedr.orderrestro` and the iOS app with the same id, then:
+Create a Firebase project, add the Android app `com.tellerklar.app` and the iOS app with the same id, then:
 
-- Android: put `google-services.json` in `android/app/` (it is git-ignored; a copy is kept in `~/orderrestro-signing/`). The TellerKlar Firebase project is `orderrestro-c0a12` with the Android app `com.nodedr.orderrestro` already registered. Without it the app still works and just does not register for push (it checks `ServerLink.pushReady` first).
+- Android: put `google-services.json` in `android/app/` (it is git-ignored; a copy is kept in `~/tellerklar-signing/`). The TellerKlar Firebase project is `tellerklar-c0a12` with the Android app `com.tellerklar.app` already registered. Without it the app still works and just does not register for push (it checks `ServerLink.pushReady` first).
 - iOS: not finished. The Capacitor push plugin returns an APNs device token on iPhone, but the server sends through Firebase (FCM), which needs an FCM token. Before iOS push works, either add the Firebase iOS SDK (`GoogleService-Info.plist`, an APNs key uploaded to Firebase and a Firebase Messaging plugin) or have the server send to APNs directly.
 - Server: set `FCM_SERVICE_ACCOUNT_JSON` (or `FCM_SERVICE_ACCOUNT_FILE`) from Firebase > Project settings > Service accounts. Without it push stays off.
 
@@ -149,4 +149,4 @@ save as recipe, and **Drafts and posted vouchers**. All rules stay on the server
 (tested in `stockjournal.test.mjs`) and the "stock journal" section of `www/pos/pos.js`.
 
 Release prep: `versionName 1.47.0` / `versionCode 147000`. `npm run android:release` builds the bundle; signing uses `keystore.properties` or
-`ORDERRESTRO_KEYSTORE_PROPERTIES` as before. Nothing is submitted by the build.
+`TELLERKLAR_KEYSTORE_PROPERTIES` as before. Nothing is submitted by the build.

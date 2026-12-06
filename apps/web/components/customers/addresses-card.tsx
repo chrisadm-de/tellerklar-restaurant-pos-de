@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
-import { formatCustomerAddress } from "@nodedr-restaurant/types";
+import { formatCustomerAddress } from "@tellerklar-restaurant/types";
 import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";

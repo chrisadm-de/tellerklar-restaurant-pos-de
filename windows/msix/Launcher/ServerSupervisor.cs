@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace OrderRestro.Launcher;
+namespace TellerKlar.Launcher;
 
 /// <summary>
 /// The program files in the working copy are damaged or missing and could not be restored. Distinct from a database
@@ -126,7 +126,7 @@ internal sealed class ServerSupervisor : IDisposable
     // as child processes, even for a runFullTrust app — confirmed on real
     // CI: initdb.exe failed with "Access is denied" trying to run
     // postgres.exe -V directly from the install location. Only the
-    // package's own declared entry point (OrderRestro.exe itself) is
+    // package's own declared entry point (TellerKlar.exe itself) is
     // actually launchable in place. The standard fix: copy the runtime
     // payload to a writable location once, and execute everything from
     // there instead — see ServerPaths.RuntimeServerDir.
@@ -137,7 +137,7 @@ internal sealed class ServerSupervisor : IDisposable
         // possibly slow — a few hundred MB — cost, not something to redo
         // on every start). Known v1 limitation: doesn't detect an MSIX
         // upgrade to a newer version and re-copy automatically; deleting
-        // %LOCALAPPDATA%\OrderRestro\server\server-runtime forces a
+        // %LOCALAPPDATA%\TellerKlar\server\server-runtime forces a
         // fresh copy if ever needed.
         // The marker also records which package version made the copy: an
         // MSIX upgrade changes the bundled payload (e.g. 1.0.5.0 added the
@@ -206,7 +206,7 @@ internal sealed class ServerSupervisor : IDisposable
         // robocopy exit codes 0-7 all count as success, including "some files skipped"; do not trust it blindly.
         // Size check only: hashing all ~28,000 files took 107 s on a PC with real-time antivirus, which is a long time to
         // add to every update. A missing or cut-short file is what actually happens; the full hash is kept for when it
-        // is asked for (Repair-OrderRestro, the blank-page watchdog) and when the page check below fails.
+        // is asked for (Repair-TellerKlar, the blank-page watchdog) and when the page check below fails.
         await RepairRuntimeAsync(deep: false, ct, stopDatabase: true);
         File.WriteAllText(stamp, pkgVersion);
         try { File.Delete(RepairFlagPath); } catch { }
@@ -271,7 +271,7 @@ internal sealed class ServerSupervisor : IDisposable
             return;
         }
         throw new AppFilesException(
-            $"{failed.Count} of OrderRestro's program files are missing or damaged and could not be restored " +
+            $"{failed.Count} of TellerKlar's program files are missing or damaged and could not be restored " +
             $"(for example {string.Join(", ", failed.Take(3))}).\n\n" +
             "This is usually antivirus software blocking or removing files, or a very long Windows user name " +
             $"(longest file path here: {LongestPathHint()}). Your restaurant data has not been touched.\n\n" +
@@ -408,7 +408,7 @@ internal sealed class ServerSupervisor : IDisposable
         if (problems.Count == 0) { LogStartup("web check: OK after repair"); return; }
         LogStartup($"web check still FAILED after repair: {string.Join(" | ", problems.Take(5))}");
         throw new AppFilesException(
-            "OrderRestro's web app starts but cannot show its pages:\n" +
+            "TellerKlar's web app starts but cannot show its pages:\n" +
             string.Join("\n", problems.Take(5)) +
             $"\n\n{LogTail(Path.Combine(ServerPaths.ServerLogDir, "web.log"), 12)}\n\n" +
             $"Your restaurant data has not been touched. Details: {Path.Combine(ServerPaths.ServerLogDir, "startup.log")}");
@@ -539,7 +539,7 @@ internal sealed class ServerSupervisor : IDisposable
             Directory.Delete(ServerPaths.PgDataDir, recursive: true);
         }
         Directory.CreateDirectory(ServerPaths.PgDataDir);
-        var pwFile = Path.Combine(Path.GetTempPath(), $"orderrestro-pg-{Guid.NewGuid():N}.txt");
+        var pwFile = Path.Combine(Path.GetTempPath(), $"tellerklar-pg-{Guid.NewGuid():N}.txt");
         // Trust auth is fine here: Postgres is bound to 127.0.0.1 only,
         // never exposed to the LAN (same reasoning docker-compose.yml
         // already documents for its own `postgres` service) — the
@@ -550,7 +550,7 @@ internal sealed class ServerSupervisor : IDisposable
         {
             var exit = await RunToolAsync(
                 Path.Combine(ServerPaths.PostgresBinDir, "initdb.exe"),
-                $"-D \"{ServerPaths.PgDataDir}\" -U orderrestro -A trust -E UTF8 --pwfile=\"{pwFile}\"",
+                $"-D \"{ServerPaths.PgDataDir}\" -U tellerklar -A trust -E UTF8 --pwfile=\"{pwFile}\"",
                 ServerPaths.PostgresBinDir,
                 env: null,
                 "initdb",
@@ -593,7 +593,7 @@ internal sealed class ServerSupervisor : IDisposable
     /// reliable than reimplementing that check by hand: Windows recycles
     /// PIDs fast enough that a bare "does a process with this PID exist"
     /// test is a real false-positive risk. This also answers "does the
-    /// running instance actually belong to OrderRestro" for free, since it
+    /// running instance actually belong to TellerKlar" for free, since it
     /// inspects OUR data directory specifically — unlike a raw TCP connect
     /// to the port, which would report "running" for ANY process that
     /// happens to be listening there, ours or not.
@@ -628,7 +628,7 @@ internal sealed class ServerSupervisor : IDisposable
             $"This update includes a newer PostgreSQL version (major {bundledMajor}) than the one your existing " +
             $"database was created with (major {dataDirMajor}).\n\n" +
             "Your restaurant data has NOT been touched or deleted. Automatic upgrades between major PostgreSQL " +
-            "versions aren't supported yet — please contact support, or reinstall the previous OrderRestro " +
+            "versions aren't supported yet — please contact support, or reinstall the previous TellerKlar " +
             "version to keep using your existing data until an upgrade path is available.");
     }
 
@@ -656,7 +656,7 @@ internal sealed class ServerSupervisor : IDisposable
         LogStartup($"existing postgres process detection: {status}");
         if (status == PostgresStatus.Running)
         {
-            // Genuinely OrderRestro's own Postgres (confirmed against our
+            // Genuinely TellerKlar's own Postgres (confirmed against our
             // data directory, not just "something answers on the port")
             // from a prior launch that wasn't stopped cleanly. Reuse it
             // instead of starting a second instance.
@@ -723,7 +723,7 @@ internal sealed class ServerSupervisor : IDisposable
                 $"Port {ServerPaths.PostgresPort} is already in use by another program on this PC.",
             _ when tail.Contains("Permission denied", StringComparison.OrdinalIgnoreCase)
                 || tail.Contains("Access is denied", StringComparison.OrdinalIgnoreCase) =>
-                "OrderRestro doesn't have permission to access its local database files.",
+                "TellerKlar doesn't have permission to access its local database files.",
             _ when tail.Contains("database files are incompatible", StringComparison.OrdinalIgnoreCase) =>
                 "The local database files are incompatible with this PostgreSQL version.",
             _ when tail.Length == 0 =>
@@ -738,7 +738,7 @@ internal sealed class ServerSupervisor : IDisposable
 
     private async Task EnsureDatabaseCreatedAsync(CancellationToken ct)
     {
-        // Idempotent: createdb fails harmlessly if "orderrestro" already
+        // Idempotent: createdb fails harmlessly if "tellerklar" already
         // exists (checked by exit code / stderr rather than treated as fatal).
         // Scoped timeout (not just the overall StartAsync budget): a hang
         // here previously burned the entire 15-minute outer budget with no
@@ -746,7 +746,7 @@ internal sealed class ServerSupervisor : IDisposable
         var (exitCode, _, stderr) = await WithTimeoutAsync(ct, TimeSpan.FromSeconds(30), "createdb", innerCt =>
             RunToolCapturedAsync(
                 Path.Combine(ServerPaths.PostgresBinDir, "createdb.exe"),
-                "-U orderrestro -h 127.0.0.1 -p " + ServerPaths.PostgresPort + " orderrestro",
+                "-U tellerklar -h 127.0.0.1 -p " + ServerPaths.PostgresPort + " tellerklar",
                 ServerPaths.PostgresBinDir,
                 env: null,
                 "createdb",
@@ -765,7 +765,7 @@ internal sealed class ServerSupervisor : IDisposable
         var lines = new[]
         {
             $"JWT_SECRET={jwtSecret}",
-            $"DATABASE_URL=postgresql://orderrestro:embedded@127.0.0.1:{ServerPaths.PostgresPort}/orderrestro",
+            $"DATABASE_URL=postgresql://tellerklar:embedded@127.0.0.1:{ServerPaths.PostgresPort}/tellerklar",
             $"PORT={ServerPaths.BackendPort}",
             $"CORS_ORIGIN=http://localhost:{ServerPaths.WebPort}",
             $"COOKIE_SECURE=false",
@@ -813,7 +813,7 @@ internal sealed class ServerSupervisor : IDisposable
             var (exit, stdout, _) = await WithTimeoutAsync(ct, TimeSpan.FromSeconds(20), "migration check", innerCt =>
                 RunToolCapturedAsync(
                     psql,
-                    $"-h 127.0.0.1 -p {ServerPaths.PostgresPort} -U orderrestro -d orderrestro -X -A -t -c " +
+                    $"-h 127.0.0.1 -p {ServerPaths.PostgresPort} -U tellerklar -d tellerklar -X -A -t -c " +
                     "\"select migration_name from _prisma_migrations where finished_at is not null and rolled_back_at is null\"",
                     ServerPaths.PostgresBinDir,
                     env: null,
@@ -911,7 +911,7 @@ internal sealed class ServerSupervisor : IDisposable
             // the failure reads as actionable instead of a bare Win32
             // "being used by another process" with no context.
             throw new InvalidOperationException(
-                $"Could not open {logPath} — it's in use by another process. If OrderRestro is " +
+                $"Could not open {logPath} — it's in use by another process. If TellerKlar is " +
                 "already running, check the system tray (it minimizes there instead of exiting) " +
                 $"before reopening it.\n\n({ex.Message})", ex);
         }

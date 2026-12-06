@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import type { SessionUser } from "@nodedr-restaurant/types";
+import type { SessionUser } from "@tellerklar-restaurant/types";
 import { LogOut, Moon, Server, Sun, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "next-themes";

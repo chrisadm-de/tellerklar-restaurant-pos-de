@@ -1,11 +1,11 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: nodedr-orderrestro-postgres
+    container_name: tellerklar-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: nodedr
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD in /etc/nodedr-orderrestro/nodedr-orderrestro.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD in /etc/tellerklar/tellerklar.env}
       POSTGRES_DB: nodedr_restaurant
     expose:
       - "5432"
@@ -18,7 +18,7 @@ services:
       retries: 10
   backend:
     image: ghcr.io/chrisadm-de/tellerklar-backend:@VERSION@
-    container_name: nodedr-orderrestro-backend
+    container_name: tellerklar-backend
     restart: unless-stopped
     environment:
       DATABASE_URL: "postgresql://nodedr:${POSTGRES_PASSWORD}@postgres:5432/nodedr_restaurant"
@@ -36,7 +36,7 @@ services:
       # service below to pull the new published images. Without these the
       # button is dead on every apt install.
       UPDATER_URL: "http://updater:8080"
-      UPDATER_TOKEN: "${UPDATER_TOKEN:?missing UPDATER_TOKEN in /etc/nodedr-orderrestro/nodedr-orderrestro.env}"
+      UPDATER_TOKEN: "${UPDATER_TOKEN:?missing UPDATER_TOKEN in /etc/tellerklar/tellerklar.env}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -51,7 +51,7 @@ services:
       - 'c 180:* rmw'
   web:
     image: ghcr.io/chrisadm-de/tellerklar-web:@VERSION@
-    container_name: nodedr-orderrestro-web
+    container_name: tellerklar-web
     restart: unless-stopped
     ports:
       - "${HOST_PORT:-1995}:3000"
@@ -63,11 +63,11 @@ services:
   # network, gated by UPDATER_TOKEN.
   updater:
     image: ghcr.io/chrisadm-de/tellerklar-updater:@VERSION@
-    container_name: nodedr-orderrestro-updater
+    container_name: tellerklar-updater
     restart: unless-stopped
     environment:
-      UPDATER_TOKEN: "${UPDATER_TOKEN:?missing UPDATER_TOKEN in /etc/nodedr-orderrestro/nodedr-orderrestro.env}"
-      TARGET_CONTAINERS: "nodedr-orderrestro-backend,nodedr-orderrestro-web"
+      UPDATER_TOKEN: "${UPDATER_TOKEN:?missing UPDATER_TOKEN in /etc/tellerklar/tellerklar.env}"
+      TARGET_CONTAINERS: "tellerklar-backend,tellerklar-web"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
 volumes:

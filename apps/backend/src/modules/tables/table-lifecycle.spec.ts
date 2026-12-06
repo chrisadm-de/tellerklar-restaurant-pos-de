@@ -5,7 +5,7 @@ import {
   deriveTableState,
   mayCloseSession,
   type TableLifecycleFacts,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 
 const idle: TableLifecycleFacts = {
   sessionActive: false,

@@ -1,4 +1,4 @@
-# OrderRestro 1.47.8
+# TellerKlar 1.47.8
 
 Image update + restart. **Three additive database migrations (run automatically); no configuration change.** Update straight from 1.47.7.
 

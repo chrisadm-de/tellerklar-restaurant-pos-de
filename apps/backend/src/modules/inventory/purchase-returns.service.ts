@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { PurchaseReturnDto } from '@nodedr-restaurant/types';
+import type { PurchaseReturnDto } from '@tellerklar-restaurant/types';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from './stock.service';

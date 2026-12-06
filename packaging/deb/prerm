@@ -2,7 +2,7 @@
 set -e
 case "$1" in
   remove|deconfigure)
-    systemctl stop nodedr-orderrestro.service >/dev/null 2>&1 || true
-    systemctl disable nodedr-orderrestro.service >/dev/null 2>&1 || true ;;
+    systemctl stop tellerklar.service >/dev/null 2>&1 || true
+    systemctl disable tellerklar.service >/dev/null 2>&1 || true ;;
 esac
 exit 0

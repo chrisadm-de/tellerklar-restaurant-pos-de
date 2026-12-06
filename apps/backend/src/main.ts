@@ -154,7 +154,7 @@ async function bootstrap() {
       .setTitle('TellerKlar API')
       .setDescription('REST API for the TellerKlar management system')
       .setVersion('1.0')
-      .addCookieAuth('nodedr_session')
+      .addCookieAuth('tellerklar_session')
       .addBearerAuth({ type: 'http', scheme: 'bearer' }, 'integration-key')
       .build();
     const document = SwaggerModule.createDocument(app, config);

@@ -3,14 +3,14 @@ apply plugin: 'com.android.application'
 def keystoreProperties = new Properties()
 def keystoreFile = rootProject.file("keystore.properties")
 if (keystoreFile.exists()) { keystoreFile.withInputStream { keystoreProperties.load(it) } }
-else if (System.getenv("ORDERRESTRO_KEYSTORE_PROPERTIES")) { file(System.getenv("ORDERRESTRO_KEYSTORE_PROPERTIES")).withInputStream { keystoreProperties.load(it) } }
+else if (System.getenv("TELLERKLAR_KEYSTORE_PROPERTIES")) { file(System.getenv("TELLERKLAR_KEYSTORE_PROPERTIES")).withInputStream { keystoreProperties.load(it) } }
 
 android {
-    namespace "com.nodedr.orderrestro"
+    namespace "com.tellerklar.app"
     compileSdk rootProject.ext.compileSdkVersion
     buildFeatures { buildConfig true }
     defaultConfig {
-        applicationId "com.nodedr.orderrestro"
+        applicationId "com.tellerklar.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 147700

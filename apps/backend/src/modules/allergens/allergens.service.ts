@@ -12,7 +12,7 @@ import type {
   AllergenSettingsDto,
   AllergenSubjectKind,
   AllergenSummary,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { AuditService } from '../../audit/audit.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AllergenGraphService } from './allergen-graph.service';

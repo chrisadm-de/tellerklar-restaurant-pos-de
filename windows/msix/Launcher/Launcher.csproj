@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Minimal WebView2 launcher for the OrderRestro Windows client.
+    Minimal WebView2 launcher for the TellerKlar Windows client.
 
     This is NOT Electron: it ships no bundled Chromium. It hosts the
     OS-shared, evergreen WebView2 Runtime (present on Windows 11 and
@@ -33,8 +33,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>OrderRestro.Launcher</RootNamespace>
-    <AssemblyName>OrderRestro</AssemblyName>
+    <RootNamespace>TellerKlar.Launcher</RootNamespace>
+    <AssemblyName>TellerKlar</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\Assets\app.ico</ApplicationIcon>
 
@@ -55,7 +55,7 @@
     <SelfContained>true</SelfContained>
 
     <Version>1.0.22.0</Version>
-    <Product>Nodedr OrderRestro</Product>
+    <Product>TellerKlar</Product>
     <Company>Nodedr Infotech Private Limited</Company>
     <Copyright>Copyright © Nodedr Infotech Private Limited</Copyright>
   </PropertyGroup>

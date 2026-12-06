@@ -32,7 +32,7 @@ import {
   type MenuCategory,
 } from "@/hooks/use-menu";
 import { useDisplaySettings } from "@/hooks/use-settings";
-import { TAX_REGIME_PRESETS } from "@nodedr-restaurant/types";
+import { TAX_REGIME_PRESETS } from "@tellerklar-restaurant/types";
 import { ApiError } from "@/lib/api";
 
 export function AddItemDialog({

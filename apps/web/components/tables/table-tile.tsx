@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import type { TableStatusDto } from "@nodedr-restaurant/types";
+import type { TableStatusDto } from "@tellerklar-restaurant/types";
 import { ClipboardList, Merge, Plus, QrCode, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

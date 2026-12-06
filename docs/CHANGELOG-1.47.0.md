@@ -1,4 +1,4 @@
-# OrderRestro 1.47.0
+# TellerKlar 1.47.0
 
 Server release. Update straight from 1.46.0. Two database migrations that tighten delete rules; no data is changed or removed. Contributions by Juan Fontes (#172, #177, #180).
 

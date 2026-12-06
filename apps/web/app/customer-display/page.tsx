@@ -1,6 +1,6 @@
 "use client";
 
-import { type AdItem, screenFor } from "@nodedr-restaurant/types";
+import { type AdItem, screenFor } from "@tellerklar-restaurant/types";
 import { useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useCallback, useEffect, useState } from "react";

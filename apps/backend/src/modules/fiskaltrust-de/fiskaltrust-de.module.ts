@@ -8,7 +8,7 @@
  * Parallel to VerifactuModule (Spain) and MyDataModule (Greece); all three are
  * selected per branch by the fiscal dispatcher.
  *
- * License: AGPL-3.0-only (same as OrderRestro)
+ * License: AGPL-3.0-only (same as TellerKlar)
  */
 
 import { Module } from '@nestjs/common';

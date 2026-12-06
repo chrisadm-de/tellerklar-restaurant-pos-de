@@ -98,7 +98,7 @@ had to go: the trademark policy requires a fork to carry its own name.
   name, systemd unit name, `/etc/nodedr-orderrestro/` paths and compose project
   name — renaming those would install a second product beside an existing one
   instead of upgrading it. AGPL attribution (`based on Nodedr OrderRestro`,
-  `Licence: same as OrderRestro`) is unchanged.
+  `Licence: same as TellerKlar`) is unchanged.
 
 - `apps/web/lib/fork.ts` — `sourceUrl`/`sourceLabel`/`issuesUrl` pointed at the
   repository's pre-rename name, which 404s. The §13 source offer in Settings was
@@ -107,7 +107,7 @@ had to go: the trademark policy requires a fork to carry its own name.
 - **Images and updates now come from this fork, not upstream.**
   `docker-compose.yml`, `casaos/docker-compose.yml`, `packaging/deb/docker-compose.yml`,
   `mobile/demo/docker-compose.yml`, `scripts/demo/up.sh`, `mobile/demo/up.sh` use
-  `ghcr.io/chrisadm-de/nodedr-restaurant-pos-*`.
+  `ghcr.io/chrisadm-de/tellerklar-restaurant-pos-*`.
   `apps/backend/src/system/update.service.ts` checks this fork's repo and images,
   so the in-app updater can no longer pull an upstream release over this fork.
 
@@ -150,7 +150,7 @@ KoSIT validation, mobile offline layer).
 - Proven by Run `47624984702`: all six builds and all three multi-arch merges
   succeeded, and `ghcr.io/chrisadm-de/tellerklar-{backend,web,updater}` serve
   `:edge` and `:sha-a7c8726` for `amd64` and `arm64` (verified by anonymous
-  pull). The transitional `nodedr-restaurant-pos-*` packages from the
+  pull). The transitional `tellerklar-restaurant-pos-*` packages from the
   pre-rename phase remain pullable.
 
 ## Not yet done

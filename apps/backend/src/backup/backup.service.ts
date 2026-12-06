@@ -27,7 +27,7 @@ import {
   type SessionUser,
   type SetBackupConfigDto,
   type SetBackupScheduleDto,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { Prisma, type Backup, type BackupScheduleState } from '@prisma/client';
 import {
   nextCalendarOccurrence,
@@ -88,7 +88,7 @@ function mask(value: string): string {
  * Full-instance backup (Postgres + the uploads volume) to any S3-compatible
  * bucket, ported from zulivio's real, working `backup/` module
  * (~/zulivio/apps/backend/src/backup/) and adapted to this repo's
- * conventions: Zod schemas from @nodedr-restaurant/types instead of
+ * conventions: Zod schemas from @tellerklar-restaurant/types instead of
  * class-validator DTOs, `AuditService`/`NotificationsService` instead of
  * zulivio's audit/notification equivalents, and a permission-key gate
  * (`backup.manage`, checked by the controller's `@Auth()`) instead of
@@ -571,7 +571,7 @@ export class BackupService {
   private async runBackup(config: EffectiveConfig, record: Backup) {
     let workDir: string | undefined;
     try {
-      workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'orderrestro-backup-'));
+      workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'tellerklar-backup-'));
       const timestamp =
         record.createdAt.toISOString().replace(/[:.]/g, '-') + '-' + record.id;
       const dbDumpPath = path.join(workDir, 'db.dump');
@@ -806,7 +806,7 @@ export class BackupService {
       entityId: 'local',
     });
     const workDir = await fs.mkdtemp(
-      path.join(os.tmpdir(), 'orderrestro-export-'),
+      path.join(os.tmpdir(), 'tellerklar-export-'),
     );
     try {
       const dbDumpPath = path.join(workDir, 'db.dump');
@@ -898,7 +898,7 @@ export class BackupService {
 
     const s3 = this.s3Client(config);
     const workDir = await fs.mkdtemp(
-      path.join(os.tmpdir(), 'orderrestro-restore-'),
+      path.join(os.tmpdir(), 'tellerklar-restore-'),
     );
     const dbDumpPath = path.join(workDir, 'db.dump');
     const uploadsArchivePath = path.join(workDir, 'uploads.tar.gz');

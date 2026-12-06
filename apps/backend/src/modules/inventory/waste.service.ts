@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { WasteLogDto } from '@nodedr-restaurant/types';
+import type { WasteLogDto } from '@tellerklar-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from './stock.service';
 

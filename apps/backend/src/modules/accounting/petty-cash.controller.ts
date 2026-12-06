@@ -9,7 +9,7 @@ import {
   type PettyCashTopupDto,
   type PettyCashVoucherDto,
   type SessionUser,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { AuditAction } from '../../audit/audit-action';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';

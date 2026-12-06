@@ -10,7 +10,7 @@ import type {
   CashMovementDto,
   ExpenseDto,
   PeriodClosingDto,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { Prisma } from '@prisma/client';
 import { localDate, zonedRange } from '../../common/time';
 import { BranchTimeService } from '../../common/services/branch-time.service';

@@ -5,7 +5,7 @@
 // recognised; anything else is rejected rather than guessed at.
 //
 // Known formats:
-//   - order ticket QR (printed on the kiosk ticket):  orderrestro:order:<orderNumber>
+//   - order ticket QR (printed on the kiosk ticket):  tellerklar:order:<orderNumber>
 //   - a bare order number typed/scanned as text:      20261017-0001   or  TA-DEMO-0001
 //   - the table QR URL:                               https://host/order/<32-hex qrToken>
 
@@ -14,7 +14,7 @@ export type ScanResult =
   | { kind: "table"; qrToken: string }
   | { kind: "invalid"; reason: "empty" | "unrecognized" };
 
-export const ORDER_QR_PREFIX = "orderrestro:order:";
+export const ORDER_QR_PREFIX = "tellerklar:order:";
 const ORDER_NUMBER = /^[A-Z0-9]{1,12}(?:-[A-Z0-9]{1,12}){1,3}$/;
 const TABLE_URL = /\/order\/([a-f0-9]{32})\/?$/i;
 

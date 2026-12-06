@@ -6,10 +6,10 @@
 **Search terms targeted:** restaurant POS, free restaurant POS, restaurant app, restaurant billing, KOT, table management
 **Category:** Business (Play: Business; App Store: Business, secondary Food & Drink)
 **Contact email:** info@nodedr.com
-**Website:** https://orderrestro.nodedr.com
-**Privacy policy:** https://orderrestro.nodedr.com/privacy
-**Delete account page:** https://orderrestro.nodedr.com/delete-account
-**Support URL:** https://orderrestro.nodedr.com/contact
+**Website:** https://tellerklar.nodedr.com
+**Privacy policy:** https://tellerklar.nodedr.com/privacy
+**Delete account page:** https://tellerklar.nodedr.com/delete-account
+**Support URL:** https://tellerklar.nodedr.com/contact
 **Age rating:** 4+ / Everyone (no user-generated public content, no purchases)
 
 ## Full description

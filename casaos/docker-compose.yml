@@ -1,10 +1,10 @@
-name: nodedr-restaurant-pos
+name: tellerklar-restaurant-pos
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: nodedr-restaurant-pos-postgres
-    hostname: nodedr-restaurant-pos-postgres
+    container_name: tellerklar-restaurant-pos-postgres
+    hostname: tellerklar-restaurant-pos-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: nodedr
@@ -20,7 +20,7 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - nodedr-restaurant-pos
+      - tellerklar-restaurant-pos
 
   backend:
     # TODO(fork): pin to a published version tag (e.g. :1.0.0) once this fork
@@ -32,7 +32,7 @@ services:
     hostname: tellerklar-backend
     restart: unless-stopped
     environment:
-      DATABASE_URL: "postgresql://nodedr:please-change-this-password@nodedr-restaurant-pos-postgres:5432/nodedr_restaurant"
+      DATABASE_URL: "postgresql://nodedr:please-change-this-password@tellerklar-restaurant-pos-postgres:5432/nodedr_restaurant"
       # No JWT_SECRET here on purpose — the app generates a real random one
       # itself on first boot and persists it to the /data/state volume
       # below (see apps/backend/src/main.ts's resolveJwtSecret()). A
@@ -52,7 +52,7 @@ services:
       # PCs (Settings > Server Sync). Empty = sync server off.
       SYNC_API_KEY: ""
       # In-app "Update now" button (Settings > Updates) -> the updater below.
-      UPDATER_URL: "http://nodedr-restaurant-pos-updater:8080"
+      UPDATER_URL: "http://tellerklar-restaurant-pos-updater:8080"
       UPDATER_TOKEN: "${UPDATER_TOKEN}"
     volumes:
       - type: bind
@@ -65,7 +65,7 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - nodedr-restaurant-pos
+      - tellerklar-restaurant-pos
     x-casaos:
       envs:
         - container: DATABASE_URL
@@ -103,7 +103,7 @@ services:
     depends_on:
       - backend
     networks:
-      - nodedr-restaurant-pos
+      - tellerklar-restaurant-pos
     x-casaos:
       ports:
         - container: "3000"
@@ -128,7 +128,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - nodedr-restaurant-pos
+      - tellerklar-restaurant-pos
     x-casaos:
       envs:
         - container: UPDATER_TOKEN
@@ -140,11 +140,11 @@ services:
             en_US: Docker socket, used only by the in-app "Update now" button to move the two TellerKlar containers to a newer version.
 
 networks:
-  nodedr-restaurant-pos:
+  tellerklar-restaurant-pos:
     driver: bridge
 
 x-casaos:
-  id: com.nodedr.orderrestro
+  id: com.tellerklar.app
   architectures:
     - amd64
     - arm64
@@ -187,7 +187,7 @@ x-casaos:
         safe for a real installation.
 
         Your data (Postgres database + uploaded images) persists at
-        `/DATA/AppData/nodedr-restaurant-pos/`, following CasaOS/ZimaOS's
+        `/DATA/AppData/tellerklar-restaurant-pos/`, following CasaOS/ZimaOS's
         standard backup/restore convention.
 
         After install, create the restaurant account on the app's `/signup`

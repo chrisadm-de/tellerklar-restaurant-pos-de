@@ -7,15 +7,15 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 
 export calls="$work/calls" downloaded="$work/downloaded" run_as=user USER=quickstart-test
-mkdir -p nodedr-restaurant-pos/.git
-cat > nodedr-restaurant-pos/install.sh <<'SH'
+mkdir -p tellerklar-restaurant-pos/.git
+cat > tellerklar-restaurant-pos/install.sh <<'SH'
 #!/bin/sh
 echo "install as $run_as" >> "$calls"
 SH
-chmod +x nodedr-restaurant-pos/install.sh
+chmod +x tellerklar-restaurant-pos/install.sh
 
 uname() { echo Linux; }
-git() { [[ "$*" == "-C nodedr-restaurant-pos pull --ff-only" ]]; }
+git() { [[ "$*" == "-C tellerklar-restaurant-pos pull --ff-only" ]]; }
 docker() {
   [[ "$*" == info ]] || return 1
   local access=$before

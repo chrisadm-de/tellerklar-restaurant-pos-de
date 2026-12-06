@@ -3,7 +3,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { AuditService } from '../src/audit/audit.service';
 import { AllergenGraphService } from '../src/modules/allergens/allergen-graph.service';
 import { AllergensService } from '../src/modules/allergens/allergens.service';
-import { AllergenRevisionDto } from '@nodedr-restaurant/types';
+import { AllergenRevisionDto } from '@tellerklar-restaurant/types';
 
 const run = process.env.ALLERGENS_E2E ? describe : describe.skip;
 run('Allergen evidence with PostgreSQL', () => {

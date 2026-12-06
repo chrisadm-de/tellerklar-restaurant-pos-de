@@ -23,7 +23,7 @@ async function servePhone(route) {
       const { sales } = route.request().postDataJSON();
       json = { results: sales.map((s) => ({ id: s.id, status: 'accepted', orderNumber: 42 })) };
     }
-    if (path.endsWith('/server-info')) json = { product: 'orderrestro', capabilities: {} };
+    if (path.endsWith('/server-info')) json = { product: 'tellerklar', capabilities: {} };
     return route.fulfill({ json });
   }
   const contentType = /\.m?js$/.test(path) ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html';

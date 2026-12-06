@@ -48,7 +48,7 @@ export class DevicesController {
   @Get('mobile/server-info')
   serverInfo() {
     return {
-      product: 'orderrestro',
+      product: 'tellerklar',
       version:
         (process.env.APP_VERSION ?? '').trim().replace(/^v/i, '') || 'dev',
       // Bumped when the phone/server contract changes in a way old apps must know about.

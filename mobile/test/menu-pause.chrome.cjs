@@ -32,7 +32,7 @@ async function run() {
         if (path.endsWith('/setup-status')) json = { isSetup: true };
         if (path.endsWith('/branches')) json = [snapshot.branch];
         if (path.endsWith('/snapshot')) { fullSnapshots++; json = snapshot; }
-        if (path.endsWith('/server-info')) json = { product: 'orderrestro', capabilities: {} };
+        if (path.endsWith('/server-info')) json = { product: 'tellerklar', capabilities: {} };
         if (path.endsWith('/menu-pauses')) {
           assert.equal(new URL(route.request().url()).searchParams.get('branchId'), 'br1');
           json = paused ? [{ id: 'soup', pausedUntil: '2026-11-25T12:00:00Z' }] : [];

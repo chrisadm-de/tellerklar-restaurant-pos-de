@@ -1,4 +1,4 @@
-# OrderRestro 1.40.1
+# TellerKlar 1.40.1
 
 - **Barcode scanner (phone and standalone POS):** a USB or Bluetooth scanner now works anywhere on the Sell screen, not only while the search box has focus. Before, a scan that arrived while a dish button was focused did nothing (or pressed that button). Scanners that end the code with Tab work too, and codes match regardless of letter case. An unknown code now says so. Slow typing is never taken for a scan.
 - **Web POS:** scanning a barcode or SKU adds the item (menu barcode, menu SKU, or the SKU / barcode of the stock ingredient the item deducts from). Archived items no longer show in the POS or the Menu page.

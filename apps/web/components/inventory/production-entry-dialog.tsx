@@ -3,7 +3,7 @@
 import { uuid } from "@/lib/uuid";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import type { IngredientUnit } from "@nodedr-restaurant/types";
+import type { IngredientUnit } from "@tellerklar-restaurant/types";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {

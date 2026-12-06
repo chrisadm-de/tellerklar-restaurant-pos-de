@@ -83,7 +83,7 @@ export default function WebhooksPage() {
         )}
 
         <div className="flex flex-col gap-3">
-          <Input placeholder="https://example.com/orderrestro-hook" value={url} onChange={(e) => setUrl(e.target.value)} />
+          <Input placeholder="https://example.com/tellerklar-hook" value={url} onChange={(e) => setUrl(e.target.value)} />
           <Input placeholder={t("Description (optional)")} value={description} onChange={(e) => setDescription(e.target.value)} />
           <div className="flex flex-wrap gap-1.5">
             {allEvents?.map((e) => (
@@ -169,7 +169,7 @@ export default function WebhooksPage() {
       <Card className="max-w-3xl p-6 text-sm text-muted-foreground">
         <p className="font-medium text-foreground">{t("Verifying a request")}</p>
         <p className="mt-1">
-          {t("Each request has an")} <code>X-OrderRestro-Signature</code> {t("header:")} <code>t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>{t(", where")} <code>v1</code> {t("is the HMAC-SHA256 of")} <code>{"{t}.{raw body}"}</code> {t("with your signing secret. Reject anything older than five minutes. Failed deliveries are retried up to 6 times (1 min, 5 min, 30 min, 2 h, 12 h). Respond with any 2xx to accept.")}
+          {t("Each request has an")} <code>X-TellerKlar-Signature</code> {t("header:")} <code>t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>{t(", where")} <code>v1</code> {t("is the HMAC-SHA256 of")} <code>{"{t}.{raw body}"}</code> {t("with your signing secret. Reject anything older than five minutes. Failed deliveries are retried up to 6 times (1 min, 5 min, 30 min, 2 h, 12 h). Respond with any 2xx to accept.")}
         </p>
       </Card>
     </div>

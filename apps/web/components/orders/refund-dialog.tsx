@@ -3,7 +3,7 @@
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import { PaymentMethodButtons } from "@/components/pos/payment-method-buttons";
-import type { PaymentMethodDto } from "@nodedr-restaurant/types";
+import type { PaymentMethodDto } from "@tellerklar-restaurant/types";
 import { RotateCcw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";

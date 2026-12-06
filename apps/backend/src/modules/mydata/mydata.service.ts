@@ -48,7 +48,7 @@
  *   011 ProviderSignature       — Provider-Footer (nur Route 1: licensed provider)
  *   016 TransmissionFailure     — Verbindungsverlust-Hinweis (drucken!)
  *
- * License: AGPL-3.0-only (same as OrderRestro)
+ * License: AGPL-3.0-only (same as TellerKlar)
  */
 
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
@@ -1041,7 +1041,7 @@ export class MyDataService {
         this.config.get<string>('MYDATA_POS_SYSTEM_ID') ??
         'df9dc44c-18ef-41c6-bf7e-c84ca65d0190',
 
-      cbTerminalID: 'orderrestro-backend',
+      cbTerminalID: 'tellerklar-backend',
       cbReceiptReference: receipt.orderNumber,
       // Reuse the original checkout moment so the Belegzeitstempel doesn't drift on retry.
       cbReceiptMoment: receipt.cbReceiptMoment.toISOString(),

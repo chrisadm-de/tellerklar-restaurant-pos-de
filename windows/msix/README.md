@@ -1,4 +1,4 @@
-# OrderRestro — Windows MSIX client
+# TellerKlar — Windows MSIX client
 
 A native shell (WinForms + WebView2) around the same web UI the
 Linux/Docker deployment serves. It is not Electron and bundles no Chromium.
@@ -9,12 +9,12 @@ On first launch it offers two choices (see `Launcher/FirstRunChoiceForm.cs`):
 - **Start on this computer** (embedded mode): the package carries the
   server runtime. `ServerSupervisor.cs` starts PostgreSQL, the backend and
   the web app as hidden child processes, applies migrations and opens the
-  UI when it is ready. Data lives under `%LOCALAPPDATA%\OrderRestro` (see
+  UI when it is ready. Data lives under `%LOCALAPPDATA%\TellerKlar` (see
   "Uninstalling" below). It works without internet once installed. Known
   limits of this version: the internal ports are fixed (`ServerPaths.cs`),
   and other devices can reach it only if this PC keeps the app running.
 - **Connect to my existing server** (client mode): asks for the address of
-  a running OrderRestro server and opens it, like a browser without the
+  a running TellerKlar server and opens it, like a browser without the
   URL bar. This mode needs the server to be reachable; it has no offline
   mode. The two choices keep separate data and nothing is merged,
   uploaded or deleted when you switch.
@@ -66,7 +66,7 @@ windows/msix/
     Program.cs                   # entry point
     MainForm.cs                  # WebView2 host + menu (change server / reload)
     ServerSettingsForm.cs        # first-run / change-server dialog
-    AppConfig.cs                 # per-user server URL, %LOCALAPPDATA%\OrderRestro
+    AppConfig.cs                 # per-user server URL, %LOCALAPPDATA%\TellerKlar
     TrayIcon.cs                   # embedded-mode system tray (minimize-to-tray, stop/exit, remove data)
     ServerSupervisor.cs           # embedded-mode server lifecycle (Postgres/backend/web child processes)
     ServerPaths.cs                # embedded-mode writable state layout, under AppConfig.ConfigDir
@@ -104,7 +104,7 @@ tile) is really launching a **second** process against an already-running
 first one.
 
 `Program.cs` guards against this with a named per-user `Mutex`
-(`Local\NodedrOrderRestro_SingleInstance_...`): a second launch never
+(`Local\TellerKlar_SingleInstance_...`): a second launch never
 reaches `ServerSupervisor.StartAsync` at all — it signals the first
 instance (a named `EventWaitHandle`) to come to the foreground, then exits
 immediately. Without this guard, the second process's own
@@ -119,11 +119,11 @@ allowing readers but not a second writer), producing exactly:
 
 ## Store submission (prepare, do not publish)
 
-`build-windows-msix.ps1` writes **`windows/msix/out/OrderRestro_<version>_x64.msixupload`**
-next to `OrderRestro.msix`. That zip (the package at its root, built *before* the
+`build-windows-msix.ps1` writes **`windows/msix/out/TellerKlar_<version>_x64.msixupload`**
+next to `TellerKlar.msix`. That zip (the package at its root, built *before* the
 dev-only test signature, so nothing signed with a throwaway certificate is ever
 sent) is the file Partner Center takes under *Packages*. CI uploads it as part of the
-`OrderRestro-embedded-server-msix-<sha>` artifact of `windows-msix.yml`.
+`TellerKlar-embedded-server-msix-<sha>` artifact of `windows-msix.yml`.
 
 Checklist before uploading (a person does these in Partner Center, nothing here submits):
 
@@ -134,16 +134,16 @@ Checklist before uploading (a person does these in Partner Center, nothing here 
    in "What has and hasn't been tested" below; WACK was run there with an interactive session.
 4. Submission notes: the app declares only `internetClient` and `runFullTrust` (a desktop app that hosts
    WebView2 and starts its own local server); it asks for no administrator rights, installs no service,
-   and writes only under `%LOCALAPPDATA%\OrderRestro`. The Docker/self-hosted install is separate and unchanged.
+   and writes only under `%LOCALAPPDATA%\TellerKlar`. The Docker/self-hosted install is separate and unchanged.
 
-## Uninstalling OrderRestro
+## Uninstalling TellerKlar
 
 MSIX/Desktop Bridge has no uninstall-hook mechanism — unlike a classic MSI
 installer's uninstall custom actions, Windows runs no app code when a
 package is removed. It only auto-deletes the package's own sandboxed
 `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalState` folder, which this
 app deliberately does **not** use: writable state (`AppConfig.ConfigDir` =
-`%LOCALAPPDATA%\OrderRestro`, covering config, the WebView2 profile, logs,
+`%LOCALAPPDATA%\TellerKlar`, covering config, the WebView2 profile, logs,
 and — in embedded mode — `ServerPaths.DataDir`'s Postgres data directory,
 uploads, and the ~2.8GB server runtime copy) must survive an MSIX
 upgrade-in-place, which requires a real, stable, non-sandboxed path (see
@@ -156,7 +156,7 @@ uninstaller's cleanup step: **File → "Remove All Local Data & Uninstall…"**
 (also in the tray menu for embedded-mode installs). This stops the embedded
 server (Postgres/backend/web) if running, deletes `AppConfig.ConfigDir`
 entirely after a confirmation prompt, then opens Windows Settings →
-Apps so the user can click Uninstall on "Nodedr OrderRestro" to remove the
+Apps so the user can click Uninstall on "TellerKlar" to remove the
 package itself. Doing both steps — this menu action, then the actual
 package uninstall — leaves no residue on disk.
 
@@ -164,7 +164,7 @@ package uninstall — leaves no residue on disk.
 
 | Capability | Why |
 |---|---|
-| `internetClient` | Reaching the restaurant's OrderRestro server (LAN IP, hostname, or a VPN/Tailscale address). |
+| `internetClient` | Reaching the restaurant's TellerKlar server (LAN IP, hostname, or a VPN/Tailscale address). |
 | `runFullTrust` (restricted) | Required for any Win32-model desktop app packaged via Desktop Bridge — see "Why WinForms, and why runFullTrust" above. Not elevation, not admin, not broad filesystem/registry/device access. |
 
 **No device/USB/Bluetooth capability of any kind**, no
@@ -217,8 +217,8 @@ What to do about it:
    `validate-msix.ps1` fails loudly if this ever regresses to the
    placeholder.
 2. ~~`Identity/@Name`~~ — **done.** Set to the real Store-reserved package
-   identity `NODEDRINFOTECHLIMITED.NodedrOrderRestro` (Store ID `9NRG9BVFCMN5`,
-   Package Family Name `NODEDRINFOTECHLIMITED.NodedrOrderRestro_wsh4jzg5a6682`),
+   identity `NODEDRINFOTECHLIMITED.TellerKlar` (Store ID `9NRG9BVFCMN5`,
+   Package Family Name `NODEDRINFOTECHLIMITED.TellerKlar_wsh4jzg5a6682`),
    from Partner Center's "View product identity" page.
 3. **Signing** — real Store submissions are signed automatically by the
    Store on ingestion; you do not need your own certificate for Store
@@ -250,14 +250,14 @@ Per this project's own "don't fake test results" rule:
   uninstalls. Real, automated, machine-verified — not a manual claim.
 - **Upgrade/update (CI, windows-latest): verified, not just implied.**
   The workflow installs v1.0.0.0, writes a fake pre-existing
-  `%LOCALAPPDATA%\OrderRestro\config.json` (simulating a configured
+  `%LOCALAPPDATA%\TellerKlar\config.json` (simulating a configured
   server address), bumps to v1.0.0.1, reinstalls in place, then asserts
   both that `Get-AppxPackage` reports the new version and that the
   config file survived byte-for-byte. This used to be an assumption
   ("`AppConfig` lives outside the install directory, so it should
   survive") — it's now an actual round-trip test.
 - **Correct app identity/signing: verified.** `AppxManifest.xml` carries
-  the real Partner Center identity (`NODEDRINFOTECHLIMITED.NodedrOrderRestro`,
+  the real Partner Center identity (`NODEDRINFOTECHLIMITED.TellerKlar`,
   `CN=11C721FC-E399-4888-B532-7BFCD5C491B3`); the CI self-signed test
   cert's subject is read from that same manifest field so install
   succeeds only when they genuinely match, the same constraint Windows
@@ -322,7 +322,7 @@ Per this project's own "don't fake test results" rule:
 ## Server sync (embedded installs)
 
 File → **Server sync…** opens Settings → Server Sync. Point it at a central
-OrderRestro server (started with `SYNC_API_KEY=<long random key>`) and this PC
+TellerKlar server (started with `SYNC_API_KEY=<long random key>`) and this PC
 two-way syncs with it: edits made offline queue up and upload when the server
 is reachable; the newest edit to a row wins. First sync either replaces this
 PC's data with the server's ("use the server's data", for a new PC) or merges

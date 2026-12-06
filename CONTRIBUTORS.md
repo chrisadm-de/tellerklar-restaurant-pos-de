@@ -1,6 +1,6 @@
 # Contributors
 
-Thank you to everyone who has put work into OrderRestro. Listed by the work that landed in `master`.
+Thank you to everyone who has put work into TellerKlar. Listed by the work that landed in `master`.
 
 | Contributor | What they built |
 |---|---|

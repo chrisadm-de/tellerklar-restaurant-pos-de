@@ -34,9 +34,9 @@
  *   FISKALTRUST_DE_CASHBOX_ID   cloud only: CashBox GUID (header x-cashbox-id)
  *   FISKALTRUST_DE_ACCESS_TOKEN cloud only: CashBox access token
  *   FISKALTRUST_DE_POS_SYSTEM_ID stable POS-software UUID (mandatory for the portal)
- *   FISKALTRUST_DE_TERMINAL_ID  station id (default "orderrestro-backend")
+ *   FISKALTRUST_DE_TERMINAL_ID  station id (default "tellerklar-backend")
  *
- * License: AGPL-3.0-only (same as OrderRestro)
+ * License: AGPL-3.0-only (same as TellerKlar)
  */
 
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
@@ -216,7 +216,7 @@ export class FiskaltrustDeService {
   private get terminalId(): string {
     return (
       this.config.get<string>('FISKALTRUST_DE_TERMINAL_ID') ??
-      'orderrestro-backend'
+      'tellerklar-backend'
     );
   }
 

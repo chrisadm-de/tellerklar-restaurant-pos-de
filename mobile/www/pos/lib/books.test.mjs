@@ -89,7 +89,7 @@ test('backup round trip and refusal of foreign files', () => {
   assert.deepEqual(back.refunds, []);
   assert.throws(() => parseBackup('nope'), /not an TellerKlar backup/);
   assert.throws(() => parseBackup('{"format":"x"}'), /not an TellerKlar backup/);
-  assert.throws(() => parseBackup(JSON.stringify({ format: 'orderrestro-standalone-backup', version: 2, snapshot: snap })), /newer version/);
+  assert.throws(() => parseBackup(JSON.stringify({ format: 'tellerklar-standalone-backup', version: 2, snapshot: snap })), /newer version/);
   assert.equal(today(NOW), '2026-11-08');
 });
 

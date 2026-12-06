@@ -3,7 +3,7 @@
 import { uuid } from "@/lib/uuid";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import { kitchenProgress, type PaymentMethodDto } from "@nodedr-restaurant/types";
+import { kitchenProgress, type PaymentMethodDto } from "@tellerklar-restaurant/types";
 import { CheckCircle2, ChefHat, Pencil, Printer, QrCode } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";

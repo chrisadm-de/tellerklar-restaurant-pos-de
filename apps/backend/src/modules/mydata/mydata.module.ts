@@ -10,7 +10,7 @@
  *
  * No HttpModule needed — the service uses native fetch (Node 18+).
  *
- * License: AGPL-3.0-only (same as OrderRestro)
+ * License: AGPL-3.0-only (same as TellerKlar)
  */
 
 import { Module } from '@nestjs/common';

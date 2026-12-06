@@ -1,4 +1,4 @@
-import type { BackupSchedule } from "@nodedr-restaurant/types";
+import type { BackupSchedule } from "@tellerklar-restaurant/types";
 
 interface ScheduleDraft {
   mode: BackupSchedule["mode"];

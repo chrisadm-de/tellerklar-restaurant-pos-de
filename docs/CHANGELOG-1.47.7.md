@@ -1,4 +1,4 @@
-# OrderRestro 1.47.7
+# TellerKlar 1.47.7
 
 Image update + restart. **No database changes; no configuration change.**
 

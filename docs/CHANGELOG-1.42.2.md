@@ -1,4 +1,4 @@
-# OrderRestro 1.42.2
+# TellerKlar 1.42.2
 
 Update straight from 1.42.0 or 1.42.1 to this version. No database migration.
 

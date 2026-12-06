@@ -48,7 +48,7 @@ export function MarketingFooter() {
                 rel="noopener noreferrer"
                 className="underline decoration-muted-foreground/40 hover:text-foreground"
               >
-                OrderRestro
+                TellerKlar
               </a>
               .
             </p>

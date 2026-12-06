@@ -1,4 +1,4 @@
-import type { IngredientUnit, StaffRole } from "@nodedr-restaurant/types";
+import type { IngredientUnit, StaffRole } from "@tellerklar-restaurant/types";
 
 export function formatCurrency(
   value: number | string,

@@ -1,6 +1,6 @@
 "use client";
 
-import { combineAllergenSummaries, type AllergenSummary as AllergenInfo } from "@nodedr-restaurant/types";
+import { combineAllergenSummaries, type AllergenSummary as AllergenInfo } from "@tellerklar-restaurant/types";
 import { AllergenSummary } from "@/components/allergens/allergen-summary";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";

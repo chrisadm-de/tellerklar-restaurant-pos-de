@@ -52,7 +52,7 @@ The script is a measurement helper, not a passing/failing benchmark. It writes n
 
 ## Greek myDATA / fiskaltrust fork evaluation (remaining-work item #3)
 
-Fork: `chrisadm-code/nodedr-restaurant-pos-grc-compatible` — 33 commits ahead, 160 behind upstream.
+Fork: `chrisadm-code/tellerklar-restaurant-pos-grc-compatible` — 33 commits ahead, 160 behind upstream.
 
 Contents (from the compare API + tree):
 - New self-contained module `apps/backend/src/modules/mydata/` (controller, service, module, spec, README, prisma fragment, 2 migrations) implementing myDATA / fiskaltrust-portal fiscalisation for Greek VAT, including refund fiscalisation (`IsReturn`/`IsRefund`) and signature handling.

@@ -11,8 +11,8 @@ import {
   DepartmentDto,
   SetPermissionOverridesDto,
   UpdateStaffDto,
-} from '@nodedr-restaurant/types';
-import { permissionSatisfied } from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
+import { permissionSatisfied } from '@tellerklar-restaurant/types';
 import { foreignKeyViolation } from '../../common/foreign-key-error';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';

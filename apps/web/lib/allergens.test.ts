@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { withCurrentBasketAllergens, type BasketLine } from './kiosk-basket.ts';
 import assert from 'node:assert/strict';
-import { currentAllergenSummary, combineAllergenSummaries, allergenReviewSchema, allergenSettingsSchema, type AllergenSummary } from '@nodedr-restaurant/types';
+import { currentAllergenSummary, combineAllergenSummaries, allergenReviewSchema, allergenSettingsSchema, type AllergenSummary } from '@tellerklar-restaurant/types';
 
 const summary = (state: 'PRESENT' | 'DECLARED_ABSENT', complete = true): AllergenSummary => ({ enabled: true, complete, results: [{ code: 'milk', name: 'Milk', state }], legacyWarnings: [], capturedAt: '2026-12-01T12:00:00Z', includesAlternatives: false });
 test('a selected addition preserves its positive warning even if the base dish is absent', () => {

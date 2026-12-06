@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Response } from 'express';
-import type { SessionUser } from '@nodedr-restaurant/types';
+import type { SessionUser } from '@tellerklar-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   effectivePermissions,

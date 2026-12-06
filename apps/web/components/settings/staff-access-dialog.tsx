@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import { PERMISSIONS } from "@nodedr-restaurant/types";
+import { PERMISSIONS } from "@tellerklar-restaurant/types";
 import { ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";

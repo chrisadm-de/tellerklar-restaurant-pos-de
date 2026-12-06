@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { allergenSettingsSchema } from "@nodedr-restaurant/types";
+import { allergenSettingsSchema } from "@tellerklar-restaurant/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/context";

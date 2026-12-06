@@ -27,7 +27,7 @@
 import { round2 } from '../../common/money';
 export { round2 } from '../../common/money';
 
-import type { TaxMode } from '@nodedr-restaurant/types';
+import type { TaxMode } from '@tellerklar-restaurant/types';
 
 export function toEffectiveInclusiveUnitPrice(
   rawUnitPrice: number,

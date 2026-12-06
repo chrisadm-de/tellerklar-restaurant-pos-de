@@ -1,7 +1,7 @@
 "use client";
 
 import { uuid } from "@/lib/uuid";
-import type { IngredientUnit } from "@nodedr-restaurant/types";
+import type { IngredientUnit } from "@tellerklar-restaurant/types";
 import { useMemo, useRef, useState } from "react";
 import { selectClass } from "@/components/inventory/production-entry-dialog";
 import { Button } from "@/components/ui/button";

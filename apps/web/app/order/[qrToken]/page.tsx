@@ -1,6 +1,6 @@
 "use client";
 
-import { combineAllergenSummaries, type AllergenSummary as AllergenInfo } from "@nodedr-restaurant/types";
+import { combineAllergenSummaries, type AllergenSummary as AllergenInfo } from "@tellerklar-restaurant/types";
 import { AllergenSummary } from "@/components/allergens/allergen-summary";
 import { BellRing, CheckCircle2, Leaf, Minus, Plus, Receipt, UtensilsCrossed } from "lucide-react";
 import { use, useEffect, useMemo, useRef, useState } from "react";

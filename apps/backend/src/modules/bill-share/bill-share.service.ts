@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { BillPreviewDto } from '@nodedr-restaurant/types';
+import type { BillPreviewDto } from '@tellerklar-restaurant/types';
 
 /**
  * The signing key for bill links, derived from the app secret but different from it. A guest link and a staff
@@ -10,7 +10,7 @@ import type { BillPreviewDto } from '@nodedr-restaurant/types';
  */
 export function billShareSecret(appSecret: string): string {
   return createHmac('sha256', appSecret)
-    .update('orderrestro:bill-share:v1')
+    .update('tellerklar:bill-share:v1')
     .digest('hex');
 }
 

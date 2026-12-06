@@ -1,4 +1,4 @@
-package com.nodedr.orderrestro;
+package com.tellerklar.app;
 
 import android.Manifest;
 import android.os.Build;
@@ -67,7 +67,7 @@ import java.nio.charset.StandardCharsets;
 )
 public class NearbyPlugin extends Plugin {
 
-    static final String SERVICE_ID = "com.nodedr.orderrestro.nearby";
+    static final String SERVICE_ID = "com.tellerklar.app.nearby";
     static final int MAX_PAYLOAD = ConnectionsClient.MAX_BYTES_DATA_SIZE;
 
     private ConnectionsClient client;
@@ -121,7 +121,7 @@ public class NearbyPlugin extends Plugin {
             return;
         }
         if (!getPermissionState(alias()).toString().equalsIgnoreCase("granted")) {
-            call.reject("Allow \"Nearby devices\" for OrderRestro first.", "NO_PERMISSION");
+            call.reject("Allow \"Nearby devices\" for TellerKlar first.", "NO_PERMISSION");
             return;
         }
         String n = call.getString("name", "Phone");

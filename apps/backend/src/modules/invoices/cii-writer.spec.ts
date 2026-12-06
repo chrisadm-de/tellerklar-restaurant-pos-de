@@ -10,7 +10,7 @@ import {
   CiiExportError,
   type CiiSeller,
 } from './cii-writer';
-import type { InvoiceDto } from '@nodedr-restaurant/types';
+import type { InvoiceDto } from '@tellerklar-restaurant/types';
 
 const seller: CiiSeller = {
   name: 'Restaurant Beispiel GmbH',

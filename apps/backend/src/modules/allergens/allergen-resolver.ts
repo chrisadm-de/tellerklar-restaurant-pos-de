@@ -3,7 +3,7 @@ import type {
   AllergenSourceDto,
   AllergenSummary,
   AllergenState,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 
 export interface EvidenceRevision {
   id: string;

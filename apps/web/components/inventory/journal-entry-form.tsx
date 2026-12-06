@@ -3,7 +3,7 @@
 import { uuid } from "@/lib/uuid";
 import { useStaffFormat, type StaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import type { IngredientUnit, StockJournalType, WasteReason } from "@nodedr-restaurant/types";
+import type { IngredientUnit, StockJournalType, WasteReason } from "@tellerklar-restaurant/types";
 import { ArrowRight, Minus, Plus, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { ItemCombobox } from "@/components/inventory/item-combobox";

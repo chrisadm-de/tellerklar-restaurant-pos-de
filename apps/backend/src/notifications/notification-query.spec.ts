@@ -1,4 +1,4 @@
-import { notificationListQuerySchema } from '@nodedr-restaurant/types';
+import { notificationListQuerySchema } from '@tellerklar-restaurant/types';
 
 describe('notificationListQuerySchema unreadOnly', () => {
   const parse = (q: Record<string, string>) =>

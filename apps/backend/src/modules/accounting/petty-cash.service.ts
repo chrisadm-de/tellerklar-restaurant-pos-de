@@ -3,7 +3,7 @@ import type {
   PettyCashCountDto,
   PettyCashTopupDto,
   PettyCashVoucherDto,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { Prisma } from '@prisma/client';
 import { BranchTimeService } from '../../common/services/branch-time.service';
 import { localDate } from '../../common/time';

@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import { generateTableNumbers, TABLE_SHAPES, type TableShape } from "@nodedr-restaurant/types";
+import { generateTableNumbers, TABLE_SHAPES, type TableShape } from "@tellerklar-restaurant/types";
 import { useState } from "react";
 import { selectClass } from "@/components/inventory/production-entry-dialog";
 import { Button } from "@/components/ui/button";

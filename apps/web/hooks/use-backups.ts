@@ -1,6 +1,6 @@
 "use client";
 
-import type { BackupSchedule, RestoreBackupDto, SetBackupConfigDto, SetBackupScheduleDto } from "@nodedr-restaurant/types";
+import type { BackupSchedule, RestoreBackupDto, SetBackupConfigDto, SetBackupScheduleDto } from "@tellerklar-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 

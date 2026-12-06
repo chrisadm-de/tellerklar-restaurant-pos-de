@@ -2,7 +2,7 @@
 # Deliberately small and sealed off: its own network, a database that is never
 # published, memory limits, and ports bound to 127.0.0.1 (reach it through a tunnel).
 # See README.md. Needs .env with DEMO_DB_PASSWORD, DEMO_JWT_SECRET, DEMO_ORIGIN, APP_VERSION.
-name: orderrestro-demo
+name: tellerklar-demo
 
 services:
   db:

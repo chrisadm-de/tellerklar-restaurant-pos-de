@@ -1,4 +1,4 @@
-import { menuItemPauseSchema } from '@nodedr-restaurant/types';
+import { menuItemPauseSchema } from '@tellerklar-restaurant/types';
 
 describe('menu item pause request', () => {
   it.each([{ minutes: 30 }, { localTime: '13:10' }, { resume: true }])(

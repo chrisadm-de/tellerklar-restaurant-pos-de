@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import type { BackupSchedule } from '@nodedr-restaurant/types';
+import type { BackupSchedule } from '@tellerklar-restaurant/types';
 
 type CalendarSchedule = Exclude<BackupSchedule, { mode: 'interval' }>;
 

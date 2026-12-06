@@ -5,8 +5,8 @@ import { createRequire } from 'node:module';
 const { splitImage, createBody } = createRequire(import.meta.url)('./server.js');
 
 test('splitImage separates repo and tag, and defaults to latest', () => {
-  assert.deepEqual(splitImage('ghcr.io/raktim94/nodedr-restaurant-pos-backend:1.4.0'), {
-    repo: 'ghcr.io/raktim94/nodedr-restaurant-pos-backend',
+  assert.deepEqual(splitImage('ghcr.io/raktim94/tellerklar-restaurant-pos-backend:1.4.0'), {
+    repo: 'ghcr.io/raktim94/tellerklar-restaurant-pos-backend',
     tag: '1.4.0',
   });
   assert.deepEqual(splitImage('ghcr.io/raktim94/x'), { repo: 'ghcr.io/raktim94/x', tag: 'latest' });

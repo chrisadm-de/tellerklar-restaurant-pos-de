@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import { TAX_REGIME_PRESETS, type IngredientUnit } from "@nodedr-restaurant/types";
+import { TAX_REGIME_PRESETS, type IngredientUnit } from "@tellerklar-restaurant/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";

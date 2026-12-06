@@ -3,7 +3,7 @@
 import fs from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import type { SessionUser } from '@nodedr-restaurant/types';
+import type { SessionUser } from '@tellerklar-restaurant/types';
 import { AuditService } from '../src/audit/audit.service';
 import { BackupService } from '../src/backup/backup.service';
 import { NotificationsService } from '../src/notifications/notifications.service';

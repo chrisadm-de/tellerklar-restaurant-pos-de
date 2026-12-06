@@ -92,7 +92,7 @@ function WebhookDetails({ p }: { p: IntegrationProviderInfo }) {
           <CopyButton text={url} label={t("webhook URL")} />
         </div>
         <p>
-          {t("Send")} <code>POST</code> {t("JSON with headers")} <code>X-OrderRestro-Timestamp</code> {t("(unix seconds) and")} <code>X-OrderRestro-Signature: sha256=HMAC_SHA256(secret, timestamp + &quot;.&quot; + body)</code>{t(". Items are matched by menu item name or id; prices always come from your menu. Send")} <code>{`{"event":"ping"}`}</code> {t("to test — this card turns Connected only when a correctly signed event arrives.")}
+          {t("Send")} <code>POST</code> {t("JSON with headers")} <code>X-TellerKlar-Timestamp</code> {t("(unix seconds) and")} <code>X-TellerKlar-Signature: sha256=HMAC_SHA256(secret, timestamp + &quot;.&quot; + body)</code>{t(". Items are matched by menu item name or id; prices always come from your menu. Send")} <code>{`{"event":"ping"}`}</code> {t("to test — this card turns Connected only when a correctly signed event arrives.")}
         </p>
         <pre className="overflow-x-auto rounded bg-background p-2 text-foreground">{SAMPLE_PAYLOAD}</pre>
         <p>{t("Orders arrive as online orders waiting for acceptance. Cancel with")} <code>order.cancelled</code>{t(". Full reference: docs/INTEGRATIONS.md.")}</p>

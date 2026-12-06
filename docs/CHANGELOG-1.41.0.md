@@ -1,4 +1,4 @@
-# OrderRestro 1.41.0
+# TellerKlar 1.41.0
 
 - **Phone app, first start:** the app now asks plainly how you will use it: **Connect to my restaurant server** or **Use on this phone, no server**. Back returns to the choice; a phone already linked to a server goes straight in as before.
 - **Add several tables at once (phone, no-server mode):** Tables > Edit tables > **+ Several**. Pick a name, a start number, how many and the seats; it shows the names it will make (T1 ... T12) and refuses the whole batch if any name already exists.

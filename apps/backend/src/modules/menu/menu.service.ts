@@ -9,7 +9,7 @@ import type {
   MenuItemDto,
   MenuItemPauseDto,
   ModifierGroupDto,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { AuditService } from '../../audit/audit.service';
 import { BranchTimeService } from '../../common/services/branch-time.service';
 import { nextLocalTime } from '../../common/time';

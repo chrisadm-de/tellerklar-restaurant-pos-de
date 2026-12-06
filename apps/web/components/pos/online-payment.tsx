@@ -20,13 +20,13 @@ import { fromMinorUnits } from "@/lib/money-units";
 
 declare global {
   interface Window {
-    OrderRestroNative?: { openExternal?: (url: string) => void };
+    TellerKlarNative?: { openExternal?: (url: string) => void };
   }
 }
 
 /** In the Android app the page opens in the phone's browser; elsewhere in a new tab. */
 function openPaymentPage(url: string) {
-  const native = typeof window === "undefined" ? undefined : window.OrderRestroNative;
+  const native = typeof window === "undefined" ? undefined : window.TellerKlarNative;
   if (native?.openExternal) native.openExternal(url);
   else window.open(url, "_blank", "noopener,noreferrer");
 }

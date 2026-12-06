@@ -5,7 +5,7 @@ TellerKlar is open-source restaurant software that each restaurant hosts on its 
 **Demo server for reviewers:** the address is given in the Play Console / App Store Connect review form (App access), not here.
 
 1. Open the app. On the connect screen enter the demo server address from the review form and tap Connect.
-2. Sign in as the manager: `reviewer@orderrestro.nodedr.com` / (password supplied in the review form).
+2. Sign in as the manager: `reviewer@tellerklar.nodedr.com` / (password supplied in the review form).
 3. Rider sign-in: phone number `9000000001` / (password in the review form). The rider screen shows deliveries; tap the toggle to go online (asks for location).
 4. Account deletion: user menu (top right) > Delete my account.
 

@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 set -a; . ./.env; set +a
 IMG=ghcr.io/chrisadm-de/tellerklar
-N=orderrestro-demo
+N=tellerklar-demo
 docker network inspect $N >/dev/null 2>&1 || docker network create $N >/dev/null
 docker volume inspect $N-pg >/dev/null 2>&1 || docker volume create $N-pg >/dev/null
 docker rm -f $N-web $N-backend >/dev/null 2>&1 || true

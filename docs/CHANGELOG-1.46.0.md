@@ -1,4 +1,4 @@
-# OrderRestro 1.46.0
+# TellerKlar 1.46.0
 
 Server release. Update straight from 1.45.0. Three additive database migrations (menu item pause, sync review and devices, uploads backup hash); nothing existing is changed or removed.
 

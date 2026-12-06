@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useState } from "react";
-import type { MenuItemPauseDto } from "@nodedr-restaurant/types";
+import type { MenuItemPauseDto } from "@tellerklar-restaurant/types";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";

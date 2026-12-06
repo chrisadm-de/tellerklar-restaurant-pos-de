@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
-import type { SessionUser } from "@nodedr-restaurant/types";
+import type { SessionUser } from "@tellerklar-restaurant/types";
 import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -73,12 +73,12 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(true);
   useEffect(() => {
     let v = true;
-    try { v = localStorage.getItem("orderrestro.sidebar.collapsed") !== "0"; } catch { /* storage blocked */ }
+    try { v = localStorage.getItem("tellerklar.sidebar.collapsed") !== "0"; } catch { /* storage blocked */ }
     const t = setTimeout(() => setCollapsed(v), 0);
     return () => clearTimeout(t);
   }, []);
   const expanded = !collapsed;
-  const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem("orderrestro.sidebar.collapsed", n ? "1" : "0"); } catch { /* storage blocked */ } return n; });
+  const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem("tellerklar.sidebar.collapsed", n ? "1" : "0"); } catch { /* storage blocked */ } return n; });
   const { branchId: shellBranch } = useBranch();
   const { data: shellDisplay } = useDisplaySettings(shellBranch);
 

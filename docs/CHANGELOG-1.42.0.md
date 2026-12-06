@@ -1,4 +1,4 @@
-# OrderRestro 1.42.0
+# TellerKlar 1.42.0
 
 **New**
 - **Customer dues.** Customers → Customer dues lists every open bill with a named customer: what is owed, what was paid, the payment history, with filters for status, customer and date. Record a later payment against a specific bill, or open a prefilled WhatsApp reminder for staff to review and send. See `docs/CUSTOMER-DUES.md`.

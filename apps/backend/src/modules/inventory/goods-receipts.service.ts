@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { GoodsReceiptDto } from '@nodedr-restaurant/types';
+import type { GoodsReceiptDto } from '@tellerklar-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { round3, round4 } from '../../common/money';
 

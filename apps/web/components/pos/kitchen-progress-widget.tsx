@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
-import type { KotStatusDto } from "@nodedr-restaurant/types";
+import type { KotStatusDto } from "@tellerklar-restaurant/types";
 import { ChefHat, RefreshCw } from "lucide-react";
 import { useKdsProgress } from "@/hooks/use-kds";
 import { cn } from "@/lib/utils";

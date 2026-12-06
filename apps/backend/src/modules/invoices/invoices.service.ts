@@ -16,13 +16,13 @@ import type {
   InvoiceDto,
   InvoiceListQueryDto,
   InvoiceCustomerBillingDto,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import {
   invoiceLineTotals,
   invoiceTaxBreakdown,
   invoiceTotals,
   isValidDeVatId,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FiskaltrustDeService } from '../fiskaltrust-de/fiskaltrust-de.service';
 import { EmailService } from '../email/email.service';

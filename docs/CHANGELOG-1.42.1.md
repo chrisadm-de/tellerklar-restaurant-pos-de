@@ -1,4 +1,4 @@
-# OrderRestro 1.42.1
+# TellerKlar 1.42.1
 
 A safety and reliability release. No database migration; update as usual.
 

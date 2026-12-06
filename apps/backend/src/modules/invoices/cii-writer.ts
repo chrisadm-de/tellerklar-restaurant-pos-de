@@ -11,8 +11,8 @@
 // InvoiceCurrencyCode → PaymentMeans → ApplicableTradeTax → PaymentTerms →
 // Summation). BT references are EN 16931 business terms.
 
-import type { InvoiceDto } from '@nodedr-restaurant/types';
-import { round2 } from '@nodedr-restaurant/types';
+import type { InvoiceDto } from '@tellerklar-restaurant/types';
+import { round2 } from '@tellerklar-restaurant/types';
 
 /** Seller details needed on every invoice (BT-27..BT-40, BT-31). */
 export interface CiiSeller {

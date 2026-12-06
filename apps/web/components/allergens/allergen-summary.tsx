@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import { currentAllergenSummary } from "@nodedr-restaurant/types";
+import { currentAllergenSummary } from "@tellerklar-restaurant/types";
 import { AlertTriangle, FileText } from "lucide-react";
-import type { AllergenSummary as Summary } from "@nodedr-restaurant/types";
+import type { AllergenSummary as Summary } from "@tellerklar-restaurant/types";
 import { useI18n } from "@/lib/i18n/context";
 
 export const ALLERGEN_STATE_LABELS = { PRESENT: "Contains", MAY_CONTAIN: "May contain", DECLARED_ABSENT: "Declared absent", UNKNOWN: "Unknown" } as const;

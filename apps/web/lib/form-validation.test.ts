@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loginSchema, registerSchema } from "@nodedr-restaurant/types";
+import { loginSchema, registerSchema } from "@tellerklar-restaurant/types";
 import { formResolver } from "./form-validation.ts";
 
 const options = { fields: {}, shouldUseNativeValidation: false };

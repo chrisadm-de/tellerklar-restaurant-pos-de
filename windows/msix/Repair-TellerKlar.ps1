@@ -1,20 +1,20 @@
 <#
 .SYNOPSIS
-  Rebuilds OrderRestro's program files on this PC. Your restaurant data is kept.
+  Rebuilds TellerKlar's program files on this PC. Your restaurant data is kept.
 
 .DESCRIPTION
-  Use this when OrderRestro opens to a blank window or stays on "Starting the backend".
+  Use this when TellerKlar opens to a blank window or stays on "Starting the backend".
 
-  OrderRestro keeps two separate things on the PC:
+  TellerKlar keeps two separate things on the PC:
     * its program files (a working copy of the server: Node, PostgreSQL programs, backend, web app) in
-      ...\OrderRestro\server\server-runtime   <- this script deletes and rebuilds ONLY this
+      ...\TellerKlar\server\server-runtime   <- this script deletes and rebuilds ONLY this
     * your data: the database (pgdata), uploaded files (uploads), settings (config.json, backend.env,
       pg-password.txt)   <- this script never reads, moves or deletes any of it
 
-  Steps: close OrderRestro, stop its database cleanly, delete the program-files copy, and mark the next start
-  to check every file. Then open OrderRestro again: it recreates the copy from the installed package (a few minutes).
+  Steps: close TellerKlar, stop its database cleanly, delete the program-files copy, and mark the next start
+  to check every file. Then open TellerKlar again: it recreates the copy from the installed package (a few minutes).
 
-  Usually started through Repair-OrderRestro.cmd (double-click). Needs no administrator rights.
+  Usually started through Repair-TellerKlar.cmd (double-click). Needs no administrator rights.
 #>
 [CmdletBinding()]
 param([switch]$NoPause)
@@ -27,18 +27,18 @@ function Wait-Exit([int]$code) {
 }
 
 try {
-    # Windows may keep an app's files under its own package folder instead of %LOCALAPPDATA%\OrderRestro.
-    $roots = @(Join-Path $env:LOCALAPPDATA 'OrderRestro\server')
+    # Windows may keep an app's files under its own package folder instead of %LOCALAPPDATA%\TellerKlar.
+    $roots = @(Join-Path $env:LOCALAPPDATA 'TellerKlar\server')
     $pkgRoot = Join-Path $env:LOCALAPPDATA 'Packages'
     if (Test-Path $pkgRoot) {
-        $roots += Get-ChildItem $pkgRoot -Directory -Filter '*OrderRestro*' -ErrorAction SilentlyContinue |
-            ForEach-Object { Join-Path $_.FullName 'LocalCache\Local\OrderRestro\server' }
+        $roots += Get-ChildItem $pkgRoot -Directory -Filter '*TellerKlar*' -ErrorAction SilentlyContinue |
+            ForEach-Object { Join-Path $_.FullName 'LocalCache\Local\TellerKlar\server' }
     }
     $roots = $roots | Where-Object { (Test-Path (Join-Path $_ 'pgdata')) -or (Test-Path (Join-Path $_ 'server-runtime')) } | Select-Object -Unique
-    if (-not $roots) { throw 'OrderRestro has not been started on this PC yet, so there is nothing to repair.' }
+    if (-not $roots) { throw 'TellerKlar has not been started on this PC yet, so there is nothing to repair.' }
 
-    Write-Host 'Closing OrderRestro...'
-    Get-Process -Name 'OrderRestro' -ErrorAction SilentlyContinue | Stop-Process -Force
+    Write-Host 'Closing TellerKlar...'
+    Get-Process -Name 'TellerKlar' -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep -Seconds 2
 
     foreach ($root in $roots) {
@@ -63,14 +63,14 @@ try {
             Write-Host '  deleting the program-files copy (server-runtime)...'
             # cmd's rd handles paths past 260 characters, which PowerShell's Remove-Item can trip over.
             & cmd.exe /c rd /s /q "\\?\$runtime" 2>&1 | Out-Null
-            if (Test-Path $runtime) { throw "Could not delete $runtime. Restart the PC and run this repair again before opening OrderRestro." }
+            if (Test-Path $runtime) { throw "Could not delete $runtime. Restart the PC and run this repair again before opening TellerKlar." }
         }
         Remove-Item (Join-Path $root 'runtime.version') -Force -ErrorAction SilentlyContinue
         Set-Content -Path (Join-Path $root 'repair-requested.flag') -Value (Get-Date -Format o)
     }
 
     Write-Host ''
-    Write-Host 'Done. Open OrderRestro now. The first start rebuilds the program files (2 to 5 minutes);' -ForegroundColor Green
+    Write-Host 'Done. Open TellerKlar now. The first start rebuilds the program files (2 to 5 minutes);' -ForegroundColor Green
     Write-Host 'leave the window open. Your database, restaurant records and uploaded files were not touched.' -ForegroundColor Green
     Wait-Exit 0
 }

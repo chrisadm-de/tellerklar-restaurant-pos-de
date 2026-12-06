@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: nodedr-restaurant-postgres
+    container_name: tellerklar-restaurant-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: nodedr
@@ -31,7 +31,7 @@ services:
     # the in-app "Update now" button (see the `updater` service below) pulls
     # the published image of a newer version under it.
     image: ghcr.io/chrisadm-de/tellerklar-backend:${APP_VERSION:-dev}
-    container_name: nodedr-restaurant-backend
+    container_name: tellerklar-restaurant-backend
     restart: unless-stopped
     environment:
       DATABASE_URL: "postgresql://nodedr:${POSTGRES_PASSWORD:-nodedr_dev_pw}@postgres:5432/nodedr_restaurant"
@@ -76,7 +76,7 @@ services:
       # these). Uncomment for a headless/CasaOS-style deployment that
       # configures backups purely from env vars instead.
       # S3_BACKUP_ENDPOINT: "https://s3.example.com"
-      # S3_BACKUP_BUCKET: "orderrestro-backups"
+      # S3_BACKUP_BUCKET: "tellerklar-backups"
       # S3_BACKUP_ACCESS_KEY_ID: ""
       # S3_BACKUP_SECRET_ACCESS_KEY: ""
       # S3_BACKUP_REGION: "auto"
@@ -129,7 +129,7 @@ services:
         # build ARG, not a runtime env (see apps/web/Dockerfile comment).
         BACKEND_URL: "http://backend:4000"
     image: ghcr.io/chrisadm-de/tellerklar-web:${APP_VERSION:-dev}
-    container_name: nodedr-restaurant-web
+    container_name: tellerklar-restaurant-web
     restart: unless-stopped
     ports:
       - "${HOST_PORT:-1995}:3000"
@@ -148,11 +148,11 @@ services:
     build:
       context: ./updater
     image: ghcr.io/chrisadm-de/tellerklar-updater:latest
-    container_name: nodedr-restaurant-updater
+    container_name: tellerklar-restaurant-updater
     restart: unless-stopped
     environment:
       UPDATER_TOKEN: "${UPDATER_TOKEN:?set UPDATER_TOKEN in .env (openssl rand -hex 32)}"
-      TARGET_CONTAINERS: "nodedr-restaurant-backend,nodedr-restaurant-web"
+      TARGET_CONTAINERS: "tellerklar-restaurant-backend,tellerklar-restaurant-web"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
 

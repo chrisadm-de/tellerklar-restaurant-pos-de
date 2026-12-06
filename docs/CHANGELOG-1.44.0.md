@@ -1,4 +1,4 @@
-# OrderRestro 1.44.0
+# TellerKlar 1.44.0
 
 Server release. Update straight from 1.42.2 (the Android 1.43.0 app works unchanged). One additive database migration.
 

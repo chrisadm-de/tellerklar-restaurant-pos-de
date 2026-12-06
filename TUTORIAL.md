@@ -1,4 +1,4 @@
-# OrderRestro tutorial
+# TellerKlar tutorial
 
 Get from zero to your first UPI-paid order in about ten minutes, then set up staff, stock and accounts. Screenshots use fictional demo data.
 
@@ -18,7 +18,7 @@ Or from a clone:
 
 ```bash
 git clone https://github.com/Raktim94/nodedr-restaurant-pos.git
-cd nodedr-restaurant-pos
+cd tellerklar-restaurant-pos
 ./install.sh
 ```
 
@@ -117,7 +117,7 @@ The till works on a phone too:
 
 ## 5. Get paid with UPI
 
-OrderRestro builds a standard UPI payment link for the **exact amount due**. There is nothing to type in the customer's app, and no payment-gateway fees.
+TellerKlar builds a standard UPI payment link for the **exact amount due**. There is nothing to type in the customer's app, and no payment-gateway fees.
 
 ### Set up
 
@@ -270,7 +270,7 @@ Reports go out at 06:00 branch time: daily covers yesterday, weekly goes on Mond
 | **Settings → Audit log** | Who did what, and when. Export it to Excel, PDF or CSV. Entries are permanent: nobody, admins included, can edit or delete them. |
 | **Settings → Backup** | Schedule and restore backups. Test a restore before you need one. |
 | **Settings → Security** | Two-factor sign-in and recovery codes. |
-| **Settings → API keys, Webhooks** | Let other systems talk to OrderRestro. |
+| **Settings → API keys, Webhooks** | Let other systems talk to TellerKlar. |
 | **Settings → Updates** | Check for a new version. |
 
 <table>
@@ -300,7 +300,7 @@ Reports go out at 06:00 branch time: daily covers yesterday, weekly goes on Mond
 
 ## 12. Connect other systems
 
-OrderRestro has a REST API (`/api/v1`, docs at `/api/docs`), API keys, webhooks and an MCP server. See [docs/integrations-api.md](docs/integrations-api.md).
+TellerKlar has a REST API (`/api/v1`, docs at `/api/docs`), API keys, webhooks and an MCP server. See [docs/integrations-api.md](docs/integrations-api.md).
 
 ## Troubleshooting
 
@@ -331,4 +331,4 @@ Questions or bugs: [open an issue](https://github.com/Raktim94/nodedr-restaurant
 
 ---
 
-<sub>OrderRestro is developed by [NodeDR Infotech Private Limited](https://www.nodedr.com/) · [nodedr.com](https://www.nodedr.com/)</sub>
+<sub>TellerKlar is developed by [NodeDR Infotech Private Limited](https://www.nodedr.com/) · [nodedr.com](https://www.nodedr.com/)</sub>

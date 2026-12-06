@@ -6,13 +6,13 @@
 # Downloads the .deb for the latest release from GitHub, checks its SHA-256, makes sure Docker and Docker Compose
 # are present, and installs the package with apt. The package starts TellerKlar under systemd (it runs in Docker)
 # and it is then available at http://localhost:1995.
-# Pin a version:  curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/packaging/deb/install-linux.sh | sudo ORDERRESTRO_VERSION=X.Y.Z bash
+# Pin a version:  curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/packaging/deb/install-linux.sh | sudo TELLERKLAR_VERSION=X.Y.Z bash
 # Read it first:  curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/packaging/deb/install-linux.sh | less
-# Use a file you already downloaded (it must sit next to its .sha256):  sudo DEB_FILE=./nodedr-orderrestro_X.Y.Z_amd64.deb bash install-linux.sh
+# Use a file you already downloaded (it must sit next to its .sha256):  sudo DEB_FILE=./tellerklar_X.Y.Z_amd64.deb bash install-linux.sh
 set -euo pipefail
 
 REPO="chrisadm-de/tellerklar-restaurant-pos-de"
-PKG="nodedr-orderrestro"
+PKG="tellerklar"
 say() { printf '\033[1;34m==>\033[0m %s\n' "$1"; }
 die() { printf '\033[1;31mERROR:\033[0m %s\n' "$1" >&2; exit 1; }
 
@@ -45,19 +45,19 @@ fi
 systemctl enable --now docker >/dev/null 2>&1 || true
 docker compose version >/dev/null 2>&1 || die "Docker Compose is still unavailable. See https://docs.docker.com/engine/install/ and run this again."
 
-WORK="$(mktemp -d /var/tmp/nodedr-orderrestro-install.XXXXXX)"; chmod 0755 "$WORK"; trap 'rm -rf "$WORK"' EXIT
+WORK="$(mktemp -d /var/tmp/tellerklar-install.XXXXXX)"; chmod 0755 "$WORK"; trap 'rm -rf "$WORK"' EXIT
 if [ -n "${DEB_FILE:-}" ]; then
   [ -f "$DEB_FILE" ] || die "DEB_FILE '$DEB_FILE' does not exist."
   FILE="$(basename "$DEB_FILE")"; cp "$DEB_FILE" "$WORK/$FILE"
   [ -f "$DEB_FILE.sha256" ] && cp "$DEB_FILE.sha256" "$WORK/$FILE.sha256" || die "Put $FILE.sha256 next to the file so it can be verified."
 else
-  VERSION="${ORDERRESTRO_VERSION:-}"
+  VERSION="${TELLERKLAR_VERSION:-}"
   if [ -z "$VERSION" ]; then
     say "Finding the latest release"
     # The /releases/latest redirect has no API rate limit (shared networks get HTTP 403 from api.github.com); the API is the fallback.
     VERSION="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/v\{0,1\}||p' || true)"
     [ -n "$VERSION" ] || VERSION="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)"
-    [ -n "$VERSION" ] || die "Could not determine the latest version. Set ORDERRESTRO_VERSION, for example ORDERRESTRO_VERSION=1.8.1."
+    [ -n "$VERSION" ] || die "Could not determine the latest version. Set TELLERKLAR_VERSION, for example TELLERKLAR_VERSION=1.8.1."
   fi
   VERSION="${VERSION#v}"
   FILE="${PKG}_${VERSION}_${ARCH}.deb"

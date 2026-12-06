@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { allergenSettingsSchema } from "@nodedr-restaurant/types";
+import { allergenSettingsSchema } from "@tellerklar-restaurant/types";
 import { allergenSettingsErrorKey } from "./allergen-settings-error.ts";
 import { signupErrorKey } from "./signup-error.ts";
 import { LOCALES } from "./i18n/locales.ts";

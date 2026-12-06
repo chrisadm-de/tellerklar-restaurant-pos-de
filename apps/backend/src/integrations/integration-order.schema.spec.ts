@@ -1,7 +1,7 @@
 import {
   createIntegrationOrderSchema,
   integrationIdempotencyKeySchema,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 
 const valid = {
   type: 'DELIVERY',

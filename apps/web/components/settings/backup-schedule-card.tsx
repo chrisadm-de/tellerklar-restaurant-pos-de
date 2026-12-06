@@ -1,6 +1,6 @@
 "use client";
 
-import type { BackupSchedule } from "@nodedr-restaurant/types";
+import type { BackupSchedule } from "@tellerklar-restaurant/types";
 import { CalendarClock, ChevronDown, Clock3, Eye, Globe2, Pencil } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";

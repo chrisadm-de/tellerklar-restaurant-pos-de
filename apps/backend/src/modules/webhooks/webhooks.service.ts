@@ -298,9 +298,9 @@ export class WebhooksService {
         netOptionsFromEnv(),
       );
       statusCode = await this.post(target, body, {
-        'X-OrderRestro-Event': d.event,
-        'X-OrderRestro-Delivery': d.id,
-        'X-OrderRestro-Signature': signPayload(
+        'X-TellerKlar-Event': d.event,
+        'X-TellerKlar-Delivery': d.id,
+        'X-TellerKlar-Signature': signPayload(
           secret,
           body,
           Math.floor(Date.now() / 1000),

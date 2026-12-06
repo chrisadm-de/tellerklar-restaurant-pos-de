@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import type { SessionUser } from "@nodedr-restaurant/types";
+import type { SessionUser } from "@tellerklar-restaurant/types";
 import { hasPermission } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
@@ -12,7 +12,7 @@ import { useNavBadges } from "@/hooks/use-nav-badges";
 import { NavDot } from "./nav-dot";
 import { NAV_GROUPS, NAV_ITEMS, type NavItem } from "./nav-items";
 
-const KEY = "orderrestro.nav.open";
+const KEY = "tellerklar.nav.open";
 
 function readOpen(): string[] {
   try {

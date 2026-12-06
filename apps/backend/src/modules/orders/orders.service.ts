@@ -21,7 +21,7 @@ import {
   type SessionUser,
   type UpdateOrderDto,
   type UpdateOrderItemDto,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { AuditService } from '../../audit/audit.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { GiftCardsService } from '../gift-cards/gift-cards.service';
@@ -50,7 +50,7 @@ import {
   settlePayments,
   type Bill,
 } from './settlement';
-import type { SplitOrderDto, TaxMode } from '@nodedr-restaurant/types';
+import type { SplitOrderDto, TaxMode } from '@tellerklar-restaurant/types';
 import {
   adjustOnlinePrice,
   type OnlinePriceAdjust,

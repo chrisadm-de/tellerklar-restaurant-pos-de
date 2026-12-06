@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AllergenRevisionDto, AllergenReviewDto, AllergenSettingsDto, AllergenSourceDto, AllergenSummary } from "@nodedr-restaurant/types";
+import type { AllergenRevisionDto, AllergenReviewDto, AllergenSettingsDto, AllergenSourceDto, AllergenSummary } from "@tellerklar-restaurant/types";
 import { api } from "@/lib/api";
 
 export interface AllergenSettings { enabled: boolean; version: string; reference: string; catalog: { code: string; name: string }[] }

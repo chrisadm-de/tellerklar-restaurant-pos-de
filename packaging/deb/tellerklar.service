@@ -1,0 +1,16 @@
+[Unit]
+Description=TellerKlar (Docker Compose)
+Documentation=https://github.com/chrisadm-de/tellerklar-restaurant-pos-de
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=900
+ExecStart=/usr/bin/docker compose --project-name tellerklar --env-file /etc/tellerklar/tellerklar.env -f /usr/lib/tellerklar/docker-compose.yml up -d --remove-orphans
+ExecStop=/usr/bin/docker compose --project-name tellerklar --env-file /etc/tellerklar/tellerklar.env -f /usr/lib/tellerklar/docker-compose.yml down
+
+[Install]
+WantedBy=multi-user.target

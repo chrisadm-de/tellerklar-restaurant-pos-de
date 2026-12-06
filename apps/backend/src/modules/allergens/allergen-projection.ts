@@ -1,4 +1,4 @@
-import type { AllergenSummary } from '@nodedr-restaurant/types';
+import type { AllergenSummary } from '@tellerklar-restaurant/types';
 
 type MenuShape = {
   id: string;

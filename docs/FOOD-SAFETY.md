@@ -1,7 +1,7 @@
-# Allergy and food-safety information: what OrderRestro does today
+# Allergy and food-safety information: what TellerKlar does today
 
 Updated 2026-12-01 with the optional allergen declaration workflow. This page says what exists, what was fixed, and what is **not** built. It is not legal or
-food-safety advice. OrderRestro does not make a restaurant HACCP-certified, allergen-safe or legally compliant, and
+food-safety advice. TellerKlar does not make a restaurant HACCP-certified, allergen-safe or legally compliant, and
 nothing in it should be presented to guests as a guarantee. Requirements differ by country, region and business
 type; check them with your local food-safety authority.
 

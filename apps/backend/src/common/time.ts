@@ -3,7 +3,7 @@
 // 05:30 local, which would split an evening's sales across two report days.
 
 import { BadRequestException } from '@nestjs/common';
-import { timezoneSchema } from '@nodedr-restaurant/types';
+import { timezoneSchema } from '@tellerklar-restaurant/types';
 
 /** Time zone used for reading older restaurants that could store free-text settings. */
 export function storedTimeZone(value: string): string {

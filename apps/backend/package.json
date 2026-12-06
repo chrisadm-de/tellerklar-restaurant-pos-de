@@ -1,7 +1,7 @@
 {
-  "name": "@nodedr-restaurant/backend",
+  "name": "@tellerklar-restaurant/backend",
   "version": "0.0.1",
-  "description": "Nodedr OrderRestro API",
+  "description": "TellerKlar API",
   "author": "Raktim Ranjit <mail@raktimranjit.com> (https://github.com/Raktim94)",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -39,7 +39,7 @@
     "@nestjs/swagger": "^8.1.1",
     "@nestjs/throttler": "^6.7.0",
     "@nestjs/websockets": "^11.2.6",
-    "@nodedr-restaurant/types": "workspace:*",
+    "@tellerklar-restaurant/types": "workspace:*",
     "@prisma/client": "^6.19.3",
     "archiver": "^7.0.1",
     "bcrypt": "^6.0.0",

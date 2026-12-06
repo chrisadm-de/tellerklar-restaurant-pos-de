@@ -11,7 +11,7 @@
 
 <img src="apps/web/public/logo.png" alt="TellerKlar logo" width="120">
 
-<img src="docs/orderrestro-cover.jpg" alt="Illustrative evening scene in an independent restaurant" width="100%">
+<img src="docs/tellerklar-cover.jpg" alt="Illustrative evening scene in an independent restaurant" width="100%">
 
 **Open-source, self-hosted restaurant POS & management system** — billing
 with **UPI QR payments**, tables, kitchen display (KDS), reservations,
@@ -329,7 +329,7 @@ management tools with **56 screenshots of the app**.
 <p align="center">
   <a href="./TUTORIAL.md"><strong>Open the complete tutorial →</strong></a>
   &nbsp; · &nbsp;
-  <a href="./docs/orderrestro-user-manual.pdf">Download the user manual</a>
+  <a href="./docs/tellerklar-user-manual.pdf">Download the user manual</a>
 </p>
 
 ## Screenshots
@@ -423,12 +423,12 @@ Postgres over the originally-specced SQLite — is in
 curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/packaging/deb/install-linux.sh | sudo bash
 ```
 
-Installs the `nodedr-orderrestro` .deb (runs in Docker; installs Docker if
+Installs the `tellerklar` .deb (runs in Docker; installs Docker if
 missing) and pulls this fork's images. TellerKlar opens on port 1995. Direct
 downloads and checksums are on this fork's
 [releases page](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/releases).
 
-The package keeps the name `nodedr-orderrestro` so an existing install upgrades
+The package keeps the name `tellerklar` so an existing install upgrades
 in place instead of appearing as a second product.
 
 ### Installing Docker
@@ -498,7 +498,7 @@ git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git
 cd tellerklar-restaurant-pos-de
 cp .env.example .env        # edit JWT_SECRET / POSTGRES_PASSWORD for anything beyond local dev
 docker compose up -d --build
-docker exec nodedr-restaurant-backend npx ts-node prisma/seed.ts   # optional: demo data + login; upsert-based, safe to re-run
+docker exec tellerklar-restaurant-backend npx ts-node prisma/seed.ts   # optional: demo data + login; upsert-based, safe to re-run
 ```
 
 ### Local dev (no Docker for the apps)
@@ -510,7 +510,7 @@ service from Docker Compose).
 pnpm install
 docker compose up -d postgres
 cp apps/backend/.env.example apps/backend/.env   # point DATABASE_URL at your Postgres
-pnpm --filter @nodedr-restaurant/types build
+pnpm --filter @tellerklar-restaurant/types build
 (cd apps/backend && pnpm exec prisma migrate dev && pnpm exec prisma db seed)
 pnpm dev   # runs backend (:4001) and web (:1995) together via Turborepo
 ```
@@ -544,7 +544,7 @@ docker compose up -d --build
 ```bash
 git pull
 pnpm install
-pnpm --filter @nodedr-restaurant/types build
+pnpm --filter @tellerklar-restaurant/types build
 cd apps/backend && npx prisma migrate dev && cd ../..
 pnpm dev
 ```
@@ -577,7 +577,7 @@ docs/           Screenshots and supplementary docs
 | [`docs/verifactu.md`](./docs/verifactu.md) | Spain VERI*FACTU: chained invoice records, QR on the 80 mm receipt and AEAT reporting. Implemented, not certified; what is and is not verified |
 | [`docs/IMPORT.md`](./docs/IMPORT.md) | Bulk-import the menu and ingredients from CSV: columns, matching rules, example files |
 | [`SECURITY-AUDIT-REPORT.md`](./SECURITY-AUDIT-REPORT.md) | Full Critical/High/Medium/Low security audit findings + fixes, and Windows/MSIX Store-readiness status (what's verified vs. not tested) |
-| [`docs/staff-access-tutorial.html`](./docs/staff-access-tutorial.html) ([PDF](./docs/staff-access-tutorial.pdf)) | Departments, per-person access exceptions, invoice-text reading, and install steps for every platform |
+| [`docs/staff-access-tutorial.html`](./docs/staff-access-tutorial.html) (PDF folgt — neues Dokument noch zu erstellen) | Departments, per-person access exceptions, invoice-text reading, and install steps for every platform |
 | [`docs/KIOSK-AND-KDS.md`](./docs/KIOSK-AND-KDS.md) | Customer self-service kiosk and kitchen-display (KDS) tablet setup: URL/launch, Android notes, printer/scanner status, tests |
 | [`docs/integrations-api.md`](./docs/integrations-api.md) | MCP server (for AI clients) and the public integration REST API (for an external website's backend) — auth, endpoints, examples |
 
@@ -669,7 +669,7 @@ See [`MAINTAINERS.md`](./MAINTAINERS.md) for upstream project maintainers and
 
 ## Background
 
-Read the [upstream case study](https://www.raktimranjit.com/projects/orderrestro)
+Read the [upstream case study](https://www.raktimranjit.com/projects/tellerklar)
 for the product background and design decisions.
 
 Upstream maintainer: [Raktim Ranjit](https://www.raktimranjit.com/) ·

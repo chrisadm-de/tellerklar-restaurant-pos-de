@@ -1,4 +1,4 @@
-import { permissionSatisfied } from '@nodedr-restaurant/types';
+import { permissionSatisfied } from '@tellerklar-restaurant/types';
 import {
   effectivePermissions,
   type PermissionSource,

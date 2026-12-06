@@ -7,7 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   permissionSatisfied,
   type SessionUser,
-} from '@nodedr-restaurant/types';
+} from '@tellerklar-restaurant/types';
 import { BranchAccessService } from '../common/services/branch-access.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { McpToolsBuilder, Args } from '../mcp/mcp-tools.builder';

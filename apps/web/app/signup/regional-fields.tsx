@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { COUNTRY_CODES, TAX_REGIMES, type RegisterDto, type TaxRegime } from "@nodedr-restaurant/types";
+import { COUNTRY_CODES, TAX_REGIMES, type RegisterDto, type TaxRegime } from "@tellerklar-restaurant/types";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { countryOptions } from "@/lib/countries";

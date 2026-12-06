@@ -1,6 +1,6 @@
 "use client";
 
-import { registerSchema, type RegisterDto } from "@nodedr-restaurant/types";
+import { registerSchema, type RegisterDto } from "@tellerklar-restaurant/types";
 import { useSetupStatus } from "@/hooks/use-setup-status";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";

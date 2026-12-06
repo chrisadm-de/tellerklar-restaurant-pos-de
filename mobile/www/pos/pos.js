@@ -406,7 +406,7 @@ function cancelOrderSheet() {
 }
 
 // ----------------------------------------------------------------- printing ---
-const PRINTER_KEY = 'orderrestro.btPrinter';
+const PRINTER_KEY = 'tellerklar.btPrinter';
 const savedPrinter = () => {
   try {
     return JSON.parse(localStorage.getItem(PRINTER_KEY) || 'null');
@@ -466,7 +466,7 @@ async function printBluetooth(bytes) {
 }
 
 async function printPdf(sale, opts) {
-  const upiSvg = opts.upiUri && window.OrderRestroQR ? await window.OrderRestroQR.svg(opts.upiUri, 240) : null;
+  const upiSvg = opts.upiUri && window.TellerKlarQR ? await window.TellerKlarQR.svg(opts.upiUri, 240) : null;
   const html = htmlReceipt(sale, S.snap, { provisional: opts.provisional, upiSvg });
   const np = plugins().NativePrinter;
   if (np) {
@@ -1554,9 +1554,9 @@ async function openPay() {
     // A retry corrects the saved record. Never prompt the guest to pay a second time.
     const upiRow = !savedSale && rows.find((r) => r.method === 'UPI');
     let qr = '';
-    if (upiRow && supportsUpi(S.snap.restaurant.currency) && S.snap.restaurant.upiVpa && window.OrderRestroQR) {
+    if (upiRow && supportsUpi(S.snap.restaurant.currency) && S.snap.restaurant.upiVpa && window.TellerKlarQR) {
       const amt = Number(upiRow.amount) || bill.total;
-      const svg = await window.OrderRestroQR.svg(upiLink({ vpa: S.snap.restaurant.upiVpa, name: S.snap.restaurant.upiPayeeName, amount: amt }), 240);
+      const svg = await window.TellerKlarQR.svg(upiLink({ vpa: S.snap.restaurant.upiVpa, name: S.snap.restaurant.upiPayeeName, amount: amt }), 240);
       qr = `<div class="qr" aria-label="UPI QR code">${svg}</div><p class="center mute">Ask the guest to scan, then confirm below when the payment shows on your phone.</p>`;
     } else if (upiRow) qr = '<div class="note">No UPI id is set for this restaurant. Take the UPI payment on your own phone and note the reference.</div>';
     if (finished || !panel.isConnected || stopPausedPayment()) return;
@@ -2181,7 +2181,7 @@ async function collectSheet(saleId, message, draft = {}) {
 // the server (lib/journal.js, each safe to resend).
 const fmtDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 const stamp = () => today(undefined, restaurantZone());
-const slug = () => String(S.snap.branch.name || 'orderrestro').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'orderrestro';
+const slug = () => String(S.snap.branch.name || 'tellerklar').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'tellerklar';
 const head = (title, back) => `<header><h2>${esc(title)}</h2><button class="x" data-close aria-label="Close">&times;</button></header>`;
 const METHOD_LABEL = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', OTHER: 'Other' };
 const paymentMethods = (currency) => Object.entries(METHOD_LABEL).filter(([method]) => method !== 'UPI' || supportsUpi(currency));
@@ -2658,7 +2658,7 @@ async function autoBackup(force = false) {
   try {
     const data = await readEverything();
     if (!force && !data.sales.length && !data.orders.length) return false; // nothing worth saving yet
-    const r = await np.saveBackup({ name: `orderrestro-auto-${slug()}-${day}.json`, prefix: 'orderrestro-auto-', text: backupJson(data), keep: 7 });
+    const r = await np.saveBackup({ name: `tellerklar-auto-${slug()}-${day}.json`, prefix: 'tellerklar-auto-', text: backupJson(data), keep: 7 });
     await kv.set('autoBackupDay', day);
     await kv.set('autoBackupInfo', { at: Date.now(), location: r.location, survivesUninstall: !!r.survivesUninstall });
     await kv.set('lastBackupAt', Date.now());
@@ -2849,7 +2849,7 @@ async function viewSync() {
     }
     await kv.del('snapshot');
     try {
-      localStorage.removeItem('orderrestro.standalone.ready');
+      localStorage.removeItem('tellerklar.standalone.ready');
     } catch {
       /* storage blocked */
     }

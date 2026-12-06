@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import type { SessionUser } from '@nodedr-restaurant/types';
+import type { SessionUser } from '@tellerklar-restaurant/types';
 import { AiService } from './ai.service';
 
 const user = { restaurantId: 'r1', permissions: [] } as unknown as SessionUser;

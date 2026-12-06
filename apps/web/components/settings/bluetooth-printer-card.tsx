@@ -12,13 +12,13 @@ import { toast } from "@/lib/toast";
 
 const subscribe = (cb: () => void) => {
   window.addEventListener("storage", cb);
-  window.addEventListener("orderrestro:printer", cb);
+  window.addEventListener("tellerklar:printer", cb);
   return () => {
     window.removeEventListener("storage", cb);
-    window.removeEventListener("orderrestro:printer", cb);
+    window.removeEventListener("tellerklar:printer", cb);
   };
 };
-const read = () => window.localStorage.getItem("orderrestro.btPrinter") ?? "";
+const read = () => window.localStorage.getItem("tellerklar.btPrinter") ?? "";
 
 /**
  * Settings > Printer, on a phone running the TellerKlar app: choose the paired
@@ -36,7 +36,7 @@ export function BluetoothPrinterCard() {
 
   const choose = async () => {
     const p = await chooseBtPrinter();
-    if (p) window.dispatchEvent(new Event("orderrestro:printer"));
+    if (p) window.dispatchEvent(new Event("tellerklar:printer"));
   };
 
   return (
@@ -84,7 +84,7 @@ export function BluetoothPrinterCard() {
             onClick={() => {
               saveBtPrinter(null);
               setNote(null);
-              window.dispatchEvent(new Event("orderrestro:printer"));
+              window.dispatchEvent(new Event("tellerklar:printer"));
             }}
           >
             {t("Forget")}

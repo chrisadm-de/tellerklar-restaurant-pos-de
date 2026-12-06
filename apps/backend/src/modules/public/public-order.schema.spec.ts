@@ -1,4 +1,4 @@
-import { publicOrderSchema } from '@nodedr-restaurant/types';
+import { publicOrderSchema } from '@tellerklar-restaurant/types';
 
 describe('public order schema', () => {
   const basket = {

@@ -7,7 +7,7 @@
  *   POST /v1/mydata/cancel            — Beleg stornieren (CancelInvoice bei myDATA)
  *   GET  /v1/mydata/receipt/:orderId  — Belegdaten für Bon-Druck abrufen
  *
- * License: AGPL-3.0-only (same as OrderRestro)
+ * License: AGPL-3.0-only (same as TellerKlar)
  */
 
 import {
@@ -20,7 +20,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
-import type { SessionUser } from '@nodedr-restaurant/types';
+import type { SessionUser } from '@tellerklar-restaurant/types';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { BranchAccessService } from '../../common/services/branch-access.service';

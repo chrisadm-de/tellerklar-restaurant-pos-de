@@ -1,4 +1,4 @@
-# Nodedr OrderRestro — Master Project Document
+# TellerKlar — Master Project Document (fork of Nodedr OrderRestro)
 
 > Start here. This file is the source of truth for scope, status, and decisions.
 > Companion docs: [`ARCHITECTURE.md`](./ARCHITECTURE.md) (tech stack + why),
@@ -7,7 +7,7 @@
 
 ## What this is
 
-**Nodedr OrderRestro** is a purpose-built, offline-first Restaurant Management
+**TellerKlar**, a fork of Nodedr OrderRestro, is a purpose-built, offline-first Restaurant Management
 System — not a retail POS reused for restaurants. Target venues: restaurants,
 cafés, coffee shops, bakeries, fast food, fine dining, bars, food courts,
 cloud kitchens, and multi-branch chains.
