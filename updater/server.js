@@ -16,6 +16,10 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 
 const SOCKET = process.env.DOCKER_SOCKET || '/var/run/docker.sock';
+// Fail closed: this process holds the Docker socket, so an empty token must
+// lock every endpoint rather than leave it open (authed() already denies when
+// the token is empty). No default value — a published default would be a
+// publicly known password.
 const TOKEN = process.env.UPDATER_TOKEN || '';
 const TARGETS = (process.env.TARGET_CONTAINERS || 'nodedr-restaurant-backend,nodedr-restaurant-web').split(',').map((s) => s.trim()).filter(Boolean);
 const PORT = Number(process.env.PORT || 8080);
@@ -27,6 +31,12 @@ function olderThan(a, b) {
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
   return false;
 }
+
+// A container running a non-semver tag (:dev from a local `up --build`, :edge
+// from CasaOS, :latest) has no comparable version. Moving it to a release is a
+// one-way conversion nobody asked for and, for :dev, silently replaces a local
+// build. Require the operator to opt in explicitly instead of guessing.
+const isPinned = (tag) => VERSION_RE.test(String(tag));
 
 const status = { state: 'idle', version: null, error: null, step: null };
 
@@ -164,9 +174,23 @@ async function run(version) {
       const down = plan.find((p) => olderThan(p.to, p.from));
       if (down) throw new Error(`Refusing to move ${down.name} from ${down.from} back to ${down.to}. Set UPDATER_ALLOW_DOWNGRADE=true to allow a rollback.`);
     }
+    // An unpinned current tag (:dev from a local build, :edge from CasaOS,
+    // :latest) cannot be compared, so the downgrade guard above silently
+    // returns false for it and the first update would rewrite a local build to
+    // a public release. Refuse unless the operator explicitly allows it.
+    if (process.env.UPDATER_ALLOW_UNPINNED !== 'true') {
+      const unpinned = plan.find((p) => !isPinned(p.from));
+      if (unpinned) throw new Error(`Refusing to convert ${unpinned.name} from unpinned tag '${unpinned.from}' to ${unpinned.to}; set UPDATER_ALLOW_UNPINNED=true to allow it.`);
+    }
     // Pull every image BEFORE touching a container. A missing web image must
     // not leave backend on the new version while web stays on the old one.
     for (const p of plan) await pull(p.repo, p.to);
+    // Nothing to replace when every container is already on the target tag —
+    // report that honestly instead of a green "done" after a no-op.
+    if (plan.every((p) => p.from === p.to)) {
+      Object.assign(status, { state: 'done', step: null });
+      return;
+    }
     status.state = 'restarting';
     const done = [];
     try {
@@ -214,6 +238,13 @@ const server = http.createServer((req, res) => {
       let version; try { version = JSON.parse(raw).version; } catch {}
       if (!VERSION_RE.test(String(version))) return send(400, { error: 'version must look like 1.2.3' });
       if (status.state === 'pulling' || status.state === 'restarting') return send(409, { error: 'update already running' });
+      // Claim the state synchronously: run() is fire-and-forget and only sets
+      // 'pulling' inside its async body, so two POSTs in the same tick would
+      // both pass the check above and start competing replace loops.
+      status.state = 'pulling';
+      status.version = version;
+      status.error = null;
+      status.step = 'preparing';
       run(version); // runs on after this response; the app restarts underneath it
       send(202, { status: 'started', version });
     });
@@ -223,4 +254,4 @@ const server = http.createServer((req, res) => {
 });
 
 if (require.main === module) server.listen(PORT, () => console.log(`updater listening on :${PORT}, managing ${TARGETS.join(', ')}`));
-module.exports = { splitImage, createBody, olderThan };
+module.exports = { splitImage, createBody, olderThan, isPinned };
