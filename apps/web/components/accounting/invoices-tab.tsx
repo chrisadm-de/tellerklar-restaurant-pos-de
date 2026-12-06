@@ -52,7 +52,7 @@ function IssueForm({ branchId, onIssued }: { branchId: string; onIssued?: () => 
       },
       {
         onSuccess: (inv) => {
-          show("success", `Invoice ${inv.invoiceNumber} issued (${formatCurrency(inv.grossTotal)}).`);
+          show("success", `Invoice ${inv.invoiceNumber} issued (${formatCurrency(inv.grossTotal, inv.currency)}).`);
           setF({ ...f, description: "", quantity: "1", unitNet: "", buyerReference: "" });
           onIssued?.();
         },
@@ -156,7 +156,7 @@ export function InvoicesTab({ branchId }: { branchId: string | null }) {
               </span>
               <span className="flex items-center gap-2">
                 <span className={inv.status === "PAID" ? "text-success" : inv.status === "CANCELLED" ? "text-destructive" : ""}>{inv.status}</span>
-                <span className="font-semibold">{formatCurrency(inv.grossTotal)}</span>
+                <span className="font-semibold">{formatCurrency(inv.grossTotal, inv.currency)}</span>
                 {inv.status === "ISSUED" && (
                   <Button size="sm" variant="outline" disabled={markPaid.isPending} onClick={() => markPaid.mutate(inv.id, { onError: (e) => toast.error(errMsg(e)) })}>
                     Mark paid
