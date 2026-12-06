@@ -414,7 +414,13 @@ export class AccountingService {
     return {
       businessDate: date,
       openingFloat,
+      // Kept for existing consumers (the UI labels it "net of cash refunds"):
+      // refunds are subtracted from gross cash sales exactly once, here.
       cashSales: round2(cashSales - cashRefunds),
+      // The two components of the line above, so nobody has to guess whether
+      // cashSales is gross or net when auditing or re-deriving expectedCash.
+      cashSalesGross: round2(cashSales),
+      cashRefunds: round2(cashRefunds),
       cashExpenses: round2(cashExpenses),
       payIns: round2(
         movements

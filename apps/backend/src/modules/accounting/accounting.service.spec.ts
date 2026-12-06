@@ -82,6 +82,24 @@ describe('AccountingService day windows', () => {
     expect(r.payouts).toBe(300);
     expect(r.expectedCash).toBe(1200);
   });
+
+  // Guards a reported "refund counted twice" bug that the code did not have:
+  // expectedCash() receives the GROSS cash sales and subtracts cash refunds
+  // once. Locking the arithmetic here stops a future "fix" from subtracting
+  // them a second time on the already-netted cashSales field.
+  it('subtracts cash refunds exactly once from expected cash', async () => {
+    const { svc, prisma } = setup();
+    prisma.payment.aggregate.mockResolvedValue({ _sum: { amount: 1000 } });
+    prisma.refund.aggregate.mockResolvedValue({ _sum: { amount: 200 } });
+    prisma.expense.aggregate.mockResolvedValue({ _sum: { amount: 100 } });
+    const r = await svc.closingPreview('b1', '2026-10-04', 50);
+    // 50 float + 1000 sales - 200 refunds - 100 expenses = 750
+    expect(r.expectedCash).toBe(750);
+    // The reported field is net; the components are exposed for auditing.
+    expect(r.cashSales).toBe(800);
+    expect(r.cashSalesGross).toBe(1000);
+    expect(r.cashRefunds).toBe(200);
+  });
 });
 
 describe('AccountingService reports', () => {
