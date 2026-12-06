@@ -81,6 +81,14 @@ jobs:
           if [ -z "$VERSION" ]; then
             VERSION="edge"
           fi
+          # :edge is the tag every CasaOS install tracks, so a manual run from a
+          # feature branch must never repoint it. A push to master is the only
+          # non-tag source allowed to move :edge; a dispatch with an empty
+          # version is an accident unless it targets master.
+          if [ "$VERSION" = "edge" ] && [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF" != "refs/heads/master" ]; then
+            echo "Refusing to publish :edge from $GITHUB_REF — pass a version, or dispatch from master." >&2
+            exit 1
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           # GHCR image paths must be lowercase.
           echo "owner=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"

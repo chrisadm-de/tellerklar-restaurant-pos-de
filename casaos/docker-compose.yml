@@ -197,7 +197,7 @@ x-casaos:
   index: /
   scheme: http
   port_map: "1995"
-  version: "1.39.2"
+  version: "1.47.8"
   update_at: "2026-12-05"
   release_notes:
     en_US: |-
