@@ -39,7 +39,7 @@
  * License: AGPL-3.0-only (same as OrderRestro)
  */
 
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -406,7 +406,19 @@ export class FiskaltrustDeService {
     }
 
     const saleTotal = Number(order.totalAmount);
-    const isFullRefund = refundAmount >= saleTotal - 0.005;
+    // A refund completes the reversal only when the CUMULATIVE refunded money
+    // (prior refunds + this one) reaches the sale total. Comparing this refund
+    // alone misclassifies the final slice of a series of partial refunds as a
+    // partial (it is the one that finishes the reversal) and wrongly flags a
+    // single refund as full when prior refunds already reversed part of the
+    // sale.
+    const priorRefunded = await tx.refund.aggregate({
+      where: { orderId, id: { not: refundId } },
+      _sum: { amount: true },
+    });
+    const refundedBefore = round2(Number(priorRefunded._sum.amount ?? 0));
+    const isFullRefund =
+      round2(refundedBefore + refundAmount) >= saleTotal - 0.005;
     const grossSum = round2(
       order.items.reduce((sum, i) => sum + Number(i.lineTotal), 0),
     );
@@ -425,9 +437,19 @@ export class FiskaltrustDeService {
     for (const item of order.items) {
       const vatRate = Number(item.taxRateSnapshot);
       const itemCase = chargeItemCase(vatRate);
-      // A line on a rate that has no German code cannot be fiscalised; the sale
-      // already logged that as bad master data, so skip instead of inventing one.
-      if (itemCase === undefined) continue;
+      // Same treatment as the sale builder: a rate outside the German table
+      // cannot carry a code, but the line itself must not disappear from the
+      // correction — dropping it would make the refund receipt total diverge
+      // from the money actually paid back, which the middleware rejects. The
+      // docs allow omitting ftChargeItemCase as a fallback; the sale already
+      // logged the bad article master data.
+      if (itemCase === undefined) {
+        this.logger.error(
+          `Refund item "${item.nameSnapshot ?? item.id}" carries VAT rate ${vatRate}%, which is not a German ` +
+            `(valid: ${[...GERMAN_VAT_RATES].sort((a, b) => a - b).join(', ')}%). ` +
+            'The line is included without a case value — fix the article master data.',
+        );
+      }
 
       let quantity: number;
       let amount: number;
@@ -459,7 +481,8 @@ export class FiskaltrustDeService {
         Amount: round2(amount),
         VATRate: vatRate,
         Position: position,
-        ftChargeItemCase: itemCase | ITEM_RETURN_FLAG,
+        ftChargeItemCase:
+          itemCase === undefined ? undefined : itemCase | ITEM_RETURN_FLAG,
       });
     }
 
@@ -475,6 +498,19 @@ export class FiskaltrustDeService {
     const chargeSum = round2(
       chargeItems.reduce((sum, ci) => sum + ci.Amount, 0),
     );
+    // Money-only partial refunds spread over lines can never drop below the
+    // refunded amount, but itemised returns after prior partial refunds can:
+    // the sale's own rounding drift lives on the lines. If the reversal lines
+    // do not add up to the refunded money, the middleware rejects the receipt;
+    // surface the imbalance here instead of burning a middleware round trip.
+    if (Math.abs(chargeSum - round2(refundAmount)) > 0.01) {
+      this.logger.error(
+        `Refund ${refundId}: Σ charge items (${chargeSum}) does not match the ` +
+          `refunded amount (${round2(refundAmount)}) — the receipt would fail ` +
+          'receipt validation. Check order ' +
+          `${order.orderNumber} for manual rounding drift.`,
+      );
+    }
     const payItems: FtPayItem[] = [
       {
         Description: String(method),
@@ -818,6 +854,24 @@ export class FiskaltrustDeService {
       });
     }
 
+    // Runtime twin of the Σ-test in the spec: charge and pay sums come from
+    // different sources (line totals vs tendered amounts), and a mismatch —
+    // from rounding drift or inconsistent checkout data — is only reported by
+    // the middleware after a full round trip that then burns retries. Name the
+    // imbalance at build time; the receipt still goes to the queue so the
+    // operator sees the middleware's own judgement too.
+    const chargeSum = round2(
+      chargeItems.reduce((sum, ci) => sum + ci.Amount, 0),
+    );
+    const paySum = round2(payItems.reduce((sum, pi) => sum + pi.Amount, 0));
+    if (Math.abs(chargeSum - paySum) > 0.01) {
+      this.logger.error(
+        `buildItems Σ mismatch: charge items ${chargeSum} vs pay items ${paySum} — ` +
+          'the middleware will reject this receipt on receipt validation. ' +
+          "Check the order's line totals, discounts and payments for drift.",
+      );
+    }
+
     return { chargeItems, payItems };
   }
 
@@ -1091,6 +1145,26 @@ export class FiskaltrustDeService {
   }
 
   // ─── Read back for receipt printing ────────────────────────────────────────
+
+  /**
+   * Requeues one FAILED receipt for signing. See the myDATA twin for the
+   * rationale: a failed transmission never excuses a missing fiscal record.
+   * Only FAILED rows can be requeued — a row stranded in SIGNING needs
+   * operator recovery instead (it may already have been signed remotely).
+   */
+  async requeueFailed(receiptId: string): Promise<{ requeued: boolean }> {
+    const result = await this.prisma.ftReceipt.updateMany({
+      where: { id: receiptId, status: 'FAILED' },
+      data: { status: 'PENDING', retryCount: 0 },
+    });
+    if (result.count === 0) {
+      throw new BadRequestException(
+        `Receipt ${receiptId} is not in state FAILED — nothing to requeue`,
+      );
+    }
+    this.logger.log(`Receipt ${receiptId} requeued for signing after failure`);
+    return { requeued: true };
+  }
 
   async getReceiptData(orderId: string): Promise<ReceiptFt | null> {
     if (!this.isEnabled) return null;
