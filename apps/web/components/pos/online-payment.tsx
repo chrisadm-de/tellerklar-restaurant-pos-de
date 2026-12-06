@@ -4,7 +4,7 @@ import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
-import { CheckCircle2, Copy, ExternalLink, FlaskConical, Globe } from "lucide-react";
+import { CheckCircle2, Copy, CreditCard, ExternalLink, FlaskConical, Globe } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,7 +85,7 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
 
       {!pay || pay.status === "EXPIRED" || pay.status === "FAILED" ? (
         <>
-          <p className="text-xs text-muted-foreground">{translate("Makes a {name} page for the amount still due on this bill. The customer pays there; card details never reach TellerKlar.", { name: active.name })}</p>
+          <p className="text-xs text-muted-foreground">{translate("Creates a {name} page for the amount still due on this bill, or sends it to the card terminal when Stripe Terminal is active. Card details never reach TellerKlar.", { name: active.name })}</p>
           {active.requiresCustomerPhone && (
             <div className="flex flex-col gap-1">
               <Label htmlFor="gw-phone" className="text-xs">{translate("Customer phone (required by {name})", { name: active.name })}</Label>
@@ -100,6 +100,16 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
       ) : null}
 
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+
+      {/* A terminal payment has no checkout URL: the card is collected on the
+          physical reader, so show a waiting card instead of a QR code. */}
+      {pay?.status === "CREATED" && !pay.checkoutUrl && (
+        <div className="flex flex-col items-center gap-2 rounded-lg border p-3">
+          <CreditCard className="h-6 w-6 text-muted-foreground" aria-hidden />
+          <p className="text-sm font-medium">{translate("Present the card on the terminal")}</p>
+          <p className="text-xs text-neutral-600" role="status" aria-live="polite">{translate("Waiting for the card payment on the reader. The bill closes only after {name} confirms the payment; this updates by itself.", { name: active.name })}</p>
+        </div>
+      )}
 
       {pay?.status === "CREATED" && pay.checkoutUrl && (
         <div className="flex flex-col items-center gap-2 rounded-lg bg-white p-3">

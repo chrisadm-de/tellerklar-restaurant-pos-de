@@ -3775,5 +3775,8 @@
   "sales {formatCurrency} · expenses {formatCurrency2} · payroll {formatCurrency3} ·": "Verkäufe {formatCurrency} · Ausgaben {formatCurrency2} · Löhne {formatCurrency3} ·",
   "profit {formatCurrency}": "Gewinn {formatCurrency}",
   "No locked periods yet.": "Noch keine gesperrten Perioden.",
-  "{name} is free software under the GNU AGPL-3.0, based on Nodedr OrderRestro. Under section 13, the source code of the version you are using is available to every user of this service at": "{name} ist freie Software unter der GNU AGPL-3.0, basierend auf Nodedr OrderRestro. Gemäß Abschnitt 13 ist der Quellcode der von Ihnen verwendeten Version für jeden Nutzer dieses Dienstes abrufbar unter"
+  "{name} is free software under the GNU AGPL-3.0, based on Nodedr OrderRestro. Under section 13, the source code of the version you are using is available to every user of this service at": "{name} ist freie Software unter der GNU AGPL-3.0, basierend auf Nodedr OrderRestro. Gemäß Abschnitt 13 ist der Quellcode der von Ihnen verwendeten Version für jeden Nutzer dieses Dienstes abrufbar unter",
+  "Present the card on the terminal": "Karte am Terminal auflegen",
+  "Waiting for the card payment on the reader. The bill closes only after {name} confirms the payment; this updates by itself.": "Warten auf die Kartenzahlung am Lesegerät. Die Rechnung schließt erst, nachdem {name} die Zahlung bestätigt; dies aktualisiert sich automatisch.",
+  "Creates a {name} page for the amount still due on this bill, or sends it to the card terminal when Stripe Terminal is active. Card details never reach TellerKlar.": "Erstellt eine {name}-Seite für den noch offenen Betrag dieser Rechnung oder sendet ihn an das Kartenterminal, wenn Stripe Terminal aktiv ist. Kartendaten erreichen TellerKlar nie."
 }
