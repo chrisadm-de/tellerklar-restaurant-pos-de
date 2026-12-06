@@ -120,7 +120,7 @@ services:
     restart: unless-stopped
     environment:
       UPDATER_TOKEN: "nodedr-restaurant-updater"
-      TARGET_CONTAINERS: "nodedr-restaurant-pos-backend,nodedr-restaurant-pos-web"
+      TARGET_CONTAINERS: "tellerklar-backend,tellerklar-web"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:

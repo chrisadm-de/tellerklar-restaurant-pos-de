@@ -64,7 +64,7 @@ Pick the one that fits. The server (back office, tills, kitchen display) runs on
 | --- | --- |
 | **Android phone / tablet** | Build the APK from [`mobile/`](./mobile/README.md) — this fork publishes no Play Store listing |
 | **Ubuntu / Debian server** (amd64, arm64) | `curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/packaging/deb/install-linux.sh \| sudo bash`, then open `http://<server>:1995` |
-| **Any Linux / macOS / WSL2 with Docker** | `git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git && cd tellerkar-restaurant-pos-de && ./install.sh` |
+| **Any Linux / macOS / WSL2 with Docker** | `git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git && cd tellerklar-restaurant-pos-de && ./install.sh` |
 | **CasaOS / ZimaOS** | **Install a customized app**, and paste `https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/casaos/docker-compose.yml` ([steps](casaos/README.md)) |
 | **Windows 10/11** | Build the MSIX client from [`windows/msix/`](./windows/msix/README.md) — this fork publishes no Store listing |
 | **Downloads and checksums** | [Releases of this fork](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/releases) (`.deb` for amd64 and arm64, with `.sha256` files) |
@@ -471,7 +471,7 @@ already bundled, which is all this project requires.
 ### One-click install
 
 ```bash
-git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git && cd tellerkar-restaurant-pos-de && ./install.sh
+git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git && cd tellerklar-restaurant-pos-de && ./install.sh
 ```
 
 [`install.sh`](install.sh) generates a `.env` with random secrets (only if
@@ -495,7 +495,7 @@ of generated ones):
 
 ```bash
 git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git
-cd tellerkar-restaurant-pos-de
+cd tellerklar-restaurant-pos-de
 cp .env.example .env        # edit JWT_SECRET / POSTGRES_PASSWORD for anything beyond local dev
 docker compose up -d --build
 docker exec nodedr-restaurant-backend npx ts-node prisma/seed.ts   # optional: demo data + login; upsert-based, safe to re-run

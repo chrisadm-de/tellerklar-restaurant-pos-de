@@ -6,9 +6,9 @@ import { AnimatedCounter } from "@/components/marketing/animated-counter";
 import { Reveal, RevealGroup, RevealItem } from "@/components/marketing/reveal";
 import { downloadHref, totalDownloads } from "@/lib/downloads";
 import { useDownloadStats } from "@/hooks/use-download-stats";
+import { FORK } from "@/lib/fork";
 
-const INSTALL_COMMAND =
-  "git clone https://github.com/Raktim94/nodedr-restaurant-pos.git && cd nodedr-restaurant-pos && ./install.sh";
+const INSTALL_COMMAND = `git clone ${FORK.sourceUrl}.git && cd tellerklar-restaurant-pos-de && ./install.sh`;
 
 const channels = [
   {
