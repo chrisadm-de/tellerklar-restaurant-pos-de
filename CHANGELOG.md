@@ -136,6 +136,23 @@ KoSIT validation, mobile offline layer).
 - `NOTICE`, `COPYRIGHT`, `COMMERCIAL-LICENSE.md`, `TRADEMARK_POLICY.md` —
   upstream notices, kept unchanged.
 
+**Images renamed to `tellerklar-{backend,web,updater}`**
+
+- The published GHCR image names still carried the upstream mark even after the
+  rebrand. Renamed in one commit (`a7c8726`): the `docker-publish.yml` matrix,
+  every compose `image:` reference (root, CasaOS, deb, mobile demo),
+  `scripts/demo/up.sh`, `mobile/demo/up.sh`, the updater's anonymous
+  tag-existence check (`update.service.ts`), the `updater/server.js` doc comment
+  and the CasaOS README (which still directed installers to `raktim94` images).
+- Internal compose `container_name`/`hostname` aliases and the `nodedr-orderrestro`
+  Debian package naming are untouched: they are install-system contracts, not
+  registry names, and stay consistent among themselves.
+- Proven by Run `47624984702`: all six builds and all three multi-arch merges
+  succeeded, and `ghcr.io/chrisadm-de/tellerklar-{backend,web,updater}` serve
+  `:edge` and `:sha-a7c8726` for `amd64` and `arm64` (verified by anonymous
+  pull). The transitional `nodedr-restaurant-pos-*` packages from the
+  pre-rename phase remain pullable.
+
 ## Not yet done
 
 - DSFinV-K export (German audit data export).
