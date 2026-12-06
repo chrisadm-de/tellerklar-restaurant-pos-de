@@ -520,12 +520,17 @@ export class MyDataService {
 
     // Market gate. Without it a German or Spanish branch on a deployment that
     // also set MYDATA_ENABLED would be fiscalised with Greek case values and
-    // AADE document types. An EMPTY country stays allowed on purpose: older
-    // installs never set it, and silently stopping their fiscalisation would
-    // be worse than the cross-market risk. Only a positively different market
-    // is skipped.
+    // AADE document types.
+    //
+    // `country` is NOT NULL DEFAULT 'IN' and was added to existing installs as
+    // a blanket 'IN', so a real Greek deployment can still carry 'IN' on every
+    // branch. Refusing those would silently stop myDATA on a working install,
+    // which is the worse failure. Treated as legacy/unset: empty, 'IN' and
+    // 'GR'/'EL'. Only a positively different, deliberately configured market
+    // (DE, ES, FR…) is skipped.
     const country = (order.branch.country ?? '').trim().toUpperCase();
-    if (country && country !== 'GR' && country !== 'EL') {
+    const legacyOrGreek = country === '' || country === 'IN';
+    if (!legacyOrGreek && country !== 'GR' && country !== 'EL') {
       this.logger.debug(
         `Order ${order.orderNumber}: branch country ${country} is not GR — no myDATA receipt`,
       );

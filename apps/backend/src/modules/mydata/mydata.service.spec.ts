@@ -227,6 +227,35 @@ describe('MyDataService.recordPaidOrder', () => {
     const where = findFirst.mock.calls[0][0].where;
     expect(where.status).toEqual({ not: 'CANCELLED' });
   });
+
+  // The market gate. `branches.country` is NOT NULL DEFAULT 'IN' and was added
+  // to existing installs as a blanket 'IN', so 'IN' must mean "never configured"
+  // for myDATA rather than "India". Treating it as a foreign market silently
+  // stopped fiscalisation on working Greek deployments.
+  describe('market gate', () => {
+    const withCountry = (country: string | null) =>
+      txWith({ ...order, branch: { country } });
+
+    it.each(['GR', 'EL', 'gr', ' el ', '', 'IN', null])(
+      'records for %p (Greek or legacy/unset)',
+      async (country) => {
+        const { svc } = build();
+        const { tx, create } = withCountry(country);
+        await svc.recordPaidOrder(tx, 'o1');
+        expect(create).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.each(['DE', 'ES', 'FR', 'IT'])(
+      'skips a deliberately configured foreign market (%s)',
+      async (country) => {
+        const { svc } = build();
+        const { tx, create } = withCountry(country);
+        await svc.recordPaidOrder(tx, 'o1');
+        expect(create).not.toHaveBeenCalled();
+      },
+    );
+  });
 });
 
 describe('MyDataService.sendPending', () => {
