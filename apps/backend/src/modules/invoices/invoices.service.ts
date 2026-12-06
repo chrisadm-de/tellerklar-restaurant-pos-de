@@ -415,11 +415,16 @@ export class InvoicesService {
 
   /** Saves/updates the customer's B2B billing master data. */
   async updateCustomerBilling(
+    branchId: string,
     customerId: string,
     dto: InvoiceCustomerBillingDto,
   ): Promise<void> {
-    const customer = await this.prisma.customer.findUnique({
-      where: { id: customerId },
+    // The customer must belong to the branch the requester is authorized for.
+    // Looking the customer up by id alone let any user with invoices.manage on
+    // ANY branch overwrite the billing master data of a customer of EVERY
+    // other tenant (cross-tenant write).
+    const customer = await this.prisma.customer.findFirst({
+      where: { id: customerId, branchId },
       select: { id: true },
     });
     if (!customer) throw new NotFoundException('Customer not found');

@@ -118,6 +118,6 @@ export class InvoicesController {
     @Body() dto: InvoiceCustomerBillingDto,
   ) {
     await this.access(u, branchId);
-    return this.invoices.updateCustomerBilling(customerId, dto);
+    return this.invoices.updateCustomerBilling(branchId, customerId, dto);
   }
 }
