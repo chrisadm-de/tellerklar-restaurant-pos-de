@@ -238,7 +238,7 @@ describe('sendPending', () => {
             where: { id: string; status: string };
             data: { status: string };
           }) => {
-            updates.push(args as never);
+            updates.push(args);
             return { count: 1 };
           },
           update: async (args: {
