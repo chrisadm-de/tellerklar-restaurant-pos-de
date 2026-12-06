@@ -11,5 +11,5 @@
 -- REFUND-<orderNumber> reference across multiple partial refunds, so a plain
 -- unique constraint on the column pair would break them.
 CREATE UNIQUE INDEX "ft_receipt_daily_closing_reference_key"
-    ON "ft_receipts"("orderNumber")
+    ON "FtReceipt"("orderNumber")
     WHERE "documentType" = 'DAILY_CLOSING';
