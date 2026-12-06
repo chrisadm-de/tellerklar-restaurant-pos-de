@@ -70,7 +70,7 @@ services:
       # container below to pull the latest published images. Unset these two
       # and the Update button simply says this install can't update itself.
       UPDATER_URL: "http://updater:8080"
-      UPDATER_TOKEN: "${UPDATER_TOKEN:-nodedr-restaurant-updater}"
+      UPDATER_TOKEN: "${UPDATER_TOKEN:?set UPDATER_TOKEN in .env (openssl rand -hex 32) - it is the only auth in front of the updater, which holds the Docker socket}"
       # Optional: S3 backup config can also be set from Settings > Backup
       # (persisted to the `backup_config` DB row, which takes priority over
       # these). Uncomment for a headless/CasaOS-style deployment that
@@ -151,7 +151,7 @@ services:
     container_name: nodedr-restaurant-updater
     restart: unless-stopped
     environment:
-      UPDATER_TOKEN: "${UPDATER_TOKEN:-nodedr-restaurant-updater}"
+      UPDATER_TOKEN: "${UPDATER_TOKEN:?set UPDATER_TOKEN in .env (openssl rand -hex 32)}"
       TARGET_CONTAINERS: "nodedr-restaurant-backend,nodedr-restaurant-web"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
