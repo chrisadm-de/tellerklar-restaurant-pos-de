@@ -34,6 +34,7 @@ import { StockTrackingSection, type StockTrackingHandle } from "@/components/men
 import { ItemOptionsEditor, draftsFromItem, problemWithDrafts, saveOptionDrafts, type GroupDraft } from "@/components/menu/item-options-editor";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDisplaySettings } from "@/hooks/use-settings";
+import { allowedVatRates, isValidVatRate } from "@tellerklar-restaurant/types";
 import { ApiError } from "@/lib/api";
 
 // Mounted only while a specific item is being edited (see MenuPage), keyed
@@ -68,6 +69,14 @@ export function EditItemDialog({
 
   const { data: stations } = useStations(branchId);
   const { data: settings } = useDisplaySettings(branchId);
+  // Inline guard mirroring the backend assertTaxRateValid (same shared helper).
+  const taxRateInvalid =
+    settings?.branch &&
+    !isValidVatRate(settings.branch.taxRegime, settings.branch.country, Number(taxRatePercent));
+  const validRatesLabel =
+    settings?.branch
+      ? allowedVatRates(settings.branch.taxRegime, settings.branch.country)?.join("%, ")
+      : undefined;
   const { data: me, isLoading: meLoading } = useCurrentUser();
   const updateItem = useUpdateMenuItem(branchId);
   const uploadImage = useUploadItemImage();
@@ -91,6 +100,15 @@ export function EditItemDialog({
     e.preventDefault();
     if (!categoryId) {
       toast.error(t("Choose a category"));
+      return;
+    }
+    if (taxRateInvalid) {
+      toast.error(
+        t("Tax rate {rate}% is not valid for this branch. Valid rates: {rates}%.", {
+          rate: taxRatePercent,
+          rates: validRatesLabel ?? "—",
+        }),
+      );
       return;
     }
     const problem = problemWithDrafts(t, optionDrafts);
@@ -263,11 +281,17 @@ export function EditItemDialog({
                   min="0"
                   max="100"
                   step="0.01"
+                  aria-invalid={taxRateInvalid || undefined}
                   value={taxRatePercent}
                   onChange={(e) => setTaxRatePercent(e.target.value)}
                   required
                   className="rounded-xl"
                 />
+                {taxRateInvalid ? (
+                  <p className="text-xs text-destructive">
+                    {t("Valid rates: {rates}%.", { rates: validRatesLabel ?? "—" })}
+                  </p>
+                ) : null}
               </div>
             </div>
 

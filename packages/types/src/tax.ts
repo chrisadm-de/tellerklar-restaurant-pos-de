@@ -116,3 +116,33 @@ export const branchTaxSettingsSchema = z.object({
   taxId: z.string().max(50).optional().nullable(),
 });
 export type BranchTaxSettingsDto = z.infer<typeof branchTaxSettingsSchema>;
+
+/**
+ * VAT rates that exist in a given market and can be fiscalised.
+ *
+ * Mirrors GERMAN_VAT_RATES in apps/backend/src/modules/fiskaltrust-de/
+ * fiskaltrust-de.constants.ts (0, 5.5, 7, 10.7, 19) so menu-item validation
+ * and the fiskaltrust case-code table can never drift apart. Spain uses the
+ * published IVA set; India/US stay free-form because their rates genuinely
+ * vary per jurisdiction / product slab.
+ */
+export function allowedVatRates(taxRegime: TaxRegime, country?: string | null): number[] | null {
+  if (taxRegime === "EU_VAT" && (country ?? "").toUpperCase() === "DE") {
+    return [0, 5.5, 7, 10.7, 19];
+  }
+  if (taxRegime === "ES_IVA") {
+    return [0, 4, 10, 21];
+  }
+  return null; // free-form: rates set per menu item
+}
+
+/** Whether a rate is fiscalisable for this branch. Null rates set = unvalidated. */
+export function isValidVatRate(
+  taxRegime: TaxRegime,
+  country: string | null | undefined,
+  taxRatePercent: number,
+): boolean {
+  const allowed = allowedVatRates(taxRegime, country);
+  if (!allowed) return true;
+  return allowed.includes(Number(taxRatePercent));
+}

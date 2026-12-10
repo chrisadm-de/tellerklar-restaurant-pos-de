@@ -32,7 +32,7 @@ import {
   type MenuCategory,
 } from "@/hooks/use-menu";
 import { useDisplaySettings } from "@/hooks/use-settings";
-import { TAX_REGIME_PRESETS } from "@tellerklar-restaurant/types";
+import { TAX_REGIME_PRESETS, allowedVatRates, isValidVatRate } from "@tellerklar-restaurant/types";
 import { ApiError } from "@/lib/api";
 
 export function AddItemDialog({
@@ -69,6 +69,15 @@ export function AddItemDialog({
     (settings?.branch?.taxRegime
       ? String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate)
       : "5");
+  // Inline guard mirroring the backend assertTaxRateValid: the operator sees an
+  // invalid rate before submit, not as an ApiError toast after it.
+  const taxRateInvalid =
+    !!settings?.branch &&
+    !isValidVatRate(settings.branch.taxRegime, settings.branch.country, Number(taxRatePercent));
+  const validRatesLabel =
+    settings?.branch
+      ? allowedVatRates(settings.branch.taxRegime, settings.branch.country)?.join("%, ")
+      : undefined;
   const createItem = useCreateMenuItem(branchId);
   const uploadImage = useUploadItemImage();
   const priceLabel =
@@ -104,6 +113,15 @@ export function AddItemDialog({
     e.preventDefault();
     if (!categoryId) {
       toast.error(t("Choose a category"));
+      return;
+    }
+    if (taxRateInvalid) {
+      toast.error(
+        t("Tax rate {rate}% is not valid for this branch. Valid rates: {rates}%.", {
+          rate: taxRatePercent,
+          rates: validRatesLabel ?? "—",
+        }),
+      );
       return;
     }
     const problem = problemWithDrafts(t, optionDrafts);
@@ -271,11 +289,17 @@ export function AddItemDialog({
                   min="0"
                   max="100"
                   step="0.01"
+                  aria-invalid={taxRateInvalid || undefined}
                   value={taxRatePercent}
                   onChange={(e) => setTaxRateOverride(e.target.value)}
                   required
                   className="rounded-xl"
                 />
+                {taxRateInvalid ? (
+                  <p className="text-xs text-destructive">
+                    {t("Valid rates: {rates}%.", { rates: validRatesLabel ?? "—" })}
+                  </p>
+                ) : null}
               </div>
             </div>
 

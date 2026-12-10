@@ -10,6 +10,10 @@ import type {
   MenuItemPauseDto,
   ModifierGroupDto,
 } from '@tellerklar-restaurant/types';
+import {
+  isValidVatRate,
+  allowedVatRates,
+} from '@tellerklar-restaurant/types';
 import { AuditService } from '../../audit/audit.service';
 import { BranchTimeService } from '../../common/services/branch-time.service';
 import { nextLocalTime } from '../../common/time';
@@ -116,6 +120,7 @@ export class MenuService {
 
   async createItem(branchId: string, dto: MenuItemDto) {
     const { modifierGroupIds, ...rest } = dto;
+    await this.assertTaxRateValid(branchId, dto.taxRatePercent);
     await this.assertModifierGroupsInBranch(branchId, modifierGroupIds);
     return this.prisma.menuItem.create({
       data: {
@@ -132,6 +137,31 @@ export class MenuService {
     });
   }
 
+  /**
+   * Menu-item tax rates must be fiscalisable for the branch's market, else the
+   * receipt fails later at fiskaltrust with "VATRate … is invalid" — far from
+   * the operator who set the rate. EU_VAT+DE mirrors GERMAN_VAT_RATES in
+   * fiskaltrust-de.constants.ts via the shared helper so the two cannot drift;
+   * other regimes stay free-form. Editors may send the whole cached item, so
+   * an update rechecks only when the rate is present in the DTO.
+   */
+  private async assertTaxRateValid(branchId: string, taxRatePercent?: unknown) {
+    if (taxRatePercent === undefined || taxRatePercent === null) return;
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { taxRegime: true, country: true },
+    });
+    if (!branch) return; // caller paths already 404 on an unknown branch
+    if (!isValidVatRate(branch.taxRegime, branch.country, Number(taxRatePercent))) {
+      const valid = allowedVatRates(branch.taxRegime, branch.country) ?? [];
+      throw new BadRequestException(
+        `Tax rate ${Number(taxRatePercent)}% is not a valid rate for this branch ` +
+          `(${branch.country}/${branch.taxRegime}). Valid rates: ` +
+          `${valid.join('%, ')}%.`,
+      );
+    }
+  }
+
   async updateItem(
     branchId: string,
     id: string,
@@ -143,6 +173,11 @@ export class MenuService {
     const { modifierGroupIds, pausedUntil: _pause, ...rest } = dto; // eslint-disable-line @typescript-eslint/no-unused-vars
     if (modifierGroupIds) {
       await this.assertModifierGroupsInBranch(branchId, modifierGroupIds);
+    }
+
+    // Partial PATCHes omit the rate; full-form sends carry it and get rechecked.
+    if ('taxRatePercent' in dto) {
+      await this.assertTaxRateValid(branchId, dto.taxRatePercent);
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
