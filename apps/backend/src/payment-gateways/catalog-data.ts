@@ -33,6 +33,7 @@ const S = {
   razorpayWh: 'https://razorpay.com/docs/webhooks/validate-test/',
   stripeCheckout: 'https://docs.stripe.com/api/checkout/sessions/create',
   stripeWh: 'https://docs.stripe.com/webhooks',
+  stripeGlobal: 'https://stripe.com/global',
   cashfree:
     'https://www.cashfree.com/docs/api-reference/payments/latest/payment-links/create-payment-link',
   rbi: 'https://www.business-standard.com/finance/news/payu-secures-final-rbi-approval-as-online-payment-aggregator-125051301470_1.html',
@@ -117,15 +118,17 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
   {
     key: 'stripe',
     name: 'Stripe',
-    countries: ['US', 'GB', 'ES'],
+    countries: ['US', 'GB', 'ES', 'DE', 'AT', 'CH'],
     integration: 'Hosted Checkout page',
     docsUrl: 'https://docs.stripe.com/payments/checkout',
     adapter: 'stripe',
     notes:
-      'Not listed for India: Stripe availability there was limited/invite-only in the sources checked.',
+      'Not listed for India: Stripe availability there was limited/invite-only in the sources checked. ' +
+      'DE/AT/CH added after checking Stripe’s own global availability list (2026-12-10); merchant approval, payment methods and settlement still depend on the individual Stripe account.',
     sources: [
       S.stripeCheckout,
       S.stripeWh,
+      S.stripeGlobal,
       'https://wise.com/us/blog/stripe-international',
     ],
   },

@@ -234,6 +234,31 @@ describe('catalog', () => {
     const keys = BUILTIN_CATALOG.map((e) => e.key);
     expect(new Set(keys).size).toBe(keys.length);
   });
+
+  it('lists hosted Stripe for the German-speaking markets with a working adapter', () => {
+    const e = BUILTIN_CATALOG.find((x) => x.key === 'stripe')!;
+    expect(e).toBeDefined();
+    expect(e.adapter).toBe('stripe');
+    expect(getAdapter(e.adapter)).not.toBeNull();
+    expect(e.active).not.toBe(false);
+    for (const code of ['DE', 'AT', 'CH']) {
+      expect(e.countries).toContain(code);
+    }
+    // The pre-existing markets must not be lost while widening the row.
+    for (const code of ['US', 'GB', 'ES']) {
+      expect(e.countries).toContain(code);
+    }
+  });
+
+  it('keeps the Stripe row tied to a recorded source when a country is claimed', () => {
+    const e = BUILTIN_CATALOG.find((x) => x.key === 'stripe')!;
+    const newMarkets = ['DE', 'AT', 'CH'].filter((c) =>
+      e.countries.includes(c),
+    );
+    if (newMarkets.length > 0) {
+      expect(e.sources).toContain('https://stripe.com/global');
+    }
+  });
 });
 
 describe('refund requests', () => {

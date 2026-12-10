@@ -9,7 +9,7 @@ never sees or stores card numbers, CVVs or any card data.
 | Provider | Countries in the catalog | Integration | Status |
 |---|---|---|---|
 | Razorpay | IN | Hosted Payment Link + refunds | Implemented. Signature verification, amount checks and settlement logic unit-tested. **Not yet run against a live Razorpay account** (only auth failure was seen against the real API) |
-| Stripe | US, GB, ES | Hosted Checkout Session + refunds | Same status |
+| Stripe | US, GB, ES, DE, AT, CH | Hosted Checkout Session + refunds | Same status |
 | Cashfree Payments | IN | Hosted Payment Link | Same status, plus: the webhook body shape is taken from Cashfree's docs (which differ across API versions) and was not exercised live. Confirmation never depends on it: the server always re-reads the link from Cashfree, and the customer return page triggers that re-read too |
 | PayU, CCAvenue, BillDesk, PayPal/Braintree, PayPal, Square, Adyen, Worldpay, Checkout.com, Redsys, PAYCOMET, PhonePe | listed | none | **Listed for reference only. TellerKlar cannot take payments through them yet** and refuses to store credentials for them |
 
@@ -120,6 +120,11 @@ the others were only checked for country availability. Stripe is not listed for 
 availability there was limited/invite-only in the sources checked. PhonePe is in the catalog but off
 by default (onboarding requirements not confirmed). Square, Adyen, Worldpay and Checkout.com country
 availability was not re-verified. Sources are stored on each catalog row and shown in the API.
+
+Update (2026-12-10): the hosted Stripe row was only seeded for US/GB/ES, so a German, Austrian or
+Swiss restaurant saw no hosted Stripe at all while Stripe Terminal was listed. DE/AT/CH were added
+after checking Stripe's own global availability list (https://stripe.com/global); the adapter code
+is country-independent and was unchanged.
 
 ## Trying it
 
