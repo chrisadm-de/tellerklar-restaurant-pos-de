@@ -264,6 +264,63 @@ describe('Stripe Terminal createPayment', () => {
     expect(r.message).toContain('Front desk');
   });
 
+  describe('simulateCardPresentment (test helper)', () => {
+    const c = ctx({ secretKey: 'sk_test_x', readerId: 'tmr_1' });
+
+    it('presents a card on a reader that is waiting for one', async () => {
+      let n = 0;
+      const f = jest.spyOn(global, 'fetch').mockImplementation(() => {
+        n++;
+        const body = {
+          id: 'tmr_1',
+          action: { type: 'process_payment_intent', status: 'in_progress' },
+        };
+        return Promise.resolve(
+          new Response(JSON.stringify(body), { status: 200 }),
+        );
+      });
+      await stripeTerminalAdapter.simulateCardPresentment!(c);
+      const calls = f.mock.calls as [string, RequestInit][];
+      // First a reader read (is an action pending?), then the helper.
+      expect(calls[0][0]).toBe(
+        'https://api.stripe.com/v1/terminal/readers/tmr_1',
+      );
+      expect(calls[1][0]).toBe(
+        'https://api.stripe.com/v1/test_helpers/terminal/readers/tmr_1/present_payment_method',
+      );
+      expect(calls[1][1].method).toBe('POST');
+      expect(n).toBe(2);
+    });
+
+    it('refuses in LIVE mode without calling the provider at all', async () => {
+      const f = jest.spyOn(global, 'fetch');
+      await expect(
+        stripeTerminalAdapter.simulateCardPresentment!({
+          mode: 'LIVE',
+          credentials: { secretKey: 'sk_live_x', readerId: 'tmr_1' },
+        }),
+      ).rejects.toThrow(/only available in Test mode/i);
+      expect(f).not.toHaveBeenCalled();
+    });
+
+    it('refuses when the reader is idle instead of sending a no-op', async () => {
+      const f = ok({ id: 'tmr_1', action: null });
+      await expect(
+        stripeTerminalAdapter.simulateCardPresentment!(c),
+      ).rejects.toThrow(/not waiting for a card/i);
+      expect(f).toHaveBeenCalledTimes(1);
+      expect((f.mock.calls[0] as unknown as [string])[0]).not.toContain(
+        'test_helpers',
+      );
+    });
+
+    it('is not implemented by adapters without a simulator', () => {
+      // The optional method is absent, not merely falsy: callers guard on the
+      // presence of the function before using it.
+      expect('simulateCardPresentment' in stripeAdapter).toBe(false);
+    });
+  });
+
   it('refunds delegate to the hosted-checkout adapter (same secret, /v1/refunds)', async () => {
     const spy = jest
       .spyOn(stripeAdapter, 'refund')

@@ -13,6 +13,7 @@ import {
   useActiveGateway,
   useCreateGatewayPayment,
   useRefreshGatewayPayment,
+  useSimulateCard,
   type GatewayPaymentRow,
 } from "@/hooks/use-payment-gateways";
 import { ApiError } from "@/lib/api";
@@ -41,6 +42,7 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
   const { data: active } = useActiveGateway();
   const create = useCreateGatewayPayment(branchId ?? "");
   const refresh = useRefreshGatewayPayment(branchId ?? "");
+  const simulate = useSimulateCard(branchId ?? "");
   const qc = useQueryClient();
   const [pay, setPay] = useState<GatewayPaymentRow | null>(null);
   const [phone, setPhone] = useState("");
@@ -70,6 +72,14 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
       { orderId, customerPhone: phone },
       { onSuccess: setPay, onError: (e) => setError(e instanceof ApiError ? e.message : translate("Could not create the payment link")) },
     );
+  };
+  const tapCard = () => {
+    if (!pay) return;
+    setError(null);
+    simulate.mutate(pay.id, {
+      onSuccess: (r) => setPay(r),
+      onError: (e) => setError(e instanceof ApiError ? e.message : translate("Could not simulate the card")),
+    });
   };
   const amount = pay ? fmt.currency(fromMinorUnits(pay.amountMinor, pay.currency), pay.currency) : "";
 
@@ -108,6 +118,15 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
           <CreditCard className="h-6 w-6 text-muted-foreground" aria-hidden />
           <p className="text-sm font-medium">{translate("Present the card on the terminal")}</p>
           <p className="text-xs text-neutral-600" role="status" aria-live="polite">{translate("Waiting for the card payment on the reader. The bill closes only after {name} confirms the payment; this updates by itself.", { name: active.name })}</p>
+          {active.mode === "TEST" && (
+            <>
+              <Button type="button" size="sm" variant="outline" disabled={simulate.isPending} onClick={tapCard}>
+                <FlaskConical className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                {simulate.isPending ? translate("Simulating…") : translate("Simulate card tap")}
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">{translate("Test mode only: makes the simulated reader tap a card, so you can run the whole flow without hardware.")}</p>
+            </>
+          )}
         </div>
       )}
 

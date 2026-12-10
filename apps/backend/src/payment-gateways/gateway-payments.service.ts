@@ -291,6 +291,77 @@ export class GatewayPaymentsService {
     return this.present(await this.apply(p, remote.providerPaymentId ?? null));
   }
 
+  /**
+   * TEST mode only: ask the provider's simulator to present a card, then
+   * re-read the payment so the caller sees the settled result instead of
+   * having to wait for the next poll.
+   *
+   * Refuses in LIVE before any provider call: no adapter may move real money
+   * through a test helper, and the mode is checked here so a UI bug cannot
+   * route a live bill into simulation.
+   */
+  async simulateCardPresentment(
+    id: string,
+    scope: { restaurantId: string; branchId?: string },
+  ) {
+    const p = await this.prisma.gatewayPayment.findFirst({
+      where: {
+        id,
+        restaurantId: scope.restaurantId,
+        ...(scope.branchId ? { branchId: scope.branchId } : {}),
+      },
+    });
+    if (!p) throw new NotFoundException('Payment not found');
+    if (p.mode !== 'TEST') {
+      throw new BadRequestException(
+        'Simulating a card is only possible in Test mode',
+      );
+    }
+    if (p.status !== 'CREATED' || !p.providerRef) {
+      throw new BadRequestException(
+        'This payment is no longer waiting for a card',
+      );
+    }
+
+    const conn = await this.prisma.paymentGatewayConnection.findUnique({
+      where: {
+        restaurantId_provider: {
+          restaurantId: p.restaurantId,
+          provider: p.provider,
+        },
+      },
+    });
+    const entry = await this.prisma.paymentGatewayCatalogEntry.findFirst({
+      where: {
+        key: p.provider,
+        OR: [{ restaurantId: p.restaurantId }, { restaurantId: null }],
+      },
+      orderBy: { restaurantId: 'desc' },
+    });
+    const adapter = getAdapter(entry?.adapter);
+    if (!conn || !adapter) throw new NotFoundException('Payment not found');
+    if (!adapter.simulateCardPresentment) {
+      throw new BadRequestException(
+        'This gateway has no simulated card reader',
+      );
+    }
+
+    try {
+      await adapter.simulateCardPresentment(
+        this.gateways.context(p.restaurantId, conn, p.mode),
+      );
+    } catch (e) {
+      const msg =
+        e instanceof GatewayError ? e.message : 'Could not simulate the card';
+      this.logger.warn(`Card simulation failed for ${p.id}: ${msg}`);
+      throw new BadRequestException(msg);
+    }
+    // The reader acknowledges asynchronously; refresh() is throttled, so drop
+    // the last-fetch mark to make this immediate re-read actually hit Stripe.
+    this.lastFetch.delete(p.id);
+    return this.refresh(p.id, scope);
+  }
+
   // A provider call runs outside the database. A slower poll or webhook must
   // not reopen a terminal attempt, or expire one already claimed for checkout.
   private async updateUnclaimed(

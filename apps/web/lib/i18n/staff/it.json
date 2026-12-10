@@ -3799,5 +3799,9 @@
   "Mark paid": "Segna come pagata",
   "No invoices yet.": "Nessuna fattura ancora.",
   "Issued": "Emessa",
-  "E-mail": "E-mail"
+  "E-mail": "E-mail",
+  "Simulating…": "Simulazione…",
+  "Simulate card tap": "Simula il tocco della carta",
+  "Could not simulate the card": "Impossibile simulare la carta",
+  "Test mode only: makes the simulated reader tap a card, so you can run the whole flow without hardware.": "Solo in modalità test: fa toccare una carta al lettore simulato per provare l'intero flusso senza hardware."
 }

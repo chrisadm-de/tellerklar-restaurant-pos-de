@@ -161,6 +161,13 @@ export function useRefreshGatewayPayment(branchId: string) {
   });
 }
 
+/** TEST mode only: makes Stripe's simulated reader "tap" a card for this payment. */
+export function useSimulateCard(branchId: string) {
+  return useMutation({
+    mutationFn: (id: string) => api.post<GatewayPaymentRow>(`/gateway-payments/${id}/simulate-card?branchId=${branchId}`),
+  });
+}
+
 export interface ActiveGateway {
   provider: string;
   name: string;

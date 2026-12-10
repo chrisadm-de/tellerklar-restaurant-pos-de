@@ -135,6 +135,20 @@ export class GatewayPaymentsController {
   }
 
   @Auth('bills.print')
+  @AuditAction('gateway_payment.simulated_card', 'GatewayPayment')
+  @Post('gateway-payments/:id/simulate-card')
+  simulateCard(
+    @CurrentUser() u: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+  ) {
+    return this.svc.simulateCardPresentment(id, {
+      restaurantId: u.restaurantId,
+      branchId,
+    });
+  }
+
+  @Auth('bills.print')
   @Post('gateway-payments/:id/refresh')
   refresh(
     @CurrentUser() u: SessionUser,

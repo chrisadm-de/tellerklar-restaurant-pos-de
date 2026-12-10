@@ -3799,5 +3799,9 @@
   "Mark paid": "Marquer comme payée",
   "No invoices yet.": "Aucune facture pour l'instant.",
   "Issued": "Émise",
-  "E-mail": "E-mail"
+  "E-mail": "E-mail",
+  "Simulating…": "Simulation en cours…",
+  "Simulate card tap": "Simuler la présentation de la carte",
+  "Could not simulate the card": "Impossible de simuler la carte",
+  "Test mode only: makes the simulated reader tap a card, so you can run the whole flow without hardware.": "Mode test uniquement : fait présenter une carte au lecteur simulé pour tester tout le parcours sans matériel."
 }

@@ -119,6 +119,13 @@ export interface PaymentGatewayAdapter {
     providerRefundId: string,
   ): Promise<RefundRemoteStatus>;
 
+  /**
+   * TEST mode only: make a provider-side simulator act as if a customer
+   * presented a card. Absent = this provider has no such simulator. Callers
+   * must refuse to invoke it outside TEST mode; it never moves real money.
+   */
+  simulateCardPresentment?(ctx: GatewayContext): Promise<void>;
+
   testConnection(ctx: GatewayContext): Promise<TestOutcome>;
   createPayment(
     ctx: GatewayContext,

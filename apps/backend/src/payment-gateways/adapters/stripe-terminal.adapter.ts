@@ -38,6 +38,7 @@ const readerFieldHelp =
   'Dashboard → Terminal → Readers, or POST /v1/terminal/readers. Starts with tmr_. For the test simulator use the registration code "simulated-wpe" when creating the reader.';
 
 interface ReaderAction {
+  type?: string;
   status?: string;
   failure_code?: string | null;
   failure_message?: string | null;
@@ -125,6 +126,53 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
     } catch (e) {
       return { ok: false, message: (e as Error).message };
     }
+  },
+
+  /**
+   * TEST mode only: simulate a customer tapping a card on the reader.
+   *
+   * A server-driven Terminal integration gets no automatic card presentment:
+   * the PaymentIntent handed to the reader sits at requires_payment_method
+   * until the test helper below is called. Docs:
+   *   POST /v1/test_helpers/terminal/readers/{id}/present_payment_method
+   *   https://docs.stripe.com/api/terminal/readers/present_payment_method
+   * No real money is involved: the endpoint exists only in test mode, and
+   * callers refuse to reach it in LIVE.
+   */
+  async simulateCardPresentment(ctx): Promise<void> {
+    if (ctx.mode !== 'TEST') {
+      throw new GatewayError(
+        'Simulated card presentment is only available in Test mode',
+        400,
+      );
+    }
+    const readerId = ctx.credentials.readerId;
+    if (!readerId) throw new GatewayError('No terminal reader is configured');
+
+    // The reader must be running a process_payment_intent action; presenting
+    // a card with nothing pending is rejected by Stripe. Checking first turns
+    // that into a readable message instead of a confusing provider error.
+    const r = await gatewayFetch<Reader>(
+      `${API}/v1/terminal/readers/${encodeURIComponent(readerId)}`,
+      { headers: auth(ctx) },
+    );
+    if (!r.action || r.action.type !== 'process_payment_intent') {
+      throw new GatewayError(
+        'The reader is not waiting for a card. Create the payment again and simulate the tap while it is waiting.',
+        400,
+      );
+    }
+    await gatewayFetch(
+      `${API}/v1/test_helpers/terminal/readers/${encodeURIComponent(readerId)}/present_payment_method`,
+      {
+        method: 'POST',
+        headers: {
+          ...auth(ctx),
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: '',
+      },
+    );
   },
 
   async createPayment(
