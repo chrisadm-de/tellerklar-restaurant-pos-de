@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
       { pathname: "/api/uploads/**" },
       { pathname: "/tellerklar-logo.png" },
       { pathname: "/ai-mascot.png" },
-      { pathname: "/brand-lockup.png" },
+      { pathname: "/tellerklar-brand-lockup.png" },
       { pathname: "/screenshots/**" },
       { pathname: "/icons/**" },
     ],
