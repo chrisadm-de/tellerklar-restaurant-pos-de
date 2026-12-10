@@ -10,10 +10,7 @@ import type {
   MenuItemPauseDto,
   ModifierGroupDto,
 } from '@tellerklar-restaurant/types';
-import {
-  isValidVatRate,
-  allowedVatRates,
-} from '@tellerklar-restaurant/types';
+import { isValidVatRate, allowedVatRates } from '@tellerklar-restaurant/types';
 import { AuditService } from '../../audit/audit.service';
 import { BranchTimeService } from '../../common/services/branch-time.service';
 import { nextLocalTime } from '../../common/time';
@@ -152,7 +149,9 @@ export class MenuService {
       select: { taxRegime: true, country: true },
     });
     if (!branch) return; // caller paths already 404 on an unknown branch
-    if (!isValidVatRate(branch.taxRegime, branch.country, Number(taxRatePercent))) {
+    if (
+      !isValidVatRate(branch.taxRegime, branch.country, Number(taxRatePercent))
+    ) {
       const valid = allowedVatRates(branch.taxRegime, branch.country) ?? [];
       throw new BadRequestException(
         `Tax rate ${Number(taxRatePercent)}% is not a valid rate for this branch ` +

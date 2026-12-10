@@ -2814,6 +2814,8 @@
   "Tax collected": "Taxe collectée",
   "Tax included": "Taxe incluse",
   "Tax rate %": "Taux de taxe (%)",
+  "Tax rate {rate}% is not valid for this branch. Valid rates: {rates}%.": "Le taux de taxe {rate} % n'est pas valide pour ce point de vente. Taux valides : {rates} %.",
+  "Valid rates: {rates}%.": "Taux valides : {rates} %.",
   "Tax-exclusive (tax added at checkout)": "Hors taxes (taxes ajoutées en caisse)",
   "Tax-inclusive": "Taxes comprises",
   "Taxable value": "Base imposable",

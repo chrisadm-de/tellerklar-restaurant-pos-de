@@ -2814,6 +2814,8 @@
   "Tax collected": "Imposto recolhido",
   "Tax included": "Imposto incluído",
   "Tax rate %": "Alíquota (%)",
+  "Tax rate {rate}% is not valid for this branch. Valid rates: {rates}%.": "A alíquota {rate}% não é válida para esta filial. Alíquotas válidas: {rates}%.",
+  "Valid rates: {rates}%.": "Alíquotas válidas: {rates}%.",
   "Tax-exclusive (tax added at checkout)": "Sem impostos (adicionados no pagamento)",
   "Tax-inclusive": "Com impostos",
   "Taxable value": "Base de cálculo",

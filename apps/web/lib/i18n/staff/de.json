@@ -2811,6 +2811,8 @@
   "Tax collected": "Vereinnahmte Steuer",
   "Tax included": "Steuer enthalten",
   "Tax rate %": "Steuersatz %",
+  "Tax rate {rate}% is not valid for this branch. Valid rates: {rates}%.": "Steuersatz {rate}% ist für diese Filiale ungültig. Gültige Sätze: {rates}%.",
+  "Valid rates: {rates}%.": "Gültige Sätze: {rates}%.",
   "Tax-exclusive (tax added at checkout)": "Steuerfrei (Steuer an der Kasse addiert)",
   "Tax-inclusive": "Steuerinklusive",
   "Taxable value": "Steuerpflichtiger Betrag",

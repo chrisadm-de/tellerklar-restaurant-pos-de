@@ -2811,6 +2811,8 @@
   "Tax collected": "Impuesto recaudado",
   "Tax included": "Impuesto incluido",
   "Tax rate %": "Tipo impositivo (%)",
+  "Tax rate {rate}% is not valid for this branch. Valid rates: {rates}%.": "El tipo impositivo {rate}% no es válido para esta sucursal. Tipos válidos: {rates}%.",
+  "Valid rates: {rates}%.": "Tipos válidos: {rates}%.",
   "Tax-exclusive (tax added at checkout)": "Sin impuestos (se añaden al cobrar)",
   "Tax-inclusive": "Impuestos incluidos",
   "Taxable value": "Base imponible",
