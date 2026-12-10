@@ -9,7 +9,7 @@
 
 <div align="center">
 
-<img src="apps/web/public/logo.png" alt="TellerKlar logo" width="120">
+<img src="apps/web/public/tellerklar-logo.png" alt="TellerKlar logo" width="120">
 
 <img src="docs/tellerklar-cover.jpg" alt="Illustrative evening scene in an independent restaurant" width="100%">
 
@@ -663,7 +663,7 @@ See [`MAINTAINERS.md`](./MAINTAINERS.md) for upstream project maintainers and
 ---
 
 <div align="center">
-<img src="apps/web/public/logo.png" alt="TellerKlar" width="72">
+<img src="apps/web/public/tellerklar-logo.png" alt="TellerKlar" width="72">
 </div>
 
 

@@ -512,7 +512,7 @@ async function renderLogin(message) {
   const last = (await kv.get('serverBase')) || servers[0] || '';
   $('app').innerHTML = `
   <form class="login" id="lf" novalidate>
-    <img src="../assets/logo.png" alt="">
+    <img src="../assets/tellerklar-logo.png" alt="">
     <h1 class="center">Standalone point of sale</h1>
     <p class="mute center">Sign in once while you are online. After that this phone can sell with no connection and sends the sales to your server later.</p>
     ${message ? `<div class="note bad" role="alert">${esc(message)}</div>` : ''}
@@ -586,7 +586,7 @@ function renderSetup(message, v = {}) {
   const region = { country, currency: suggestCurrency(country), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...v };
   $('app').innerHTML = `
   <form class="login" id="sf" lang="${setupLanguage}" novalidate>
-    <img src="../assets/logo.png" alt="">
+    <img src="../assets/tellerklar-logo.png" alt="">
     <h1 class="center">${setupText('Create your account')}</h1>
     <p class="mute center">${setupText('No server needed. Your menu and sales stay on this phone. You can connect a restaurant server later and your sales will be sent to it.')}</p>
     ${message ? `<div class="note bad" role="alert">${esc(setupText(message))}</div>` : ''}
@@ -624,7 +624,7 @@ function renderSetup(message, v = {}) {
 function renderUnlock(message) {
   $('app').innerHTML = `
   <form class="login" id="uf" novalidate>
-    <img src="../assets/logo.png" alt="">
+    <img src="../assets/tellerklar-logo.png" alt="">
     <h1 class="center">Welcome back</h1>
     ${message ? `<div class="note bad" role="alert">${esc(message)}</div>` : ''}
     <label for="p">Password</label>
@@ -987,7 +987,7 @@ async function managerOK(why) {
 function renderPinLock(message) {
   $('app').innerHTML = `
   <form class="login" id="pl" novalidate>
-    <img src="../assets/logo.png" alt="">
+    <img src="../assets/tellerklar-logo.png" alt="">
     <h1 class="center">Who is using this phone?</h1>
     <p class="mute center">Enter your PIN.</p>
     ${message ? `<div class="note bad" role="alert">${esc(message)}</div>` : ''}

@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
     // internal API routes. Nothing external is allowed.
     localPatterns: [
       { pathname: "/api/uploads/**" },
-      { pathname: "/logo.png" },
+      { pathname: "/tellerklar-logo.png" },
       { pathname: "/ai-mascot.png" },
       { pathname: "/brand-lockup.png" },
       { pathname: "/screenshots/**" },

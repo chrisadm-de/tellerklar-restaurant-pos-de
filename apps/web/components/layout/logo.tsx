@@ -5,7 +5,7 @@ import { FORK } from "@/lib/fork";
 export function Logo({ className, size = 32 }: { className?: string; size?: number }) {
   return (
     <Image
-      src="/logo.png"
+      src="/tellerklar-logo.png"
       alt={FORK.name}
       width={size}
       height={size}
