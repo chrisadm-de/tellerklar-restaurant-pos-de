@@ -149,7 +149,13 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
       body: form([
         ['amount', String(i.amountMinor)],
         ['currency', i.currency.toLowerCase()],
-        ['payment_method_types[]', 'card_present'],
+        // `payment_method_types[]` was removed by Stripe (2026-11-18.endive):
+        // the call now fails with "The `payment_method_types` parameter is no
+        // longer supported". Terminal payments must name card_present in
+        // `allowed_payment_method_types[]` instead. Verified against
+        // https://docs.stripe.com/terminal/payments/collect-card-payment.md
+        // (?terminal-sdk-platform=server-driven) on 2026-12-10.
+        ['allowed_payment_method_types[]', 'card_present'],
         ['capture_method', 'automatic'],
         ['metadata[gatewayPaymentId]', i.reference],
         ['description', i.description.slice(0, 500)],

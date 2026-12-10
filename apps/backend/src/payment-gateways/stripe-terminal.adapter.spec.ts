@@ -111,9 +111,13 @@ describe('Stripe Terminal createPayment', () => {
     // The PI create goes to /v1/payment_intents with card_present and the
     // reference as both metadata and idempotency key.
     expect(calls[0][0]).toBe('https://api.stripe.com/v1/payment_intents');
+    // Stripe removed `payment_method_types[]`; Terminal requires
+    // `allowed_payment_method_types[]` (docs checked 2026-12-10).
     expect(bodyOf(calls[0][1])).toContain(
-      'payment_method_types%5B%5D=card_present',
+      'allowed_payment_method_types%5B%5D=card_present',
     );
+    // Bare `payment_method_types` (no allowed_ prefix) is what Stripe removed.
+    expect(bodyOf(calls[0][1])).not.toMatch(/(?:^|&)payment_method_types/);
     expect(bodyOf(calls[0][1])).toContain('amount=2000');
     expect(bodyOf(calls[0][1])).toContain('currency=eur');
     expect(bodyOf(calls[0][1])).toContain('metadata%5BgatewayPaymentId%5D=gp1');
