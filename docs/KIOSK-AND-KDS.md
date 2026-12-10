@@ -34,7 +34,7 @@ station chips, (b) realtime now always connects through the web origin (see §6)
    full-screen, landscape, in English.
 3. Use the **HTTPS** address. Service worker, install, and screen wake lock only exist in a
    secure context; over plain `http://192.168.x.x` the kiosk still works but without those.
-4. Each customer starts in English. Tap the welcome screen, then select **ES** for Spanish, **PT** for
+4. Each customer starts in English. Tap the welcome screen, then select **DE** for German, **ES** for Spanish, **PT** for
    Brazilian Portuguese or **IT** for Italian in the header. The choice applies only to the current kiosk session.
    [View the order review screen in Brazilian Portuguese](./assets/kiosk-pt-br.png).
 

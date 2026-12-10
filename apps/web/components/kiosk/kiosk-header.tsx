@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { TOUCH } from "./kiosk-ui";
 
 // Offer languages with a complete kiosk dictionary, with English first.
-export const LOCALES_SHOWN: Locale[] = ["en", "es", "pt", "it"];
+export const LOCALES_SHOWN: Locale[] = ["en", "de", "es", "pt", "it"];
 
 export function KioskHeader({
   name,
@@ -48,7 +48,7 @@ export function KioskHeader({
           )}
         </div>
       )}
-      <div role="group" aria-label={languageLabel} className="flex items-center gap-1">
+      <div role="group" aria-label={languageLabel} className="flex flex-wrap items-center gap-1">
         <Globe className="mr-1 h-5 w-5 text-muted-foreground" aria-hidden />
         {locales.map((l) => (
           <button

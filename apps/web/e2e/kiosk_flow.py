@@ -112,6 +112,8 @@ with sync_playwright() as pw:
 
     # language toggle is page-local (does not touch the staff UI's saved language).
     # The kiosk opens in English, so switch away first and prove the return trip.
+    page.get_by_role("button", name="DE", exact=True).click()
+    expect(page.get_by_text("Ihre Bestellung")).to_be_visible()
     page.get_by_role("button", name="ES", exact=True).click()
     expect(page.get_by_text("Tu pedido")).to_be_visible()
     page.get_by_role("button", name="EN", exact=True).click()
