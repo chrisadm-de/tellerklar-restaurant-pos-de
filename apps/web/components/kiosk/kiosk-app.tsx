@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useMenuPauseLabels } from "@/hooks/use-menu-pauses";
 import { useI18n } from "@/lib/i18n/context";
-import { LOCALE_TAGS } from "@/lib/i18n/locales";
+import { LOCALE_TAGS, DEFAULT_LOCALE } from "@/lib/i18n/locales";
 import { formatCurrency } from "@/lib/format";
 import { KioskApiError, kioskApi, type KioskMenu } from "@/lib/kiosk-api";
 import { withReportedMenuPauses } from "@/lib/menu-pauses";
@@ -104,7 +104,7 @@ export function KioskApp({ token }: { token: string }) {
     dispatch({ type: "RESET" });
     setIdleWarn(null);
     setConfirmCancel(false);
-    setLocale("es");
+    setLocale(DEFAULT_LOCALE);
     void menuQuery.refetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setLocale]);

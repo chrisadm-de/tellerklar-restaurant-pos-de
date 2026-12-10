@@ -31,10 +31,10 @@ station chips, (b) realtime now always connects through the web origin (see §6)
    invalidates the old one immediately; **Turn kiosk off** removes it.
 2. On the kiosk (Android 14, Chrome): open that address → ⋮ menu → **Add to Home screen / Install app**.
    The generated manifest (`/kiosk/<token>/manifest.webmanifest`) opens that exact kiosk
-   full-screen, landscape, in Spanish.
+   full-screen, landscape, in English.
 3. Use the **HTTPS** address. Service worker, install, and screen wake lock only exist in a
    secure context; over plain `http://192.168.x.x` the kiosk still works but without those.
-4. Each customer starts in Spanish. Tap the welcome screen, then select **EN** for English, **PT** for
+4. Each customer starts in English. Tap the welcome screen, then select **ES** for Spanish, **PT** for
    Brazilian Portuguese or **IT** for Italian in the header. The choice applies only to the current kiosk session.
    [View the order review screen in Brazilian Portuguese](./assets/kiosk-pt-br.png).
 

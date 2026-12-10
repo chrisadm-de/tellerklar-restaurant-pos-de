@@ -144,8 +144,7 @@ try {
     await shot('qr-menu');
 
     await page.goto(base + '/kiosk/csp-fixture');
-    await page.getByRole('button', { name: /Toca la pantalla para empezar/i }).click();
-    await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await page.getByRole('button', { name: /Touch the screen to start/i }).click();
     await page.getByRole('button', { name: /eat here/i }).click();
     await page.getByText('Tomato pasta', { exact: true }).waitFor();
     await clean('kiosk menu');
