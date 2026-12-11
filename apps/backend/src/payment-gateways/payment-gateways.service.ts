@@ -125,7 +125,16 @@ export class PaymentGatewaysService implements OnModuleInit {
     const conns = await this.prisma.paymentGatewayConnection.findMany({
       where: { restaurantId },
     });
-    const byProvider = new Map(conns.map((c) => [c.provider, c]));
+    // A provider can be set up under at most one country (the connection row
+    // stores it), so its credentials, status and switch belong to that
+    // country's view only. Showing them under another country would present a
+    // DE Stripe Terminal connection inside the ES list, e.g. — confusing and
+    // wrong: the merchant would think Spain was already taking payments.
+    const byProvider = new Map(
+      conns
+        .filter((c) => c.country === code)
+        .map((c) => [c.provider, c]),
+    );
     return {
       country: code,
       researchedAt: RESEARCHED_AT,

@@ -509,7 +509,12 @@ export default function PaymentGatewaysPage() {
   const fmt = useStaffFormat();
   const { locale, t } = useI18n();
   const conns = useGatewayConnections();
-  const saved = conns.data?.[0]?.country ?? "";
+  // Preselect a country only when every saved connection agrees on it; with
+  // setups spanning several countries there is no single right guess, so the
+  // picker stays empty and the operator chooses. `picked` wins after a manual
+  // selection, but resets on reload by design.
+  const savedCountries = [...new Set((conns.data ?? []).map((c) => c.country))];
+  const saved = savedCountries.length === 1 ? savedCountries[0] : "";
   const [picked, setPicked] = useState<string | null>(null);
   const country = picked ?? saved;
   const catalog = useGatewayCatalog(country);
