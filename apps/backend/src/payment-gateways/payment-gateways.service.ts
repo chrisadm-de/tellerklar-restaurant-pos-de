@@ -131,9 +131,7 @@ export class PaymentGatewaysService implements OnModuleInit {
     // DE Stripe Terminal connection inside the ES list, e.g. — confusing and
     // wrong: the merchant would think Spain was already taking payments.
     const byProvider = new Map(
-      conns
-        .filter((c) => c.country === code)
-        .map((c) => [c.provider, c]),
+      conns.filter((c) => c.country === code).map((c) => [c.provider, c]),
     );
     return {
       country: code,

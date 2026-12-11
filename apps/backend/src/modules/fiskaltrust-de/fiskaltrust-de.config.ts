@@ -75,10 +75,7 @@ const sealContext = (branchId: string) => `fiskaltrust-de:${branchId}`;
 @Injectable()
 export class FiskaltrustDeConfigService {
   private readonly logger = new Logger(FiskaltrustDeConfigService.name);
-  private readonly cache = new Map<
-    string,
-    { at: number; cfg: FtConfig }
-  >();
+  private readonly cache = new Map<string, { at: number; cfg: FtConfig }>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -106,7 +103,8 @@ export class FiskaltrustDeConfigService {
       this.config.get<string>('FISKALTRUST_DE_URL') ??
       (mode === 'cloud' ? FT_DEFAULT_CLOUD_URL : FT_DEFAULT_BYODC_URL)
     ).replace(/\/+$/, '');
-    const cashboxId = this.config.get<string>('FISKALTRUST_DE_CASHBOX_ID') ?? '';
+    const cashboxId =
+      this.config.get<string>('FISKALTRUST_DE_CASHBOX_ID') ?? '';
     const accessToken =
       this.config.get<string>('FISKALTRUST_DE_ACCESS_TOKEN') ?? '';
     const explicitSandbox = this.config.get<string>('FISKALTRUST_DE_SANDBOX');
@@ -248,7 +246,10 @@ export class FiskaltrustDeConfigService {
 
   private problemsFor(args: {
     country: string | null;
-    cfg: Pick<FtConfig, 'enabled' | 'mode' | 'baseUrl' | 'cashboxId' | 'accessToken'>;
+    cfg: Pick<
+      FtConfig,
+      'enabled' | 'mode' | 'baseUrl' | 'cashboxId' | 'accessToken'
+    >;
   }): string[] {
     const out: string[] = [];
     if (args.country !== null && args.country !== 'DE')
@@ -312,8 +313,7 @@ export class FiskaltrustDeConfigService {
       where: { branchId },
     });
     const newToken = (dto.accessToken ?? '').trim();
-    const keepsStoredToken =
-      !newToken && !!existing?.accessTokenEncrypted;
+    const keepsStoredToken = !newToken && !!existing?.accessTokenEncrypted;
 
     const problems = this.problemsFor({
       country: branch.country,

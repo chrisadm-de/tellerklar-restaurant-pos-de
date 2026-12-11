@@ -145,8 +145,8 @@ describe('fiskaltrust per-branch config', () => {
         '22222222-2222-4222-8222-222222222222',
       ),
     ).toBe(true);
-    expect(
-      FiskaltrustDeConfigService.validateCashBoxId('not-a-guid'),
-    ).toBe(false);
+    expect(FiskaltrustDeConfigService.validateCashBoxId('not-a-guid')).toBe(
+      false,
+    );
   });
 });

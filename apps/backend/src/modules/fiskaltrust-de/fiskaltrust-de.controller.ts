@@ -240,7 +240,8 @@ export class FiskaltrustDeController {
       where: { id: row.branchId, restaurantId: user.restaurantId },
       select: { id: true },
     });
-    if (!branch) throw new BadRequestException(`Receipt ${receiptId} not found`);
+    if (!branch)
+      throw new BadRequestException(`Receipt ${receiptId} not found`);
     return this.service.requeueFailed(receiptId, force === 'true');
   }
 }

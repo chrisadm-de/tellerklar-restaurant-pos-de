@@ -922,7 +922,9 @@ export class FiskaltrustDeService {
         }
       }
       if (signable > 0)
-        this.logger.log(`Signed pass: ${signable} of ${pending.length} pending receipt(s)`);
+        this.logger.log(
+          `Signed pass: ${signable} of ${pending.length} pending receipt(s)`,
+        );
     } finally {
       this.sending = false;
     }
@@ -966,14 +968,14 @@ export class FiskaltrustDeService {
   /** Signs one stored receipt and returns what the middleware answered. */
   private async submit(
     receipt: {
-    id: string;
-    orderId: string;
-    orderNumber: string;
-    receiptCase: bigint;
-    chargeItems: string;
-    payItems: string;
-    totalAmount: Prisma.Decimal;
-    cbReceiptMoment: Date;
+      id: string;
+      orderId: string;
+      orderNumber: string;
+      receiptCase: bigint;
+      chargeItems: string;
+      payItems: string;
+      totalAmount: Prisma.Decimal;
+      cbReceiptMoment: Date;
       documentType: string;
       originalReceiptId: string | null;
     },
@@ -1094,7 +1096,10 @@ export class FiskaltrustDeService {
   }
 
   /** POSTs a ReceiptRequest to the configured transport and returns raw text. */
-  private async post(body: Record<string, unknown>, cfg: FtConfig): Promise<string> {
+  private async post(
+    body: Record<string, unknown>,
+    cfg: FtConfig,
+  ): Promise<string> {
     // Int64 cases travel as unquoted JSON numbers. A replacer that stringifies
     // bigints would emit quoted strings, which fiskaltrust rejects; encode as
     // @n:<digits> placeholders and strip the quotes afterwards.
