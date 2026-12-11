@@ -3472,6 +3472,7 @@
   "{fmtDate} – {fmtDate2} · {code} · tip pool {currency}": "{fmtDate} – {fmtDate2} · {code} · pourboires à répartir : {currency}",
   "{formatCurrency} due": "Reste à payer : {formatCurrency}",
   "{formatCurrency} each — tap the button below to fill in one share. Nothing is charged until you press the payment button.": "{formatCurrency} par personne — touchez le bouton ci-dessous pour saisir une part. Rien n'est débité avant l'appui sur le bouton de paiement.",
+  "{formatCurrency} and {formatCurrency2} — an odd total cannot be split evenly, so the last guests pay the extra cent. Tap the button to fill in the next share; nothing is charged until you press the payment button.": "{formatCurrency} et {formatCurrency2} — un total impair ne se divise pas à parts égales, le centime supplémentaire est payé par les derniers clients. Touchez le bouton pour saisir la part suivante ; rien n'est débité avant l'appui sur le bouton de paiement.",
   "Prefill {formatCurrency} in the amount field": "Préremplir {formatCurrency} dans le champ du montant",
   "{formatCurrency} fee · min {formatCurrency2} · {etaMinutes} min · {join}": "Frais : {formatCurrency} · minimum : {formatCurrency2} · {etaMinutes} min · {join}",
   "{formatCurrency} open credit": "Avoir disponible : {formatCurrency}",

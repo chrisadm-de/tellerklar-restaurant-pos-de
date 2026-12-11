@@ -32,7 +32,7 @@ import {
 import { usePrintKot, usePrintOrderUsb, type PrintJobResult } from "@/hooks/use-print";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import { api, ApiError } from "@/lib/api";
-import { discountSummary, parseMoney, planPayment } from "@/lib/bill";
+import { discountSummary, nextGuestShare, parseMoney, planPayment, splitShares } from "@/lib/bill";
 import { cn } from "@/lib/utils";
 import { publishDisplay } from "@/lib/customer-display";
 import { playPaymentReceived } from "@/lib/celebrate";
@@ -209,6 +209,16 @@ export function CheckoutPanel({
   const entered = parseMoney(amountText);
   const plan = planPayment({ remaining: remainingDue, entered, method });
   const split = Math.max(1, Math.floor(Number(splitCount) || 1));
+  // Split the whole bill in cents, so the shares always add up to it. An odd
+  // cent goes to the last guests; the prefill follows who has already paid.
+  const shares = splitShares(bill?.totalDue ?? 0, split);
+  const evenShare = shares.length > 0 && shares.every((v) => v === shares[0]);
+  const prefillShare = nextGuestShare(
+    bill?.totalDue ?? 0,
+    split,
+    bill?.amountPaid ?? 0,
+    remainingDue,
+  );
 
   const checkGiftCard = async () => {
     if (!giftCardCode) return;
@@ -740,7 +750,11 @@ export function CheckoutPanel({
           </div>
           {split > 1 && bill && (
             <div className="-mt-2 flex flex-col items-center gap-1">
-              <p className="text-center text-xs text-muted-foreground">{t("{formatCurrency} each — tap the button below to fill in one share. Nothing is charged until you press the payment button.", { formatCurrency: fmt.currency(round2(balance / split)) })}</p>
+              <p className="text-center text-xs text-muted-foreground">
+                {evenShare
+                  ? t("{formatCurrency} each — tap the button below to fill in one share. Nothing is charged until you press the payment button.", { formatCurrency: fmt.currency(shares[0] ?? 0) })
+                  : t("{formatCurrency} and {formatCurrency2} — an odd total cannot be split evenly, so the last guests pay the extra cent. Tap the button to fill in the next share; nothing is charged until you press the payment button.", { formatCurrency: fmt.currency(shares[0] ?? 0), formatCurrency2: fmt.currency(shares[shares.length - 1] ?? 0) })}
+              </p>
               {/* Only prefills the amount field as a suggestion; nothing is booked until the cashier confirms
                   with the payment button below, so a wrong tap is recoverable. */}
               <Button
@@ -748,9 +762,10 @@ export function CheckoutPanel({
                 variant="outline"
                 size="sm"
                 className="h-7 px-2 text-xs"
-                onClick={() => setAmountText(String(round2(balance / split)))}
+                disabled={!(prefillShare > 0)}
+                onClick={() => setAmountText(String(prefillShare))}
               >
-                {t("Prefill {formatCurrency} in the amount field", { formatCurrency: fmt.currency(round2(balance / split)) })}
+                {t("Prefill {formatCurrency} in the amount field", { formatCurrency: fmt.currency(prefillShare) })}
               </Button>
             </div>
           )}

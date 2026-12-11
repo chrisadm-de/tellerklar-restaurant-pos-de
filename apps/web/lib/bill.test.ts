@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { discountSummary, parseMoney, planPayment } from "./bill.ts";
+import { discountSummary, nextGuestShare, parseMoney, planPayment, splitShares } from "./bill.ts";
 
 test("a blank entry pays the whole balance", () => {
   const p = planPayment({ remaining: 180, entered: null, method: "UPI" });
@@ -68,4 +68,21 @@ test("cash above the bill is change to return: $20 on a $12 bill, 500 on a 300 b
   const inr = planPayment({ remaining: 300, entered: 500, method: "CASH" });
   assert.equal(inr.change, 200);
   assert.equal(inr.tendered, 500);
+});
+
+test("equal shares add up to the bill exactly, odd cents going to the last guests", () => {
+  assert.deepEqual(splitShares(36.37, 2), [18.18, 18.19]);
+  assert.deepEqual(splitShares(10, 3), [3.33, 3.33, 3.34]);
+  assert.deepEqual(splitShares(60, 3), [20, 20, 20]);
+  const shares = splitShares(0.05, 3);
+  assert.equal(Math.round(shares.reduce((a, b) => a + b, 0) * 100), 5);
+});
+
+test("the next prefill follows the guests already paid and keeps the odd cent for the last", () => {
+  // 36.37 split by two: the first guest is prefilled 18.18, the second 18.19.
+  assert.equal(nextGuestShare(36.37, 2, 0, 36.37), 18.18);
+  assert.equal(nextGuestShare(36.37, 2, 18.18, 18.19), 18.19);
+  assert.equal(nextGuestShare(10, 3, 6.66, 3.34), 3.34);
+  // Never suggest more than the balance still due.
+  assert.equal(nextGuestShare(60, 3, 0, 20), 20);
 });

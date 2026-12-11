@@ -54,6 +54,44 @@ export function planPayment(input: {
   };
 }
 
+/**
+ * What each guest pays for an equal split, worked out in whole cents so the
+ * parts always add up to the bill to the cent. An odd remainder goes to the
+ * last guests (3 guests on 10.00 -> 3.33, 3.33, 3.34), never silently lost to
+ * rounding: 2 x 18.18 is 36.36, not the 36.37 on the bill.
+ */
+export function splitShares(total: number, count: number): number[] {
+  const n = Math.max(1, Math.floor(count) || 1);
+  const cents = Math.round(round2(Math.max(total, 0)) * 100);
+  const base = Math.floor(cents / n);
+  const extra = cents - base * n; // 0..n-1 cents, one each for the last guests
+  return Array.from({ length: n }, (_, i) => (base + (i >= n - extra ? 1 : 0)) / 100);
+}
+
+/**
+ * The share the cashier should enter next: the first guest's share until they
+ * have paid, then the next one, so the last guest's prefill includes the odd
+ * cent instead of leaving 0.01 due. Never more than the balance still due.
+ */
+export function nextGuestShare(
+  total: number,
+  count: number,
+  paid: number,
+  remaining: number,
+): number {
+  const shares = splitShares(total, count);
+  const paidCents = Math.round(round2(Math.max(paid, 0)) * 100);
+  let left = paidCents;
+  let covered = 0;
+  for (const share of shares.slice(0, -1)) {
+    const cents = Math.round(share * 100);
+    if (left < cents) break;
+    left -= cents;
+    covered++;
+  }
+  return round2(Math.min(shares[covered] ?? 0, Math.max(remaining, 0)));
+}
+
 /** "10% (₹20.00)" - the discount as both percentage and amount. */
 export function discountSummary(
   discountPercent: number,
