@@ -66,6 +66,17 @@ services:
       VERIFACTU_PRODUCER_COUNTRY: "${VERIFACTU_PRODUCER_COUNTRY:-}"
       VERIFACTU_SYSTEM_ID: "${VERIFACTU_SYSTEM_ID:-}"
       SYNC_API_KEY: "${SYNC_API_KEY:-}"
+      # Germany KassenSichV fallback (see .env.example). The per-branch settings
+      # in the app are authoritative; these only apply to a branch without one.
+      # Omitted when unset, so a fresh install configures everything in the UI.
+      FISKALTRUST_DE_ENABLED: "${FISKALTRUST_DE_ENABLED:-}"
+      FISKALTRUST_DE_MODE: "${FISKALTRUST_DE_MODE:-}"
+      FISKALTRUST_DE_URL: "${FISKALTRUST_DE_URL:-}"
+      FISKALTRUST_DE_CASHBOX_ID: "${FISKALTRUST_DE_CASHBOX_ID:-}"
+      FISKALTRUST_DE_ACCESS_TOKEN: "${FISKALTRUST_DE_ACCESS_TOKEN:-}"
+      FISKALTRUST_DE_SANDBOX: "${FISKALTRUST_DE_SANDBOX:-}"
+      FISKALTRUST_DE_POS_SYSTEM_ID: "${FISKALTRUST_DE_POS_SYSTEM_ID:-}"
+      FISKALTRUST_DE_TERMINAL_ID: "${FISKALTRUST_DE_TERMINAL_ID:-}"
       # In-app updates (Settings > Updates): the backend asks the `updater`
       # container below to pull the latest published images. Unset these two
       # and the Update button simply says this install can't update itself.

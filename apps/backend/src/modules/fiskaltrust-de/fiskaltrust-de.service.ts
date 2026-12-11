@@ -46,6 +46,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { round2 } from '../../common/money';
 import {
+  FiskaltrustDeConfigService,
+  type FtConfig,
+} from './fiskaltrust-de.config';
+import {
   RECEIPT_CASE_POS,
   RECEIPT_CASE_CANCEL,
   RECEIPT_CASE_DAILY_CLOSING,
@@ -164,84 +168,28 @@ function sigOf(sigs: FtSignature[], sss: bigint, captionFallback?: string) {
 export class FiskaltrustDeService {
   private readonly logger = new Logger(FiskaltrustDeService.name);
   private sending = false;
+  private readonly ftCfg: FiskaltrustDeConfigService;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
-  ) {}
+    ftCfg?: FiskaltrustDeConfigService,
+  ) {
+    // Optional so the existing unit specs can build the service with a fake
+    // config and no Nest container; Nest still injects the real one.
+    this.ftCfg = ftCfg ?? new FiskaltrustDeConfigService(prisma, config);
+  }
 
   // ─── Configuration ─────────────────────────────────────────────────────────
+  //
+  // Every connection value is resolved per branch: the branch's
+  // FiskaltrustDeSettings row wins, otherwise the environment applies. The old
+  // getters read a single global environment, so a second branch would have
+  // signed against the first branch's CashBox.
 
-  private get mode(): 'byodc' | 'cloud' {
-    const explicit = this.config
-      .get<string>('FISKALTRUST_DE_MODE')
-      ?.toLowerCase();
-    if (explicit === 'cloud') return 'cloud';
-    if (explicit === 'byodc') return 'byodc';
-    // Infer: a fiskaltrust.cloud host is the hosted PosSystem API; anything else
-    // (an in-cluster/LAN hostname) is BYODC.
-    return (this.config.get<string>('FISKALTRUST_DE_URL') ?? '').includes(
-      'fiskaltrust.cloud',
-    )
-      ? 'cloud'
-      : 'byodc';
-  }
-
-  private get baseUrl(): string {
-    return (
-      this.config.get<string>('FISKALTRUST_DE_URL') ??
-      'http://fiskaltrust-middleware:80'
-    ).replace(/\/+$/, '');
-  }
-
-  private get cashboxId(): string {
-    return this.config.get<string>('FISKALTRUST_DE_CASHBOX_ID') ?? '';
-  }
-
-  private get accessToken(): string {
-    return this.config.get<string>('FISKALTRUST_DE_ACCESS_TOKEN') ?? '';
-  }
-
-  private get posSystemId(): string {
-    // A stable UUID identifying our POS software; the portal requires it on
-    // every request and it feeds DSFinV-K. Overridable so an operator can pin
-    // the value registered in their portal.
-    return (
-      this.config.get<string>('FISKALTRUST_DE_POS_SYSTEM_ID') ??
-      '3f1b0a52-6b0e-4c39-9a7e-2f5c1d8a4b10'
-    );
-  }
-
-  private get terminalId(): string {
-    return (
-      this.config.get<string>('FISKALTRUST_DE_TERMINAL_ID') ??
-      'tellerklar-backend'
-    );
-  }
-
-  /**
-   * Sandbox is an explicit decision, not a transport detail. BYODC legitimately
-   * runs over plain http:// on the LAN in production, so "http means sandbox"
-   * would mark live German receipts as test rows and keep them from ever being
-   * signed against the real TSE. Prefer the explicit flag; fall back to the
-   * hostname only (fiskaltrust's hosted sandbox host contains "sandbox").
-   */
-  get isSandbox(): boolean {
-    const explicit = this.config.get<string>('FISKALTRUST_DE_SANDBOX');
-    if (explicit === 'true') return true;
-    if (explicit === 'false') return false;
-    return this.baseUrl.includes('sandbox');
-  }
-
-  get isEnabled(): boolean {
-    if (this.config.get<string>('FISKALTRUST_DE_ENABLED') !== 'true')
-      return false;
-    if (this.mode === 'cloud') return !!this.cashboxId && !!this.accessToken;
-    return !!this.baseUrl;
-  }
-
-  get currentMode(): 'byodc' | 'cloud' {
-    return this.mode;
+  /** Resolved config for one branch, or the environment when none is known. */
+  private async cfgFor(branchId?: string | null): Promise<FtConfig> {
+    return branchId ? this.ftCfg.resolve(branchId) : this.ftCfg.envResolved();
   }
 
   // ─── Health ────────────────────────────────────────────────────────────────
@@ -250,20 +198,21 @@ export class FiskaltrustDeService {
    * Reachability probe. BYODC answers /health/live with 200. Cloud answers
    * POST /v2/echo with any status (it is the documented reachability probe).
    */
-  async health(): Promise<boolean> {
+  async health(branchId?: string): Promise<boolean> {
+    const cfg = await this.cfgFor(branchId);
     try {
-      if (this.mode === 'byodc') {
-        const res = await fetch(`${this.baseUrl}/health/live`, {
+      if (cfg.mode === 'byodc') {
+        const res = await fetch(`${cfg.baseUrl}/health/live`, {
           signal: AbortSignal.timeout(5_000),
         });
         return res.ok;
       }
-      const res = await fetch(`${this.baseUrl}/v2/echo`, {
+      const res = await fetch(`${cfg.baseUrl}/v2/echo`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-cashbox-id': this.cashboxId,
-          'x-cashbox-accesstoken': this.accessToken,
+          'x-cashbox-id': cfg.cashboxId,
+          'x-cashbox-accesstoken': cfg.accessToken,
           'x-operation-id': randomUUID(),
         },
         body: '{}',
@@ -289,8 +238,6 @@ export class FiskaltrustDeService {
    * env flag alone).
    */
   async recordPaidOrder(tx: Tx, orderId: string): Promise<void> {
-    if (!this.isEnabled) return;
-
     const order = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
       include: {
@@ -305,6 +252,11 @@ export class FiskaltrustDeService {
     // A DE branch is country 'DE'; EU_VAT alone is not enough (that is also
     // Spain/Italy/France), so do not OR them.
     if (order.branch.country !== 'DE') return;
+
+    // Resolve after the country gate so a non-German branch costs no settings
+    // lookup, and so a disabled branch writes no fiscal row at all.
+    const cfg = await this.cfgFor(order.branchId);
+    if (!cfg.enabled) return;
 
     // Idempotent: one SALE row per order. A retried checkout reaches here again.
     const existing = await tx.ftReceipt.findFirst({
@@ -338,7 +290,7 @@ export class FiskaltrustDeService {
         currency: 'EUR',
         cbReceiptMoment: order.billedAt ?? order.updatedAt ?? new Date(),
         status: 'PENDING',
-        sandbox: this.isSandbox,
+        sandbox: cfg.sandbox,
       },
     });
 
@@ -366,8 +318,6 @@ export class FiskaltrustDeService {
     method: string,
     returnedItems?: { orderItemId: string; quantity: number }[],
   ): Promise<void> {
-    if (!this.isEnabled) return;
-
     // Idempotent: refundId is unique on the row, so a replayed refund cannot
     // fiscalise twice.
     const existing = await tx.ftReceipt.findFirst({
@@ -385,6 +335,9 @@ export class FiskaltrustDeService {
     });
 
     if (order.branch.country !== 'DE') return;
+
+    const cfg = await this.cfgFor(order.branchId);
+    if (!cfg.enabled) return;
 
     // Without a sale record there is nothing to correct: the module was off
     // when the sale happened, and a refund document would reference a receipt
@@ -546,7 +499,7 @@ export class FiskaltrustDeService {
         currency: 'EUR',
         cbReceiptMoment: new Date(),
         status: 'PENDING',
-        sandbox: this.isSandbox,
+        sandbox: cfg.sandbox,
         refundId,
         originalReceiptId: sale.id,
       },
@@ -581,13 +534,14 @@ export class FiskaltrustDeService {
     payIns: number;
     payouts: number;
   }): Promise<void> {
-    if (!this.isEnabled) return;
-
     const branch = await this.prisma.branch.findUnique({
       where: { id: input.branchId },
       select: { country: true },
     });
     if (branch?.country !== 'DE') return;
+
+    const cfg = await this.cfgFor(input.branchId);
+    if (!cfg.enabled) return;
 
     const reference = `daily-${input.branchId}-${input.businessDate}`;
 
@@ -629,7 +583,7 @@ export class FiskaltrustDeService {
           currency: 'EUR',
           cbReceiptMoment: new Date(),
           status: 'PENDING',
-          sandbox: this.isSandbox,
+          sandbox: cfg.sandbox,
         },
       });
     } catch (err) {
@@ -686,13 +640,14 @@ export class FiskaltrustDeService {
       }>;
     },
   ): Promise<void> {
-    if (!this.isEnabled) return;
-
     const branch = await tx.branch.findUnique({
       where: { id: invoice.branchId },
       select: { country: true },
     });
     if (branch?.country !== 'DE') return;
+
+    const cfg = await this.cfgFor(invoice.branchId);
+    if (!cfg.enabled) return;
 
     const chargeItems: FtChargeItem[] = invoice.lines.map((l) => ({
       Description: l.description,
@@ -758,7 +713,7 @@ export class FiskaltrustDeService {
         currency: invoice.currency,
         cbReceiptMoment: invoice.issuedAt,
         status: 'PENDING',
-        sandbox: this.isSandbox,
+        sandbox: cfg.sandbox,
       },
     });
 
@@ -908,22 +863,30 @@ export class FiskaltrustDeService {
 
   @Cron(CronExpression.EVERY_5_MINUTES)
   async sendPending(): Promise<void> {
-    if (!this.isEnabled || this.sending) return;
+    if (this.sending) return;
     this.sending = true;
     try {
-      // The sandbox flag must match the current environment: after switching
-      // to production, old sandbox rows must not be signed against live.
+      // Sandbox is per branch now, so the filter cannot be global: select every
+      // PENDING row and let each one's own branch decide its environment. The
+      // guard below is what keeps a sandbox row from being signed against a
+      // live CashBox after a branch switches to production (and vice versa).
       const pending = await this.prisma.ftReceipt.findMany({
-        where: { status: 'PENDING', sandbox: this.isSandbox },
+        where: { status: 'PENDING' },
         take: BATCH,
         orderBy: { createdAt: 'asc' },
       });
       if (pending.length === 0) return;
 
-      this.logger.log(
-        `Signing ${pending.length} pending fiskaltrust receipt(s)…`,
-      );
+      let signable = 0;
       for (const receipt of pending) {
+        // Resolve the branch's config first: a disabled branch, or a row whose
+        // sandbox flag no longer matches the branch's environment, must not be
+        // signed. Leaving it PENDING (not FAILED) keeps it intact for when the
+        // operator restores the right configuration.
+        const cfg = await this.cfgFor(receipt.branchId);
+        if (!cfg.enabled || cfg.sandbox !== receipt.sandbox) continue;
+        signable += 1;
+
         // Atomically claim the row before any HTTP call (updateMany on the
         // still-PENDING condition). A second replica or a concurrent run
         // loses the claim and skips: one receipt is signed at most once.
@@ -933,7 +896,7 @@ export class FiskaltrustDeService {
         });
         if (claimed.count === 0) continue;
         try {
-          const result = await this.submit(receipt);
+          const result = await this.submit(receipt, cfg);
           await this.prisma.ftReceipt.update({
             where: { id: receipt.id },
             data: {
@@ -958,6 +921,8 @@ export class FiskaltrustDeService {
           await this.onFailure(receipt, err);
         }
       }
+      if (signable > 0)
+        this.logger.log(`Signed pass: ${signable} of ${pending.length} pending receipt(s)`);
     } finally {
       this.sending = false;
     }
@@ -999,7 +964,8 @@ export class FiskaltrustDeService {
   }
 
   /** Signs one stored receipt and returns what the middleware answered. */
-  private async submit(receipt: {
+  private async submit(
+    receipt: {
     id: string;
     orderId: string;
     orderNumber: string;
@@ -1008,9 +974,11 @@ export class FiskaltrustDeService {
     payItems: string;
     totalAmount: Prisma.Decimal;
     cbReceiptMoment: Date;
-    documentType: string;
-    originalReceiptId: string | null;
-  }): Promise<ReceiptFt> {
+      documentType: string;
+      originalReceiptId: string | null;
+    },
+    cfg: FtConfig,
+  ): Promise<ReceiptFt> {
     const chargeItems: FtChargeItem[] = JSON.parse(receipt.chargeItems).map(
       (ci: Record<string, unknown>) => ({
         ...(ci as unknown as FtChargeItem),
@@ -1028,9 +996,9 @@ export class FiskaltrustDeService {
     );
 
     const body: Record<string, unknown> = {
-      ftCashBoxID: this.cashboxId || undefined,
-      ftPosSystemId: this.posSystemId,
-      cbTerminalID: this.terminalId,
+      ftCashBoxID: cfg.cashboxId || undefined,
+      ftPosSystemId: cfg.posSystemId,
+      cbTerminalID: cfg.terminalId,
       cbReceiptReference: receipt.orderNumber,
       cbReceiptMoment: receipt.cbReceiptMoment.toISOString(),
       ftReceiptCase: receipt.receiptCase,
@@ -1050,7 +1018,7 @@ export class FiskaltrustDeService {
       }
     }
 
-    const raw = await this.post(body);
+    const raw = await this.post(body, cfg);
     const data = parseResponse(raw);
     const sigs = normaliseSignatures(data.ftSignatures);
 
@@ -1072,7 +1040,7 @@ export class FiskaltrustDeService {
       sigs[0].ftSignatureType === '0' &&
       // fiskaltrust renders the caption letter-spaced: "S A N D B O X".
       /s\s*a\s*n\s*d\s*b\s*o\s*x/i.test(sigs[0].caption);
-    if (this.isSandbox && sandboxPlaceholder) {
+    if (cfg.sandbox && sandboxPlaceholder) {
       return {
         qrCodeData: sigs[0].data || 'sandbox-unsigned',
         receiptIdentification:
@@ -1121,12 +1089,12 @@ export class FiskaltrustDeService {
       tseSerial,
       transactionNumber,
       signatureCounter,
-      sandbox: this.isSandbox,
+      sandbox: cfg.sandbox,
     };
   }
 
   /** POSTs a ReceiptRequest to the configured transport and returns raw text. */
-  private async post(body: Record<string, unknown>): Promise<string> {
+  private async post(body: Record<string, unknown>, cfg: FtConfig): Promise<string> {
     // Int64 cases travel as unquoted JSON numbers. A replacer that stringifies
     // bigints would emit quoted strings, which fiskaltrust rejects; encode as
     // @n:<digits> placeholders and strip the quotes afterwards.
@@ -1135,18 +1103,18 @@ export class FiskaltrustDeService {
     ).replace(/"@n:(\d+)"/g, '$1');
 
     const url =
-      this.mode === 'byodc'
-        ? `${this.baseUrl}/json/v1/sign`
-        : `${this.baseUrl}/v2/sign`;
+      cfg.mode === 'byodc'
+        ? `${cfg.baseUrl}/json/v1/sign`
+        : `${cfg.baseUrl}/v2/sign`;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-    if (this.mode === 'cloud') {
+    if (cfg.mode === 'cloud') {
       // Idempotency key: fresh per operation. The body is deterministic per
       // receipt (cbReceiptMoment pinned), so a retry is safe.
       headers['x-operation-id'] = randomUUID();
     }
-    if (this.cashboxId && this.accessToken) {
+    if (cfg.cashboxId && cfg.accessToken) {
       // Both routes accept the same headers. The Cloud requires them, and a
       // BYODC / SignatureCloud-DE endpoint rejects /json/v1/sign with
       // 400 "cashboxid not provided" without them — it routes the request
@@ -1154,8 +1122,8 @@ export class FiskaltrustDeService {
       // Verified live against fiskaltrust.SignatureCloud.DE 1.3 (k3s lab,
       // 2026-11-28): the doc-correct plain names work, the x-prefixed
       // variants and query parameters do NOT.
-      headers.cashboxid = this.cashboxId;
-      headers.accesstoken = this.accessToken;
+      headers.cashboxid = cfg.cashboxId;
+      headers.accesstoken = cfg.accessToken;
     }
 
     const res = await fetch(url, {
@@ -1230,12 +1198,15 @@ export class FiskaltrustDeService {
   }
 
   async getReceiptData(orderId: string): Promise<ReceiptFt | null> {
-    if (!this.isEnabled) return null;
     const row = await this.prisma.ftReceipt.findFirst({
       where: { orderId, status: 'SUBMITTED', documentType: 'SALE' },
       orderBy: { createdAt: 'desc' },
     });
     if (!row || !row.qrCodeData) return null;
+    // The row carries its own branch; a submitted receipt is returned even if
+    // the branch was disabled after signing, because the printed QR must still
+    // reproduce what the TSE actually signed.
+
     return {
       qrCodeData: row.qrCodeData,
       receiptIdentification: row.ftReceiptIdentification ?? '',
@@ -1255,11 +1226,13 @@ export class FiskaltrustDeService {
    * completeness; callers must not use it on a paid sale.
    */
   async cancelReceipt(orderId: string): Promise<void> {
-    if (!this.isEnabled) return;
     const row = await this.prisma.ftReceipt.findFirst({
       where: { orderId, documentType: 'SALE', status: 'PENDING' },
+      select: { id: true, branchId: true },
     });
     if (!row) return;
+    const cfg = await this.cfgFor(row.branchId);
+    if (!cfg.enabled) return;
     // Re-case the pending row as a cancellation before it is ever signed.
     await this.prisma.ftReceipt.update({
       where: { id: row.id },
@@ -1278,13 +1251,16 @@ export class FiskaltrustDeService {
       this.prisma.ftReceipt.count({ where: { ...where, status: 'PENDING' } }),
       this.prisma.ftReceipt.count({ where: { ...where, status: 'FAILED' } }),
     ]);
+    const cfg = await this.cfgFor(branchId);
     return {
       total,
       submitted,
       pending,
       failed,
-      mode: this.mode,
-      sandbox: this.isSandbox,
+      mode: cfg.mode,
+      sandbox: cfg.sandbox,
+      enabled: cfg.enabled,
+      source: cfg.source,
     };
   }
 }

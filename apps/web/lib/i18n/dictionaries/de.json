@@ -421,5 +421,6 @@
   "accounting.periodFigures": "Umsatz {formatCurrency} · Ausgaben {formatCurrency2} · Lohn {formatCurrency3} ·",
   "accounting.periodProfit": "Gewinn {formatCurrency}",
   "accounting.noLockedPeriods": "Noch keine gesperrten Perioden.",
-  "settings.agplNotice": "{name} ist freie Software unter der GNU AGPL-3.0, basierend auf Nodedr OrderRestro. Gemäß § 13 ist der Quellcode der von Ihnen genutzten Version für jeden Nutzer dieses Dienstes abrufbar unter"
+  "settings.agplNotice": "{name} ist freie Software unter der GNU AGPL-3.0, basierend auf Nodedr OrderRestro. Gemäß § 13 ist der Quellcode der von Ihnen genutzten Version für jeden Nutzer dieses Dienstes abrufbar unter",
+  "settings.tab.fiskaltrust": "fiskaltrust (KassenSichV)"
 }

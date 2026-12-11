@@ -39,8 +39,18 @@ function config(over: Record<string, string | undefined> = {}) {
   } as never;
 }
 
+// A branch with no FiskaltrustDeSettings row must fall back to the
+// environment, exactly as before the settings table existed. This fake prisma
+// models that: the settings lookup finds nothing and every other model is a
+// bare stub (the tests that need more pass their own prisma).
+function prismaNoSettings() {
+  return {
+    fiskaltrustDeSettings: { findUnique: async () => null },
+  };
+}
+
 function service(over?: Record<string, string | undefined>) {
-  return new FiskaltrustDeService({} as never, config(over));
+  return new FiskaltrustDeService(prismaNoSettings() as never, config(over));
 }
 
 // ─── Case values: the German table, not the Greek one ────────────────────────
@@ -230,6 +240,10 @@ describe('sendPending', () => {
     return {
       updates,
       prisma: {
+        // No settings row -> environment fallback. The env URL in this spec is
+        // http://fiskaltrust-middleware:80 (not "sandbox"), so cfg.sandbox is
+        // false — the fixture rows below must declare sandbox: false to match.
+        fiskaltrustDeSettings: { findUnique: async () => null },
         ftReceipt: {
           findMany: async () => rows,
           // sendPending claims each row PENDING -> SIGNING before the HTTP
@@ -256,6 +270,8 @@ describe('sendPending', () => {
   const row = {
     id: 'r1',
     orderId: 'o1',
+    branchId: 'b1',
+    sandbox: false,
     orderNumber: '20261127-0001',
     receiptCase: RECEIPT_CASE_POS,
     chargeItems: JSON.stringify([

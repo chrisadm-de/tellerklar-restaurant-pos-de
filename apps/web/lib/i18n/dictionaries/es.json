@@ -421,5 +421,6 @@
   "accounting.periodFigures": "ventas {formatCurrency} · gastos {formatCurrency2} · nómina {formatCurrency3} ·",
   "accounting.periodProfit": "beneficio {formatCurrency}",
   "accounting.noLockedPeriods": "Todavía no hay periodos bloqueados.",
-  "settings.agplNotice": "{name} es software libre bajo la GNU AGPL-3.0, basado en Nodedr OrderRestro. Según la sección 13, el código fuente de la versión que utiliza está disponible para todo usuario de este servicio en"
+  "settings.agplNotice": "{name} es software libre bajo la GNU AGPL-3.0, basado en Nodedr OrderRestro. Según la sección 13, el código fuente de la versión que utiliza está disponible para todo usuario de este servicio en",
+  "settings.tab.fiskaltrust": "fiskaltrust (KassenSichV)"
 }

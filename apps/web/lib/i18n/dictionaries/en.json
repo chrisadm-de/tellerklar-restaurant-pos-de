@@ -421,5 +421,6 @@
   "accounting.periodFigures": "sales {formatCurrency} · expenses {formatCurrency2} · payroll {formatCurrency3} ·",
   "accounting.periodProfit": "profit {formatCurrency}",
   "accounting.noLockedPeriods": "No locked periods yet.",
-  "settings.agplNotice": "{name} is free software under the GNU AGPL-3.0, based on Nodedr OrderRestro. Under section 13, the source code of the version you are using is available to every user of this service at"
+  "settings.agplNotice": "{name} is free software under the GNU AGPL-3.0, based on Nodedr OrderRestro. Under section 13, the source code of the version you are using is available to every user of this service at",
+  "settings.tab.fiskaltrust": "fiskaltrust (KassenSichV)"
 }

@@ -15,6 +15,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuditModule } from '../../audit/audit.module';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { FiskaltrustDeConfigService } from './fiskaltrust-de.config';
 import { FiskaltrustDeController } from './fiskaltrust-de.controller';
 import { FiskaltrustDeService } from './fiskaltrust-de.service';
 import { BranchAccessService } from '../../common/services/branch-access.service';
@@ -22,7 +23,11 @@ import { BranchAccessService } from '../../common/services/branch-access.service
 @Module({
   imports: [ConfigModule, AuditModule, PrismaModule],
   controllers: [FiskaltrustDeController],
-  providers: [FiskaltrustDeService, BranchAccessService],
-  exports: [FiskaltrustDeService],
+  providers: [
+    FiskaltrustDeService,
+    FiskaltrustDeConfigService,
+    BranchAccessService,
+  ],
+  exports: [FiskaltrustDeService, FiskaltrustDeConfigService],
 })
 export class FiskaltrustDeModule {}

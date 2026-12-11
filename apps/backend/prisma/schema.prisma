@@ -142,6 +142,7 @@ model Branch {
   documents         Document[]
   verifactuSettings VerifactuSettings?
   verifactuRecords  VerifactuRecord[]
+  fiskaltrustDeSettings FiskaltrustDeSettings?
 
   name      String
   address   String?
@@ -2895,6 +2896,54 @@ model VerifactuSettings {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@map("verifactu_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Germany KassenSichV: fiskaltrust.Middleware connection, per branch.
+//
+// Until now the CashBox GUID and its access token could only come from the
+// environment (FISKALTRUST_DE_CASHBOX_ID / _ACCESS_TOKEN). That forces one
+// shared CashBox per server and cannot be edited by the operator. This table
+// makes the connection branch-scoped and editable in Settings.
+//
+// A row is OPTIONAL: a branch without one keeps using the environment values,
+// so existing installs and BYODC deployments behave exactly as before.
+// The access token is sealed (AES-256-GCM, integration-hub/secret-box.ts) and
+// is never returned to the browser in plaintext.
+// ---------------------------------------------------------------------------
+enum FiskaltrustDeMode {
+  BYODC // middleware in the LAN / same cluster, plain HTTP
+  CLOUD // fiskaltrust PosSystem API (pos-api...fiskaltrust.cloud)
+}
+
+model FiskaltrustDeSettings {
+  id       String @id @default(cuid())
+  branchId String @unique
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  enabled Boolean           @default(false)
+  mode    FiskaltrustDeMode @default(CLOUD)
+  // Base URL of the middleware (BYODC) or of the PosSystem API (CLOUD).
+  url     String            @default("https://pos-api-sandbox.fiskaltrust.cloud")
+
+  // CashBox GUID from the fiskaltrust.Portal (x-cashbox-id header). Required in
+  // CLOUD mode; BYODC also routes by it, so it is stored either way.
+  cashboxId String?
+  // CashBox access token, sealed. Never selected into an API response.
+  accessTokenEncrypted String?
+
+  // Stored explicitly instead of derived from the URL at read time: an operator
+  // may test against a sandbox URL in a production-like setup, and receipts
+  // already in the queue must not silently change meaning.
+  sandbox Boolean @default(true)
+
+  // Optional overrides; empty means the built-in defaults apply.
+  posSystemId String?
+  terminalId  String?
+
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("fiskaltrust_de_settings")
 }
 
 // Append-only fiscal log. Database triggers (migration 20261022000000) block

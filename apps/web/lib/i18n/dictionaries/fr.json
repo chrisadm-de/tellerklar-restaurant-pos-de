@@ -421,5 +421,6 @@
   "kiosk.ticket.notPaid": "NON PAYÉ",
   "kiosk.ticket.payAtCounter": "À payer à la caisse",
   "kiosk.language": "Langue",
-  "settings.agplNotice": "{name} est un logiciel libre sous la GNU AGPL-3.0, basé sur Nodedr OrderRestro. Conformément à la section 13, le code source de la version que vous utilisez est disponible pour tout utilisateur de ce service à l’adresse"
+  "settings.agplNotice": "{name} est un logiciel libre sous la GNU AGPL-3.0, basé sur Nodedr OrderRestro. Conformément à la section 13, le code source de la version que vous utilisez est disponible pour tout utilisateur de ce service à l’adresse",
+  "settings.tab.fiskaltrust": "fiskaltrust (KassenSichV)"
 }
