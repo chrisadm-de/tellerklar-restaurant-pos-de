@@ -3472,6 +3472,7 @@
   "{fmtDate} – {fmtDate2} · {code} · tip pool {currency}": "{fmtDate} – {fmtDate2} · {code} · mance da ripartire: {currency}",
   "{formatCurrency} due": "{formatCurrency} da pagare",
   "{formatCurrency} each — enter each guest's share as a part payment, or collect separately and complete payment once for the whole table.": "{formatCurrency} a persona. Registra la quota di ciascun cliente come pagamento parziale, oppure riscuoti le quote separatamente e registra un unico pagamento per il tavolo.",
+  "Prefill {formatCurrency} in the amount field": "Precompila {formatCurrency} nel campo importo",
   "{formatCurrency} fee · min {formatCurrency2} · {etaMinutes} min · {join}": "Spese {formatCurrency} · minimo {formatCurrency2} · {etaMinutes} min · {join}",
   "{formatCurrency} open credit": "Credito aperto: {formatCurrency}",
   "{formatCurrency} paid": "{formatCurrency} pagati",

@@ -3472,6 +3472,7 @@
   "{fmtDate} – {fmtDate2} · {code} · tip pool {currency}": "{fmtDate} – {fmtDate2} · {code} · pourboires à répartir : {currency}",
   "{formatCurrency} due": "Reste à payer : {formatCurrency}",
   "{formatCurrency} each — enter each guest's share as a part payment, or collect separately and complete payment once for the whole table.": "{formatCurrency} par personne. Saisissez chaque part comme paiement partiel, ou encaissez chacun séparément puis soldez la table en une fois.",
+  "Prefill {formatCurrency} in the amount field": "Préremplir {formatCurrency} dans le champ du montant",
   "{formatCurrency} fee · min {formatCurrency2} · {etaMinutes} min · {join}": "Frais : {formatCurrency} · minimum : {formatCurrency2} · {etaMinutes} min · {join}",
   "{formatCurrency} open credit": "Avoir disponible : {formatCurrency}",
   "{formatCurrency} paid": "Montant payé : {formatCurrency}",

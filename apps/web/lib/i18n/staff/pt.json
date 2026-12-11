@@ -3472,6 +3472,7 @@
   "{fmtDate} – {fmtDate2} · {code} · tip pool {currency}": "{fmtDate} – {fmtDate2} · {code} · gorjetas para rateio: {currency}",
   "{formatCurrency} due": "Saldo a pagar: {formatCurrency}",
   "{formatCurrency} each — enter each guest's share as a part payment, or collect separately and complete payment once for the whole table.": "{formatCurrency} por pessoa. Registre a parte de cada cliente como pagamento parcial ou receba de cada um e conclua o pagamento da mesa de uma só vez.",
+  "Prefill {formatCurrency} in the amount field": "Preencher {formatCurrency} no campo de valor",
   "{formatCurrency} fee · min {formatCurrency2} · {etaMinutes} min · {join}": "Taxa: {formatCurrency} · mínimo: {formatCurrency2} · {etaMinutes} min · {join}",
   "{formatCurrency} open credit": "Crédito disponível: {formatCurrency}",
   "{formatCurrency} paid": "Valor pago: {formatCurrency}",

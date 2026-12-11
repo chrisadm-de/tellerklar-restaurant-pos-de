@@ -3469,6 +3469,7 @@
   "{fmtDate} – {fmtDate2} · {code} · tip pool {currency}": "{fmtDate} – {fmtDate2} · {code} · Trinkgeldpool {currency}",
   "{formatCurrency} due": "{formatCurrency} offen",
   "{formatCurrency} each — enter each guest's share as a part payment, or collect separately and complete payment once for the whole table.": "{formatCurrency} je Person — erfasse den Anteil jedes Gastes als Teilzahlung oder kassiere getrennt und schließe die Zahlung einmal für den ganzen Tisch ab.",
+  "Prefill {formatCurrency} in the amount field": "{formatCurrency} in das Betragsfeld übernehmen",
   "{formatCurrency} fee · min {formatCurrency2} · {etaMinutes} min · {join}": "{formatCurrency} Gebühr · min. {formatCurrency2} · {etaMinutes} Min. · {join}",
   "{formatCurrency} open credit": "{formatCurrency} offener Kredit",
   "{formatCurrency} paid": "{formatCurrency} bezahlt",
