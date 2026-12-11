@@ -96,6 +96,7 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
       {!pay || pay.status === "EXPIRED" || pay.status === "FAILED" ? (
         <>
           <p className="text-xs text-muted-foreground">{translate("Creates a {name} page for the amount still due on this bill, or sends it to the card terminal when Stripe Terminal is active. Card details never reach TellerKlar.", { name: active.name })}</p>
+          <p className="text-xs text-warning">{translate("This link always charges the full remaining balance of the bill, not the amount in the field above.")}</p>
           {active.requiresCustomerPhone && (
             <div className="flex flex-col gap-1">
               <Label htmlFor="gw-phone" className="text-xs">{translate("Customer phone (required by {name})", { name: active.name })}</Label>

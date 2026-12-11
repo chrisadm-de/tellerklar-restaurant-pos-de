@@ -740,7 +740,7 @@ export function CheckoutPanel({
           </div>
           {split > 1 && bill && (
             <div className="-mt-2 flex flex-col items-center gap-1">
-              <p className="text-center text-xs text-muted-foreground">{t("{formatCurrency} each — enter each guest's share as a part payment, or collect separately and complete payment once for the whole table.", { formatCurrency: fmt.currency(round2(balance / split)) })}</p>
+              <p className="text-center text-xs text-muted-foreground">{t("{formatCurrency} each — tap the button below to fill in one share. Nothing is charged until you press the payment button.", { formatCurrency: fmt.currency(round2(balance / split)) })}</p>
               {/* Only prefills the amount field as a suggestion; nothing is booked until the cashier confirms
                   with the payment button below, so a wrong tap is recoverable. */}
               <Button
