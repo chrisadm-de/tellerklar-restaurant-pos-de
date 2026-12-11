@@ -751,24 +751,26 @@ export function CheckoutPanel({
           <Button
             type="button"
             variant="outline"
-            className="h-11"
+            className="h-auto min-h-11 whitespace-normal py-1.5 text-center leading-tight"
             disabled={!bill}
             onClick={printBill}
             title={t("Prints the bill for the guest. Nothing is charged and the order stays open (NOT CLOSED).")}
           >
             <Printer className="h-4 w-4" />
-            {phone ? t("Print / Save PDF") : t("Print bill")}
+            <span className="min-w-0">{phone ? t("Print / Save PDF") : t("Print bill")}</span>
           </Button>
           <Button
             type="button"
             variant="outline"
-            className="h-11"
+            className="h-auto min-h-11 whitespace-normal py-1.5 text-center leading-tight"
             disabled={!bill || printUsb.isPending}
             onClick={printBillThermal}
             title={t("Prints the bill on the thermal printer. Nothing is charged and the cash drawer stays shut.")}
           >
             <Printer className="h-4 w-4" />
-            {printUsb.isPending ? t("Printing…") : phone ? t("Print bill (Bluetooth)") : t("Print bill (thermal)")}
+            <span className="min-w-0">
+              {printUsb.isPending ? t("Printing…") : phone ? t("Print bill (Bluetooth)") : t("Print bill (thermal)")}
+            </span>
           </Button>
         </div>
 
