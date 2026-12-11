@@ -2129,7 +2129,7 @@
   "Printer settings saved": "Impostazioni della stampante salvate",
   "Printer:": "Stampante:",
   "Printing…": "Stampa in corso…",
-  "Prints the bill for the guest. Nothing is charged and the table stays open.": "Stampa il conto per il cliente. Nessun importo viene addebitato e il tavolo resta aperto.",
+  "Prints the bill for the guest. Nothing is charged and the order stays open (NOT CLOSED).": "Stampa il conto per il cliente. Nessun importo viene addebitato e l’ordine resta aperto (NON CHIUSO).",
   "Prints the bill on the thermal printer. Nothing is charged and the cash drawer stays shut.": "Stampa il conto con la stampante termica. Nessun importo viene addebitato e il cassetto della cassa resta chiuso.",
   "Process Refunds": "Elabora rimborsi",
   "Processed operational logic for \"{value}\"": "Analisi operativa di «{value}» completata",

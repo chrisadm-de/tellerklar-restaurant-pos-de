@@ -2128,7 +2128,7 @@
   "Printer settings saved": "Configuración de la impresora guardada",
   "Printer:": "Impresora:",
   "Printing…": "Imprimiendo…",
-  "Prints the bill for the guest. Nothing is charged and the table stays open.": "Imprime la cuenta para el cliente. No se realiza ningún cobro y la mesa sigue abierta.",
+  "Prints the bill for the guest. Nothing is charged and the order stays open (NOT CLOSED).": "Imprime la cuenta para el cliente. No se realiza ningún cobro y el pedido sigue abierto (NO CERRADO).",
   "Prints the bill on the thermal printer. Nothing is charged and the cash drawer stays shut.": "Imprime la cuenta en la impresora térmica. No se realiza ningún cobro y el cajón de efectivo sigue cerrado.",
   "Process Refunds": "Tramitar reembolsos",
   "Processed operational logic for \"{value}\"": "Se completó el análisis operativo de «{value}»",

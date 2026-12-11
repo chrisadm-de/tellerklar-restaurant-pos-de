@@ -754,7 +754,7 @@ export function CheckoutPanel({
             className="h-11"
             disabled={!bill}
             onClick={printBill}
-            title={t("Prints the bill for the guest. Nothing is charged and the table stays open.")}
+            title={t("Prints the bill for the guest. Nothing is charged and the order stays open (NOT CLOSED).")}
           >
             <Printer className="h-4 w-4" />
             {phone ? t("Print / Save PDF") : t("Print bill")}

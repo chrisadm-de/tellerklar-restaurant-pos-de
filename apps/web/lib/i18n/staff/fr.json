@@ -2129,7 +2129,7 @@
   "Printer settings saved": "Paramètres de l’imprimante enregistrés",
   "Printer:": "Imprimante :",
   "Printing…": "Impression…",
-  "Prints the bill for the guest. Nothing is charged and the table stays open.": "Imprime l’addition pour le client. Aucun paiement n’est encaissé et la table reste ouverte.",
+  "Prints the bill for the guest. Nothing is charged and the order stays open (NOT CLOSED).": "Imprime l’addition pour le client. Aucun paiement n’est encaissé et la commande reste ouverte (NON CLÔTURÉE).",
   "Prints the bill on the thermal printer. Nothing is charged and the cash drawer stays shut.": "Imprime l’addition sur l’imprimante thermique. Aucun paiement n’est encaissé et le tiroir-caisse reste fermé.",
   "Process Refunds": "Traiter les remboursements",
   "Processed operational logic for \"{value}\"": "Analyse opérationnelle de « {value} » terminée",
