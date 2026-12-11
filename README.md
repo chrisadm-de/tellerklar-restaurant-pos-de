@@ -1,7 +1,7 @@
 > **Fork notice (AGPL-3.0 §5(a))**
 > This repository is a modified fork of
 > [Nodedr OrderRestro](https://github.com/Raktim94/nodedr-restaurant-pos), maintained at
-> [chrisadm-de/tellerklar-restaurant-pos-de](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de).
+> [chrisadm-de/tellerklarPOS](https://github.com/chrisadm-de/tellerklarPOS).
 > Changes since the fork are recorded in [CHANGELOG.md](./CHANGELOG.md), with dates.
 > It is not the official Nodedr release and is not endorsed by Nodedr Infotech Private Limited
 > or Raktim Ranjit. The upstream copyright and licence notices are kept unchanged (see
@@ -35,7 +35,7 @@ upstream project, Nodedr OrderRestro, is developed by
 [NodeDR Infotech Private Limited](https://www.nodedr.com/) and Raktim Ranjit —
 see [NOTICE](./NOTICE) and [COPYRIGHT](./COPYRIGHT).
 
-**[Source and issues](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de)** · **[Changes since the fork](./CHANGELOG.md)** · **[Upstream project](https://github.com/Raktim94/nodedr-restaurant-pos)**
+**[Source and issues](https://github.com/chrisadm-de/tellerklarPOS)** · **[Changes since the fork](./CHANGELOG.md)** · **[Upstream project](https://github.com/Raktim94/nodedr-restaurant-pos)**
 
 <p align="center">
   <img src="docs/assets/hero-animated.svg" alt="TellerKlar: animated overview with an illustrative sample screen" width="100%">
@@ -63,11 +63,11 @@ Pick the one that fits. The server (back office, tills, kitchen display) runs on
 | Where | Install |
 | --- | --- |
 | **Android phone / tablet** | Build the APK from [`mobile/`](./mobile/README.md) — this fork publishes no Play Store listing |
-| **Ubuntu / Debian server** (amd64, arm64) | `curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/packaging/deb/install-linux.sh \| sudo bash`, then open `http://<server>:1995` |
-| **Any Linux / macOS / WSL2 with Docker** | `git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git && cd tellerklar-restaurant-pos-de && ./install.sh` |
-| **CasaOS / ZimaOS** | **Install a customized app**, and paste `https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/casaos/docker-compose.yml` ([steps](casaos/README.md)) |
+| **Ubuntu / Debian server** (amd64, arm64) | `curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklarPOS/master/packaging/deb/install-linux.sh \| sudo bash`, then open `http://<server>:1995` |
+| **Any Linux / macOS / WSL2 with Docker** | `git clone https://github.com/chrisadm-de/tellerklarPOS.git && cd tellerklarPOS && ./install.sh` |
+| **CasaOS / ZimaOS** | **Install a customized app**, and paste `https://raw.githubusercontent.com/chrisadm-de/tellerklarPOS/master/casaos/docker-compose.yml` ([steps](casaos/README.md)) |
 | **Windows 10/11** | Build the MSIX client from [`windows/msix/`](./windows/msix/README.md) — this fork publishes no Store listing |
-| **Downloads and checksums** | [Releases of this fork](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/releases) (`.deb` for amd64 and arm64, with `.sha256` files) |
+| **Downloads and checksums** | [Releases of this fork](https://github.com/chrisadm-de/tellerklarPOS/releases) (`.deb` for amd64 and arm64, with `.sha256` files) |
 
 After the server is up, open it in a browser and create your restaurant at `/signup`. First-run setup asks for a setup token that only the server operator can read; see [docs/FIRST-RUN-SETUP.md](docs/FIRST-RUN-SETUP.md). Details, Docker setup and manual install are in [Quick start](#quick-start).
 
@@ -420,13 +420,13 @@ Postgres over the originally-specced SQLite — is in
 ### One-line install (Ubuntu / Debian, amd64 and arm64)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklar-restaurant-pos-de/master/packaging/deb/install-linux.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/chrisadm-de/tellerklarPOS/master/packaging/deb/install-linux.sh | sudo bash
 ```
 
 Installs the `tellerklar` .deb (runs in Docker; installs Docker if
 missing) and pulls this fork's images. TellerKlar opens on port 1995. Direct
 downloads and checksums are on this fork's
-[releases page](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/releases).
+[releases page](https://github.com/chrisadm-de/tellerklarPOS/releases).
 
 The package keeps the name `tellerklar` so an existing install upgrades
 in place instead of appearing as a second product.
@@ -471,7 +471,7 @@ already bundled, which is all this project requires.
 ### One-click install
 
 ```bash
-git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git && cd tellerklar-restaurant-pos-de && ./install.sh
+git clone https://github.com/chrisadm-de/tellerklarPOS.git && cd tellerklarPOS && ./install.sh
 ```
 
 [`install.sh`](install.sh) generates a `.env` with random secrets (only if
@@ -494,8 +494,8 @@ If you'd rather run each step yourself (e.g. to set your own secrets instead
 of generated ones):
 
 ```bash
-git clone https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git
-cd tellerklar-restaurant-pos-de
+git clone https://github.com/chrisadm-de/tellerklarPOS.git
+cd tellerklarPOS
 cp .env.example .env        # edit JWT_SECRET / POSTGRES_PASSWORD for anything beyond local dev
 docker compose up -d --build
 docker exec tellerklar-restaurant-backend npx ts-node prisma/seed.ts   # optional: demo data + login; upsert-based, safe to re-run
@@ -624,7 +624,7 @@ TellerKlar is free: no subscription, no per-terminal fee, no paywalled features,
 and your data stays on your own server.
 
 This fork is maintained on a best-effort basis. [Open an
-issue](https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/issues) for a
+issue](https://github.com/chrisadm-de/tellerklarPOS/issues) for a
 bug report or a question; [CONTRIBUTING.md](./CONTRIBUTING.md) covers pull
 requests. To support the *upstream* project, use
 [github.com/sponsors/Raktim94](https://github.com/sponsors/Raktim94) — that is

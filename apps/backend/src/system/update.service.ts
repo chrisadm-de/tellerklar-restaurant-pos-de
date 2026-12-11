@@ -16,7 +16,7 @@ export interface VersionInfo {
   checkedAt: string;
 }
 
-const GITHUB_REPO = 'chrisadm-de/tellerklar-restaurant-pos-de';
+const GITHUB_REPO = 'chrisadm-de/tellerklarPOS';
 // Avoid hammering GitHub's unauthenticated rate limit (60 req/hr per IP,
 // shared across every self-hosted install behind the same egress IP in the
 // worst case) — a check this infrequent is still fast enough to surface a

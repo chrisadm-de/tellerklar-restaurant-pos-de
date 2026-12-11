@@ -1,6 +1,6 @@
 [Unit]
 Description=TellerKlar (Docker Compose)
-Documentation=https://github.com/chrisadm-de/tellerklar-restaurant-pos-de
+Documentation=https://github.com/chrisadm-de/tellerklarPOS
 Requires=docker.service
 After=docker.service network-online.target
 Wants=network-online.target

@@ -8,7 +8,7 @@ import { downloadHref, totalDownloads } from "@/lib/downloads";
 import { useDownloadStats } from "@/hooks/use-download-stats";
 import { FORK } from "@/lib/fork";
 
-const INSTALL_COMMAND = `git clone ${FORK.sourceUrl}.git && cd tellerklar-restaurant-pos-de && ./install.sh`;
+const INSTALL_COMMAND = `git clone ${FORK.sourceUrl}.git && cd tellerklarPOS && ./install.sh`;
 
 const channels = [
   {

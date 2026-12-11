@@ -75,7 +75,7 @@ Docker for it.
 
 ```bash
 git clone https://github.com/Raktim94/nodedr-restaurant-pos.git
-cd tellerklar-restaurant-pos
+cd tellerklarPOS
 cp .env.example .env                 # edit JWT_SECRET / POSTGRES_PASSWORD for anything beyond local dev
 docker compose up -d --build
 docker exec tellerklar-restaurant-backend npx ts-node prisma/seed.ts   # first run only — demo data + login

@@ -18,7 +18,7 @@ Or from a clone:
 
 ```bash
 git clone https://github.com/Raktim94/nodedr-restaurant-pos.git
-cd tellerklar-restaurant-pos
+cd tellerklarPOS
 ./install.sh
 ```
 

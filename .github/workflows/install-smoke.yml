@@ -74,7 +74,7 @@ jobs:
           GIT_CONFIG_VALUE_0: https://github.com/Raktim94/nodedr-restaurant-pos.git
         run: |
           bash "$GITHUB_WORKSPACE/scripts/quickstart.sh"
-          test "$(git -C tellerklar-restaurant-pos rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C tellerklarPOS rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: App answers on port 1995
         run: |
@@ -84,7 +84,7 @@ jobs:
 
       - name: Logs on failure
         if: failure()
-        working-directory: ${{ runner.temp }}/tellerklar-restaurant-pos
+        working-directory: ${{ runner.temp }}/tellerklarPOS
         run: docker compose logs --tail=80
 
   windows-script-syntax:

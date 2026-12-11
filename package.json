@@ -7,12 +7,12 @@
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/chrisadm-de/tellerklar-restaurant-pos-de.git"
+    "url": "https://github.com/chrisadm-de/tellerklarPOS.git"
   },
   "bugs": {
-    "url": "https://github.com/chrisadm-de/tellerklar-restaurant-pos-de/issues"
+    "url": "https://github.com/chrisadm-de/tellerklarPOS/issues"
   },
-  "homepage": "https://github.com/chrisadm-de/tellerklar-restaurant-pos-de#readme",
+  "homepage": "https://github.com/chrisadm-de/tellerklarPOS#readme",
   "keywords": [
     "restaurant-management",
     "restaurant-pos",

@@ -119,7 +119,7 @@ GET  /locations/:branchId/reservations/:id   (scope: reservations:read)`}</Code>
         <p>
           For the complete endpoint reference, error codes, and rate limits, see{" "}
           <a
-            href={`${FORK.sourceUrl}/blob/main/docs/integrations-api.md`}
+            href={`${FORK.sourceUrl}/blob/master/docs/integrations-api.md`}
             className="text-primary underline underline-offset-4"
           >
             docs/integrations-api.md
