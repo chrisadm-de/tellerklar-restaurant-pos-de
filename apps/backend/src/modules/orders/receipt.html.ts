@@ -15,7 +15,7 @@
 
 import { moneyFormatter } from '../../common/money';
 import { qrSvg } from '../verifactu/verifactu.qr';
-import type { ReceiptVerifactu } from './escpos-receipt';
+import { receiptMethodLabel, type ReceiptVerifactu } from './escpos-receipt';
 import {
   resolveTaxIdLabel,
   resolveTaxLabel,
@@ -70,6 +70,7 @@ interface ReceiptOrder {
   }[];
   payments: {
     method: string;
+    cardFunding?: string | null;
     amount: number;
     tendered?: number | null;
     changeGiven?: number | null;
@@ -190,7 +191,7 @@ export function buildReceiptHtml({
 
   const paymentRows = order.payments.flatMap((p) => {
     const rows = [
-      `<tr><td>Paid (${esc(p.method)})</td><td class="num">${money(p.amount)}</td></tr>`,
+      `<tr><td>Bezahlt (${esc(receiptMethodLabel(p.method, p.cardFunding))})</td><td class="num">${money(p.amount)}</td></tr>`,
     ];
     if (p.tendered != null && p.changeGiven != null && p.changeGiven > 0) {
       rows.push(

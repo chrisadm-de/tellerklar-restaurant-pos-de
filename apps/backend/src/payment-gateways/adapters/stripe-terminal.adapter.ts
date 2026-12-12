@@ -243,10 +243,20 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
       amount_received: number;
       currency: string;
       metadata?: Record<string, string>;
-      latest_charge?: string | { id: string } | null;
-    }>(`${API}/v1/payment_intents/${encodeURIComponent(providerRef)}`, {
-      headers: auth(ctx),
-    });
+      latest_charge?:
+        | string
+        | {
+            id: string;
+            payment_method_details?: {
+              card?: { funding?: string } | null;
+            } | null;
+          }
+        | null;
+    }>(
+      `${API}/v1/payment_intents/${encodeURIComponent(providerRef)}` +
+        '?expand[]=latest_charge.payment_method_details',
+      { headers: auth(ctx) },
+    );
     // A PI handed to a reader sits at "requires_payment_method" until a card
     // is presented, so that status alone cannot distinguish "the customer is
     // tapping now" from "everyone walked away". The reader's action decides:
@@ -282,6 +292,13 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
       typeof p.latest_charge === 'string'
         ? p.latest_charge
         : (p.latest_charge?.id ?? null);
+    // The funding of the card the reader collected (debit/credit/...): the
+    // German fiscal receipt must book EC- vs Kreditkarte from it, so it
+    // travels with the status instead of being dropped here.
+    const cardFunding =
+      typeof p.latest_charge === 'object' && p.latest_charge !== null
+        ? (p.latest_charge.payment_method_details?.card?.funding ?? null)
+        : null;
     return {
       state,
       paidMinor: paid,
@@ -289,6 +306,7 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
       currency: (p.currency ?? '').toUpperCase(),
       reference: p.metadata?.gatewayPaymentId ?? null,
       providerPaymentId: charge ?? p.id,
+      cardFunding,
     };
   },
 

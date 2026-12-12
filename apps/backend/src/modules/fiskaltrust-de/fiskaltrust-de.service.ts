@@ -60,7 +60,8 @@ import {
   GERMAN_VAT_RATES,
   chargeItemCase,
   payItemCase,
-  payMethodLabel,
+  payItemCaseFor,
+  payMethodLabelFor,
 } from './fiskaltrust-de.constants';
 
 type Tx = Prisma.TransactionClient;
@@ -318,6 +319,7 @@ export class FiskaltrustDeService {
     refundAmount: number,
     method: string,
     returnedItems?: { orderItemId: string; quantity: number }[],
+    cardFunding?: string | null,
   ): Promise<void> {
     // Idempotent: refundId is unique on the row, so a replayed refund cannot
     // fiscalise twice.
@@ -466,10 +468,10 @@ export class FiskaltrustDeService {
     }
     const payItems: FtPayItem[] = [
       {
-        Description: payMethodLabel(method),
+        Description: payMethodLabelFor(method, cardFunding),
         Amount: chargeSum,
         Position: 1,
-        ftPayItemCase: payItemCase(method) | ITEM_RETURN_FLAG,
+        ftPayItemCase: payItemCaseFor(method, cardFunding) | ITEM_RETURN_FLAG,
       },
     ];
 
@@ -555,7 +557,7 @@ export class FiskaltrustDeService {
     );
     const payItems: FtPayItem[] = [
       {
-        Description: payMethodLabel('CASH'),
+        Description: payMethodLabelFor('CASH'),
         Amount: net,
         Position: 1,
         ftPayItemCase: payItemCase('CASH'),
@@ -738,7 +740,11 @@ export class FiskaltrustDeService {
       lineTotal: unknown;
       taxRateSnapshot: unknown;
     }>;
-    payments: Array<{ method: string; amount: unknown }>;
+    payments: Array<{
+      method: string;
+      amount: unknown;
+      cardFunding?: string | null;
+    }>;
     discountAmount: unknown;
     loyaltyDiscountAmount: unknown;
     tipAmount: unknown;
@@ -820,10 +826,10 @@ export class FiskaltrustDeService {
     });
 
     const payItems: FtPayItem[] = order.payments.map((pay, idx) => ({
-      Description: payMethodLabel(pay.method),
+      Description: payMethodLabelFor(pay.method, pay.cardFunding),
       Amount: round2(Number(pay.amount)),
       Position: idx + 1,
-      ftPayItemCase: payItemCase(pay.method),
+      ftPayItemCase: payItemCaseFor(pay.method, pay.cardFunding),
     }));
 
     // Tip to employee is a pay CASE of its own, with a NEGATIVE amount, so the

@@ -176,6 +176,7 @@ function toEscposOrder(
       amount: Number(p.amount),
       tendered: p.tendered ? Number(p.tendered) : null,
       changeGiven: p.changeGiven ? Number(p.changeGiven) : null,
+      cardFunding: p.cardFunding,
     })),
   };
 }

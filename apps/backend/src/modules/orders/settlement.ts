@@ -120,6 +120,8 @@ export interface PaymentLineInput {
   /** Cash handed over, if more than `amount`. */
   tendered?: number;
   reference?: string;
+  /** Card scheme funding ('debit' | 'credit' ...), when a card was tendered. */
+  cardFunding?: string | null;
 }
 
 export interface SettledPayment {
@@ -128,6 +130,8 @@ export interface SettledPayment {
   tendered: number | null;
   changeGiven: number | null;
   reference?: string;
+  /** Card scheme funding from the gateway, for the DE receipt's pay case. */
+  cardFunding?: string | null;
 }
 
 export interface Settlement {
@@ -184,6 +188,7 @@ export function settlePayments(args: {
         tendered,
         changeGiven: round2(tendered - amount),
         reference: p.reference,
+        cardFunding: p.cardFunding,
       };
     }
     return {
@@ -192,6 +197,7 @@ export function settlePayments(args: {
       tendered: null,
       changeGiven: null,
       reference: p.reference,
+      cardFunding: p.cardFunding,
     };
   });
 

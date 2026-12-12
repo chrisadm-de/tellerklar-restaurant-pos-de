@@ -116,7 +116,18 @@ describe('confirming a payment', () => {
     expect(userId).toBe('u1');
     expect(dto.payments[0].amount).toBe(123.45);
     expect(dto.requestId).toBe('gp1');
+    expect(dto.payments[0].method).toBe('CARD');
     expect(pay.status).toBe('SUCCEEDED');
+  });
+
+  it('books a card payment with the funding the provider reported', async () => {
+    const { svc, orders, pay } = setup();
+    fake.fetchStatus.mockResolvedValue(paid({ cardFunding: 'credit' }));
+    await svc.refresh('gp1');
+    const dto = orders.checkout.mock.calls[0][3];
+    expect(dto.payments[0].method).toBe('CARD');
+    expect(dto.payments[0].cardFunding).toBe('credit');
+    expect(pay.cardFunding).toBe('credit');
   });
 
   it('books no more than the bill owes when a zero-decimal currency rounds the charge up', async () => {

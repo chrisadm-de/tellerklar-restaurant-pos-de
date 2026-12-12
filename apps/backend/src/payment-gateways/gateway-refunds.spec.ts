@@ -122,7 +122,7 @@ describe('refunding through the gateway', () => {
       'b1',
       'o1',
       'u2',
-      expect.objectContaining({ amount: 50, method: 'OTHER' }),
+      expect.objectContaining({ amount: 50, method: 'CARD' }),
       undefined,
       'gr1',
     );

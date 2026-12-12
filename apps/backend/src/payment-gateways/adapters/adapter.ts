@@ -51,6 +51,13 @@ export interface RemoteStatus {
   /** Our reference as the provider stored it, when it echoes one. */
   reference?: string | null;
   providerPaymentId?: string | null;
+  /**
+   * Card funding the provider reported for the captured charge
+   * ('debit' | 'credit' | 'prepaid' | ...), when the payment was a card.
+   * Distinguishes EC-/Debitkarte from Kreditkarte in the German fiscal
+   * receipt; optional because links, wallets and non-card providers have none.
+   */
+  cardFunding?: string | null;
 }
 
 export interface VerifiedWebhook {

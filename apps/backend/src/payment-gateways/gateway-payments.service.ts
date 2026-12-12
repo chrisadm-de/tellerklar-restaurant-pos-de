@@ -302,7 +302,9 @@ export class GatewayPaymentsService {
         }),
       );
     }
-    return this.present(await this.apply(p, remote.providerPaymentId ?? null));
+    return this.present(
+      await this.apply(p, remote.providerPaymentId ?? null, remote),
+    );
   }
 
   /**
@@ -391,7 +393,11 @@ export class GatewayPaymentsService {
   }
 
   /** Settles the order once, however many times this is reached. */
-  private async apply(p: GatewayPayment, providerPaymentId: string | null) {
+  private async apply(
+    p: GatewayPayment,
+    providerPaymentId: string | null,
+    remote?: RemoteStatus,
+  ) {
     if (p.mode === 'TEST') {
       // A test payment proves the wiring but moved no money, so it must not
       // mark a real order as paid.
@@ -408,7 +414,11 @@ export class GatewayPaymentsService {
         appliedAt: null,
         status: { in: ['CREATED', 'NEEDS_REVIEW'] },
       },
-      data: { appliedAt: new Date(), providerPaymentId },
+      data: {
+        appliedAt: new Date(),
+        providerPaymentId,
+        ...(remote?.cardFunding ? { cardFunding: remote.cardFunding } : {}),
+      },
     });
     if (claimed.count === 0) {
       const current = await this.prisma.gatewayPayment.findUniqueOrThrow({
@@ -479,13 +489,14 @@ export class GatewayPaymentsService {
       await this.orders.checkout(p.branchId, p.orderId, p.createdById, {
         payments: [
           {
-            method: 'OTHER',
+            method: 'CARD',
             amount: booked,
             reference:
               `${p.provider}:${providerPaymentId ?? p.providerRef}`.slice(
                 0,
                 120,
               ),
+            cardFunding: remote?.cardFunding ?? undefined,
           },
         ],
         allowPartial: true,
@@ -802,7 +813,8 @@ export class GatewayPaymentsService {
         userId,
         {
           amount: input.amount,
-          method: 'OTHER',
+          method: 'CARD',
+          cardFunding: p.cardFunding ?? undefined,
           reason: input.reason
             ? `${input.reason} (via ${adapter.name})`
             : `Refunded via ${adapter.name}`,

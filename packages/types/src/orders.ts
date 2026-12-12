@@ -196,6 +196,10 @@ export const checkoutSchema = z.object({
         // change given back). Only meaningful for CASH.
         tendered: z.coerce.number().positive().optional(),
         reference: z.string().optional(),
+        // Card scheme funding the gateway reported ('debit' | 'credit' ...);
+        // picks EC- vs Kreditkarte on the German fiscal receipt. Ignored for
+        // non-card methods.
+        cardFunding: z.string().max(20).optional(),
       }),
     )
     .default([]),
@@ -213,6 +217,8 @@ export const refundSchema = z.object({
   amount: z.coerce.number().positive(),
   reason: z.string().optional(),
   method: paymentMethodSchema,
+  // Card scheme funding for a gateway card refund ('debit' | 'credit' ...).
+  cardFunding: z.string().max(20).optional(),
   // Units physically handed back with this refund. Only these are returned to
   // stock; omit for a money-only refund (stock is left as consumed).
   returnedItems: z

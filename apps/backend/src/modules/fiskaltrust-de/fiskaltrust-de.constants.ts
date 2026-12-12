@@ -141,9 +141,32 @@ export function payItemCase(method: string): bigint {
 }
 
 /**
+ * ftPayItemCase for a payment, honouring the card funding the gateway
+ * reported: CARD + 'credit' books 05 (Kreditkarte), everything else stays on
+ * 04 (EC-/Debitkarte) — girocard is the dominant card in German retail, so a
+ * CARD tender without funding data must default to EC/Debit, never to credit.
+ */
+export function payItemCaseFor(method: string, cardFunding?: string | null): bigint {
+  if (method === 'CARD' && cardFunding === 'credit') return PAY_CREDIT_CARD;
+  return payItemCase(method);
+}
+
+/**
  * German Description for a PaymentMethod, falling back to the raw value for
  * methods added upstream that have no label yet (never an empty Description).
  */
 export function payMethodLabel(method: string): string {
   return PAY_LABEL_DE_BY_METHOD.get(method) ?? method;
+}
+
+/**
+ * Label for a payment, distinguishing the card funding on the Description:
+ * KARTE (EC/Debit) vs KREDITKARTE. Non-card methods keep the plain label.
+ */
+export function payMethodLabelFor(
+  method: string,
+  cardFunding?: string | null,
+): string {
+  if (method === 'CARD' && cardFunding === 'credit') return 'KREDITKARTE';
+  return payMethodLabel(method);
 }

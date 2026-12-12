@@ -26,6 +26,28 @@ import {
 
 export { resolveProfile, type PrinterProfile } from './escpos/encoder';
 
+// How a tendered payment names itself on the receipt. DE-market wording; an
+// unknown method keeps its raw value so nothing prints empty.
+const RECEIPT_METHOD_LABELS: Record<string, string> = {
+  CASH: 'BAR',
+  CARD: 'KARTE',
+  UPI: 'UPI',
+  WALLET: 'WALLET',
+  BANK_TRANSFER: 'UEBERWEISUNG',
+  GIFT_CARD: 'GESCHENKKARTE',
+  STORE_CREDIT: 'GUTHABEN',
+  OTHER: 'SONSTIGES',
+};
+
+/** Receipt wording for one payment; a credit-funded card prints KREDITKARTE. */
+export function receiptMethodLabel(
+  method: string,
+  cardFunding?: string | null,
+): string {
+  if (method === 'CARD' && cardFunding === 'credit') return 'KREDITKARTE';
+  return RECEIPT_METHOD_LABELS[method] ?? method;
+}
+
 export interface PrintResult {
   buffer: Buffer;
   /** Characters printed as '?' because the code page cannot represent them. */
@@ -79,6 +101,7 @@ export interface EscposReceiptOrder {
     amount: number;
     tendered?: number | null;
     changeGiven?: number | null;
+    cardFunding?: string | null;
   }[];
 }
 
@@ -223,7 +246,10 @@ export function buildReceiptEscPosJob({
   if (order.payments.length > 0) {
     w.rule();
     for (const p of order.payments) {
-      w.row(`Paid (${p.method})`, money(p.amount));
+      w.row(
+        `Bezahlt (${receiptMethodLabel(p.method, p.cardFunding)})`,
+        money(p.amount),
+      );
       if (p.tendered != null && p.changeGiven != null && p.changeGiven > 0) {
         w.row(`  Received`, money(p.tendered));
         w.row(`  Change`, money(p.changeGiven));

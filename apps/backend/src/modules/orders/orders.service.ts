@@ -2000,6 +2000,7 @@ export class OrdersService {
           tendered: p.tendered,
           changeGiven: p.changeGiven,
           reference: p.reference,
+          cardFunding: p.cardFunding ?? null,
           createdById: userId,
           clientRequestId: i === 0 ? (dto.requestId ?? null) : null,
         }));
@@ -2010,6 +2011,7 @@ export class OrdersService {
             tendered: null,
             changeGiven: null,
             reference: dto.giftCardCode,
+            cardFunding: null,
             createdById: userId,
             clientRequestId:
               paymentRows.length === 0 ? (dto.requestId ?? null) : null,
@@ -2657,6 +2659,7 @@ export class OrdersService {
         dto.amount,
         dto.method,
         dto.returnedItems,
+        dto.cardFunding,
       );
 
       await this.reverseRefundPoints(tx, {

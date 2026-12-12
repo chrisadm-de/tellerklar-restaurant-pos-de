@@ -124,15 +124,41 @@ export const stripeAdapter: PaymentGatewayAdapter = {
       amount_total: number | null;
       currency: string | null;
       client_reference_id: string | null;
-      payment_intent: string | { id: string } | null;
-    }>(`${API}/v1/checkout/sessions/${encodeURIComponent(providerRef)}`, {
-      headers: auth(ctx),
-    });
+      payment_intent:
+        | string
+        | {
+            id: string;
+            latest_charge?:
+              | string
+              | {
+                  payment_method_details?: {
+                    card?: { funding?: string } | null;
+                  } | null;
+                }
+              | null;
+          }
+        | null;
+    }>(
+      `${API}/v1/checkout/sessions/${encodeURIComponent(providerRef)}` +
+        '?expand[]=payment_intent.latest_charge.payment_method_details',
+      { headers: auth(ctx) },
+    );
     const total = s.amount_total ?? 0;
     const pi =
       typeof s.payment_intent === 'string'
         ? s.payment_intent
         : s.payment_intent?.id;
+    // Funding of the card behind the captured charge (debit/credit/...), so
+    // the German fiscal receipt can book EC- vs Kreditkarte. Null unless a
+    // card charge: wallets and links settle without one.
+    const cardFunding =
+      typeof s.payment_intent === 'object' && s.payment_intent !== null
+        ? typeof s.payment_intent.latest_charge === 'object' &&
+          s.payment_intent.latest_charge !== null
+          ? (s.payment_intent.latest_charge.payment_method_details?.card
+              ?.funding ?? null)
+          : null
+        : null;
     return {
       // `no_payment_required` is a zero-total session: not money received.
       state:
@@ -146,6 +172,7 @@ export const stripeAdapter: PaymentGatewayAdapter = {
       currency: (s.currency ?? '').toUpperCase(),
       reference: s.client_reference_id,
       providerPaymentId: pi ?? null,
+      cardFunding,
     };
   },
 

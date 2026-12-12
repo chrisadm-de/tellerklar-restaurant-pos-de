@@ -2093,6 +2093,9 @@ model Payment {
   method          PaymentMethod
   amount          Decimal       @db.Decimal(12, 2) // applied to the bill (net of change)
   reference       String? // gateway/UPI txn ref
+  // Card scheme funding ('debit' | 'credit' ...) the gateway reported; drives
+  // the DE receipt's EC- vs Kreditkarte pay case. Null for cash and old rows.
+  cardFunding     String?
   // Cash actually handed over and the change given back, when the guest paid
   // more than was applied. Null on older payments and exact payments.
   tendered        Decimal?      @db.Decimal(12, 2)
@@ -3267,6 +3270,10 @@ model GatewayPayment {
   // Provider's id for the hosted checkout (link / session).
   providerRef       String?
   providerPaymentId String?
+  // Card funding the provider reported for a terminal/checkout card charge
+  // ('debit' | 'credit' | ...); picks EC- vs credit-card in the DE fiscal
+  // payload. Null for non-card providers and older rows.
+  cardFunding       String?
   checkoutUrl       String?
   note              String?
   createdById       String

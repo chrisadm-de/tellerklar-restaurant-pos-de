@@ -24,7 +24,10 @@ import {
   PAY_TIP,
   chargeItemCase,
   payItemCase,
+  payItemCaseFor,
+  PAY_CREDIT_CARD,
   payMethodLabel,
+  payMethodLabelFor,
 } from './fiskaltrust-de.constants';
 import { FiskaltrustDeService } from './fiskaltrust-de.service';
 
@@ -107,6 +110,20 @@ describe('fiskaltrust DE case values', () => {
     expect(payMethodLabel('BANK_TRANSFER')).toBe('UEBERWEISUNG');
     expect(payMethodLabel('UNKNOWN_METHOD')).toBe('UNKNOWN_METHOD'); // never empty
   });
+
+  // The gateway reports how the card was funded; EC/Debit and Kreditkarte are
+  // distinct pay CASES in the German table (04 vs 05) and DSFinV-K reports
+  // them separately. Unknown funding must stay on EC/Debit (girocard default).
+  it('books the card funding as EC- vs Kreditkarte', () => {
+    expect(payItemCaseFor('CARD', 'debit')).toBe(payItemCase('CARD')); // 0x…04
+    expect(payItemCaseFor('CARD', 'credit')).toBe(PAY_CREDIT_CARD); // 0x…05
+    expect(payItemCaseFor('CARD', undefined)).toBe(payItemCase('CARD'));
+    expect(payItemCaseFor('CARD', 'something-new')).toBe(payItemCase('CARD'));
+    expect(payItemCaseFor('CASH', 'credit')).toBe(payItemCase('CASH')); // non-card ignores funding
+    expect(payMethodLabelFor('CARD', 'credit')).toBe('KREDITKARTE');
+    expect(payMethodLabelFor('CARD', 'debit')).toBe('KARTE');
+    expect(payMethodLabelFor('CASH', 'credit')).toBe('BAR');
+  });
 });
 
 // ─── Money invariants ────────────────────────────────────────────────────────
@@ -156,6 +173,15 @@ describe('buildItems', () => {
       ],
     });
     expect(payItems.map((pi) => pi.Description)).toEqual(['BAR', 'KARTE']);
+  });
+
+  it('writes KREDITKARTE and the credit pay case for a credit-funded card', () => {
+    const { payItems } = service().buildItems({
+      ...baseOrder,
+      payments: [{ method: 'CARD', amount: 40, cardFunding: 'credit' }],
+    });
+    expect(payItems[0].Description).toBe('KREDITKARTE');
+    expect(payItems[0].ftPayItemCase).toBe(PAY_CREDIT_CARD);
   });
 
   it('folds a tip in as a negative pay item so the totals still match', () => {
