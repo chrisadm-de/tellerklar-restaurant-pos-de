@@ -16,6 +16,20 @@
 import { moneyFormatter } from '../../common/money';
 import { qrSvg } from '../verifactu/verifactu.qr';
 import { receiptMethodLabel, type ReceiptVerifactu } from './escpos-receipt';
+
+/** Stored JSON string[] of terminal-slip lines; [] when absent/malformed. */
+function parseSlipLines(json: string | null | undefined): string[] {
+  if (!json) return [];
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (l): l is string => typeof l === 'string' && l.length > 0,
+    );
+  } catch {
+    return [];
+  }
+}
 import {
   resolveTaxIdLabel,
   resolveTaxLabel,
@@ -71,6 +85,7 @@ interface ReceiptOrder {
   payments: {
     method: string;
     cardFunding?: string | null;
+    cardTerminalLines?: string | null;
     amount: number;
     tendered?: number | null;
     changeGiven?: number | null;
@@ -197,6 +212,11 @@ export function buildReceiptHtml({
       rows.push(
         `<tr><td class="sub">&nbsp;&nbsp;Received</td><td class="num sub">${money(p.tendered)}</td></tr>`,
         `<tr><td class="sub">&nbsp;&nbsp;Change</td><td class="num sub">${money(p.changeGiven)}</td></tr>`,
+      );
+    }
+    for (const line of parseSlipLines(p.cardTerminalLines)) {
+      rows.push(
+        `<tr><td class="sub">&nbsp;&nbsp;${esc(line)}</td><td class="num sub"></td></tr>`,
       );
     }
     return rows;

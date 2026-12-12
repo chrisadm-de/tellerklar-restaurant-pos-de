@@ -146,7 +146,10 @@ export function payItemCase(method: string): bigint {
  * 04 (EC-/Debitkarte) — girocard is the dominant card in German retail, so a
  * CARD tender without funding data must default to EC/Debit, never to credit.
  */
-export function payItemCaseFor(method: string, cardFunding?: string | null): bigint {
+export function payItemCaseFor(
+  method: string,
+  cardFunding?: string | null,
+): bigint {
   if (method === 'CARD' && cardFunding === 'credit') return PAY_CREDIT_CARD;
   return payItemCase(method);
 }
@@ -169,4 +172,14 @@ export function payMethodLabelFor(
 ): string {
   if (method === 'CARD' && cardFunding === 'credit') return 'KREDITKARTE';
   return payMethodLabel(method);
+}
+
+/**
+ * ftPayItemCaseData.cbPayItemLines for a card payment: the terminal slip
+ * block fiskaltrust prints below the payments (docs "Additional Lines on the
+ * Receipt" → Payment receipts). The PAN is masked to the last four digits;
+ * never send the full number to the queue.
+ */
+export function cardPayItemLines(lines: string[] | null): string[] | undefined {
+  return lines && lines.length > 0 ? lines : undefined;
 }

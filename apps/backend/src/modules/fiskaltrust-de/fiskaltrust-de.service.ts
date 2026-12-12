@@ -92,6 +92,8 @@ interface FtPayItem {
   Amount: number;
   Position: number;
   ftPayItemCase: bigint;
+  /** Terminal-slip lines (cbPayItemLines); rendered after the payments. */
+  ftPayItemCaseData?: { cbPayItemLines: string[] };
 }
 
 interface FtSignature {
@@ -320,6 +322,7 @@ export class FiskaltrustDeService {
     method: string,
     returnedItems?: { orderItemId: string; quantity: number }[],
     cardFunding?: string | null,
+    cardTerminalLines?: string | null,
   ): Promise<void> {
     // Idempotent: refundId is unique on the row, so a replayed refund cannot
     // fiscalise twice.
@@ -466,12 +469,29 @@ export class FiskaltrustDeService {
           `${order.orderNumber} for manual rounding drift.`,
       );
     }
+    let slipLines: string[] | null = null;
+    if (cardTerminalLines) {
+      try {
+        const parsed: unknown = JSON.parse(cardTerminalLines);
+        if (Array.isArray(parsed)) {
+          slipLines = parsed.filter((l): l is string => typeof l === 'string');
+        }
+      } catch {
+        this.logger.warn(
+          'cardTerminalLines on a refund is not a JSON string array — printing none',
+        );
+      }
+    }
     const payItems: FtPayItem[] = [
       {
         Description: payMethodLabelFor(method, cardFunding),
         Amount: chargeSum,
         Position: 1,
         ftPayItemCase: payItemCaseFor(method, cardFunding) | ITEM_RETURN_FLAG,
+        ftPayItemCaseData:
+          slipLines && slipLines.length > 0
+            ? { cbPayItemLines: slipLines }
+            : undefined,
       },
     ];
 
@@ -744,6 +764,7 @@ export class FiskaltrustDeService {
       method: string;
       amount: unknown;
       cardFunding?: string | null;
+      cardTerminalLines?: string | null;
     }>;
     discountAmount: unknown;
     loyaltyDiscountAmount: unknown;
@@ -825,12 +846,34 @@ export class FiskaltrustDeService {
       }
     });
 
-    const payItems: FtPayItem[] = order.payments.map((pay, idx) => ({
-      Description: payMethodLabelFor(pay.method, pay.cardFunding),
-      Amount: round2(Number(pay.amount)),
-      Position: idx + 1,
-      ftPayItemCase: payItemCaseFor(pay.method, pay.cardFunding),
-    }));
+    const payItems: FtPayItem[] = order.payments.map((pay, idx) => {
+      let slipLines: string[] | null = null;
+      if (pay.cardTerminalLines) {
+        try {
+          const parsed: unknown = JSON.parse(pay.cardTerminalLines);
+          if (Array.isArray(parsed)) {
+            slipLines = parsed.filter(
+              (l): l is string => typeof l === 'string',
+            );
+          }
+        } catch {
+          // Malformed JSON: the pay item still books, only without the slip.
+          this.logger.warn(
+            'cardTerminalLines on a payment is not a JSON string array — printing none',
+          );
+        }
+      }
+      return {
+        Description: payMethodLabelFor(pay.method, pay.cardFunding),
+        Amount: round2(Number(pay.amount)),
+        Position: idx + 1,
+        ftPayItemCase: payItemCaseFor(pay.method, pay.cardFunding),
+        ftPayItemCaseData:
+          slipLines && slipLines.length > 0
+            ? { cbPayItemLines: slipLines }
+            : undefined,
+      };
+    });
 
     // Tip to employee is a pay CASE of its own, with a NEGATIVE amount, so the
     // charge total and the pay total stay equal and DSFinV-K maps it to

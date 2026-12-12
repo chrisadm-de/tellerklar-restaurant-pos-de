@@ -58,6 +58,26 @@ export interface RemoteStatus {
    * receipt; optional because links, wallets and non-card providers have none.
    */
   cardFunding?: string | null;
+  /**
+   * Terminal-charge details the provider reported for a card payment, when
+   * it exposes them: card network, masked number, authorisation code and the
+   * reading reader. Rendered as cbPayItemLines on the German fiscal receipt
+   * and on the printed bill. Null for non-card and non-terminal charges.
+   */
+  cardTerminal?: {
+    /** Card network / brand, e.g. 'visa' or 'mastercard'. */
+    network: string;
+    /** Provider's product description, e.g. 'Visa Classic'; null when absent. */
+    description?: string | null;
+    /** Last four digits of the PAN. */
+    last4: string;
+    /** Provider's authorisation code, null when the charge carries none. */
+    authorizationCode: string | null;
+    /** Serial/ID of the reader that collected the card. */
+    readerId: string | null;
+    /** Charging moment as an ISO-8601 string (UTC). */
+    chargedAt: string | null;
+  } | null;
 }
 
 export interface VerifiedWebhook {

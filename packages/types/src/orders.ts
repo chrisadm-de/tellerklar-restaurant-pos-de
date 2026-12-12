@@ -200,6 +200,10 @@ export const checkoutSchema = z.object({
         // picks EC- vs Kreditkarte on the German fiscal receipt. Ignored for
         // non-card methods.
         cardFunding: z.string().max(20).optional(),
+        // Pre-rendered card-receipt lines (network, masked PAN, authorisation
+        // code, terminal, moment) the gateway captured; printed and handed to
+        // fiskaltrust as cbPayItemLines.
+        cardTerminalLines: z.array(z.string().max(120)).max(12).optional(),
       }),
     )
     .default([]),
@@ -219,6 +223,8 @@ export const refundSchema = z.object({
   method: paymentMethodSchema,
   // Card scheme funding for a gateway card refund ('debit' | 'credit' ...).
   cardFunding: z.string().max(20).optional(),
+  // Card-receipt lines for a gateway card refund.
+  cardTerminalLines: z.array(z.string().max(120)).max(12).optional(),
   // Units physically handed back with this refund. Only these are returned to
   // stock; omit for a money-only refund (stock is left as consumed).
   returnedItems: z

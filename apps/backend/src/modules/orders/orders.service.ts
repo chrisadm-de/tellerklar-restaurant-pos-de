@@ -2001,6 +2001,9 @@ export class OrdersService {
           changeGiven: p.changeGiven,
           reference: p.reference,
           cardFunding: p.cardFunding ?? null,
+          cardTerminalLines: p.cardTerminalLines?.length
+            ? JSON.stringify(p.cardTerminalLines)
+            : null,
           createdById: userId,
           clientRequestId: i === 0 ? (dto.requestId ?? null) : null,
         }));
@@ -2012,6 +2015,7 @@ export class OrdersService {
             changeGiven: null,
             reference: dto.giftCardCode,
             cardFunding: null,
+            cardTerminalLines: null,
             createdById: userId,
             clientRequestId:
               paymentRows.length === 0 ? (dto.requestId ?? null) : null,
@@ -2660,6 +2664,9 @@ export class OrdersService {
         dto.method,
         dto.returnedItems,
         dto.cardFunding,
+        dto.cardTerminalLines?.length
+          ? JSON.stringify(dto.cardTerminalLines)
+          : null,
       );
 
       await this.reverseRefundPoints(tx, {

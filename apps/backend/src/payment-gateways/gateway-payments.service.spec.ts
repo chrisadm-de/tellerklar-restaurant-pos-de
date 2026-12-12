@@ -120,6 +120,35 @@ describe('confirming a payment', () => {
     expect(pay.status).toBe('SUCCEEDED');
   });
 
+  it('captures the terminal slip: network, masked PAN, authorisation, reader', async () => {
+    const { svc, orders, pay } = setup();
+    fake.fetchStatus.mockResolvedValue({
+      ...paid(),
+      cardFunding: 'credit',
+      cardTerminal: {
+        network: 'visa',
+        description: 'Visa Classic',
+        last4: '4242',
+        authorizationCode: '985837',
+        readerId: 'WPE31415926',
+        chargedAt: '2026-12-12T13:00:00.000Z',
+      },
+    });
+    await svc.refresh('gp1');
+    const dto = orders.checkout.mock.calls[0][3];
+    expect(dto.payments[0].cardTerminalLines).toEqual([
+      'VISA XXXXXXXXXXXX4242',
+      'Visa Classic',
+      'Auth.-Code: 985837',
+      'Terminal: WPE31415926',
+      'Datum/Uhrzeit (UTC): 12.12.2026 13:00:00',
+      `Betrag: 123.45 INR`,
+    ]);
+    expect(pay.cardTerminalLines).toBe(
+      JSON.stringify(dto.payments[0].cardTerminalLines),
+    );
+  });
+
   it('books a card payment with the funding the provider reported', async () => {
     const { svc, orders, pay } = setup();
     fake.fetchStatus.mockResolvedValue(paid({ cardFunding: 'credit' }));

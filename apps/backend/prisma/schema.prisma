@@ -2096,6 +2096,9 @@ model Payment {
   // Card scheme funding ('debit' | 'credit' ...) the gateway reported; drives
   // the DE receipt's EC- vs Kreditkarte pay case. Null for cash and old rows.
   cardFunding     String?
+  // Rendered card-receipt lines (network, masked PAN, authorisation code,
+  // terminal, moment), copied from the gateway payment at settlement.
+  cardTerminalLines String?
   // Cash actually handed over and the change given back, when the guest paid
   // more than was applied. Null on older payments and exact payments.
   tendered        Decimal?      @db.Decimal(12, 2)
@@ -3274,6 +3277,10 @@ model GatewayPayment {
   // ('debit' | 'credit' | ...); picks EC- vs credit-card in the DE fiscal
   // payload. Null for non-card providers and older rows.
   cardFunding       String?
+  // Receipt lines for the card charge (network, masked PAN, authorisation,
+  // terminal, moment) as JSON string[], ready for the fiscal pay item's
+  // cbPayItemLines and the printed bill. Null for non-card payments.
+  cardTerminalLines String?
   checkoutUrl       String?
   note              String?
   createdById       String

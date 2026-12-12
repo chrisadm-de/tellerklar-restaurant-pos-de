@@ -131,9 +131,18 @@ export const stripeAdapter: PaymentGatewayAdapter = {
             latest_charge?:
               | string
               | {
-                  payment_method_details?: {
-                    card?: { funding?: string } | null;
-                  } | null;
+                  created?: number | null;
+                  payment_method_details?:
+                    | {
+                        card?: {
+                          funding?: string;
+                          brand?: string;
+                          description?: string | null;
+                          last4?: string;
+                          network?: string;
+                        } | null;
+                      }
+                    | null;
                 }
               | null;
           }
@@ -144,21 +153,36 @@ export const stripeAdapter: PaymentGatewayAdapter = {
       { headers: auth(ctx) },
     );
     const total = s.amount_total ?? 0;
-    const pi =
-      typeof s.payment_intent === 'string'
-        ? s.payment_intent
-        : s.payment_intent?.id;
     // Funding of the card behind the captured charge (debit/credit/...), so
     // the German fiscal receipt can book EC- vs Kreditkarte. Null unless a
     // card charge: wallets and links settle without one.
-    const cardFunding =
+    const piObj =
       typeof s.payment_intent === 'object' && s.payment_intent !== null
-        ? typeof s.payment_intent.latest_charge === 'object' &&
-          s.payment_intent.latest_charge !== null
-          ? (s.payment_intent.latest_charge.payment_method_details?.card
-              ?.funding ?? null)
-          : null
+        ? s.payment_intent
         : null;
+    const pi = piObj?.id ?? null;
+    const charge =
+      piObj && typeof piObj.latest_charge === 'object'
+        ? piObj.latest_charge
+        : null;
+    const chargeDetails = charge?.payment_method_details ?? null;
+    const cardFunding = chargeDetails?.card?.funding ?? null;
+    // Hosted checkout hides the terminal, so readerId stays null; brand,
+    // masked PAN and authorisation still render on the receipt when present.
+    const c = chargeDetails?.card;
+    const cardTerminal = c
+      ? {
+          network: c.network ?? c.brand ?? 'CARD',
+          description: c.description ?? null,
+          last4: String(c.last4 ?? '').padStart(4, 'X'),
+          authorizationCode: null,
+          readerId: null,
+          chargedAt:
+            charge?.created != null
+              ? new Date(charge.created * 1000).toISOString()
+              : null,
+        }
+      : null;
     return {
       // `no_payment_required` is a zero-total session: not money received.
       state:
@@ -173,6 +197,7 @@ export const stripeAdapter: PaymentGatewayAdapter = {
       reference: s.client_reference_id,
       providerPaymentId: pi ?? null,
       cardFunding,
+      cardTerminal,
     };
   },
 

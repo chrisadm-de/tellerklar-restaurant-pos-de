@@ -50,6 +50,7 @@ interface Reader {
   label?: string;
   device_type?: string;
   status?: string;
+  serial_number?: string;
   action?: ReaderAction | null;
 }
 
@@ -247,9 +248,28 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
         | string
         | {
             id: string;
-            payment_method_details?: {
-              card?: { funding?: string } | null;
-            } | null;
+            created?: number | null;
+            payment_method_details?:
+              | {
+                  card?: {
+                    funding?: string;
+                    brand?: string;
+                    description?: string | null;
+                    last4?: string;
+                  } | null;
+                  card_present?: {
+                    funding?: string;
+                    brand?: string;
+                    description?: string | null;
+                    last4?: string;
+                    network?: string;
+                    reader?: string | null;
+                    receipt?: {
+                      authorization_code?: string | null;
+                    } | null;
+                  } | null;
+                }
+              | null;
           }
         | null;
     }>(
@@ -295,10 +315,47 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
     // The funding of the card the reader collected (debit/credit/...): the
     // German fiscal receipt must book EC- vs Kreditkarte from it, so it
     // travels with the status instead of being dropped here.
-    const cardFunding =
+    const details =
       typeof p.latest_charge === 'object' && p.latest_charge !== null
-        ? (p.latest_charge.payment_method_details?.card?.funding ?? null)
+        ? (p.latest_charge.payment_method_details ?? null)
         : null;
+    const cardFunding =
+      details?.card?.funding ??
+      details?.card_present?.funding ??
+      null;
+    // Terminal readers collect card_present charges; the physical-card block
+    // (brand, last4, authorisation, reading reader) is what the fiscal
+    // receipt's pay-item lines need. Null when it is not a card charge.
+    const cp = details?.card_present;
+    const readerRef = cp?.reader;
+    let readerSerial: string | null = readerRef ?? null;
+    if (readerRef && readerRef === readerId) {
+      // readerId is the reader's id (tmr_…); resolve its serial for the slip.
+      try {
+        const r = await gatewayFetch<Reader>(
+          `${API}/v1/terminal/readers/${encodeURIComponent(readerRef)}`,
+          { headers: auth(ctx) },
+        );
+        readerSerial = r.serial_number ?? r.id ?? readerRef;
+      } catch {
+        readerSerial = readerRef; // never lose the block over a lookup failure
+      }
+    }
+    const cardTerminal = cp
+      ? {
+          network: cp.network ?? cp.brand ?? 'CARD',
+          description: cp.description ?? null,
+          last4: String(cp.last4 ?? '').padStart(4, 'X'),
+          authorizationCode: cp.receipt?.authorization_code ?? null,
+          readerId: readerSerial,
+          chargedAt:
+            (p.latest_charge as { created?: number | null }).created != null
+              ? new Date(
+                  (p.latest_charge as { created: number }).created * 1000,
+                ).toISOString()
+              : null,
+        }
+      : null;
     return {
       state,
       paidMinor: paid,
@@ -307,6 +364,7 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
       reference: p.metadata?.gatewayPaymentId ?? null,
       providerPaymentId: charge ?? p.id,
       cardFunding,
+      cardTerminal,
     };
   },
 

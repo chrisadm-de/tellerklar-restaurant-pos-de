@@ -48,6 +48,20 @@ export function receiptMethodLabel(
   return RECEIPT_METHOD_LABELS[method] ?? method;
 }
 
+/** Stored JSON string[] of terminal-slip lines; [] when absent/malformed. */
+function parseSlipLines(json: string | null | undefined): string[] {
+  if (!json) return [];
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (l): l is string => typeof l === 'string' && l.length > 0,
+    );
+  } catch {
+    return [];
+  }
+}
+
 export interface PrintResult {
   buffer: Buffer;
   /** Characters printed as '?' because the code page cannot represent them. */
@@ -102,6 +116,8 @@ export interface EscposReceiptOrder {
     tendered?: number | null;
     changeGiven?: number | null;
     cardFunding?: string | null;
+    /** JSON string[] of terminal-slip lines, copied from the Payment row. */
+    cardTerminalLines?: string | null;
   }[];
 }
 
@@ -253,6 +269,10 @@ export function buildReceiptEscPosJob({
       if (p.tendered != null && p.changeGiven != null && p.changeGiven > 0) {
         w.row(`  Received`, money(p.tendered));
         w.row(`  Change`, money(p.changeGiven));
+      }
+      const slip = parseSlipLines(p.cardTerminalLines);
+      for (const line of slip) {
+        w.row(line, '', { indent: 2 });
       }
     }
   }

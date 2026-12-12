@@ -122,6 +122,8 @@ export interface PaymentLineInput {
   reference?: string;
   /** Card scheme funding ('debit' | 'credit' ...), when a card was tendered. */
   cardFunding?: string | null;
+  /** Card-receipt lines captured from the gateway, when present. */
+  cardTerminalLines?: string[];
 }
 
 export interface SettledPayment {
@@ -132,6 +134,8 @@ export interface SettledPayment {
   reference?: string;
   /** Card scheme funding from the gateway, for the DE receipt's pay case. */
   cardFunding?: string | null;
+  /** Card-receipt lines from the gateway, printed and fiscalised. */
+  cardTerminalLines?: string[];
 }
 
 export interface Settlement {
@@ -189,6 +193,7 @@ export function settlePayments(args: {
         changeGiven: round2(tendered - amount),
         reference: p.reference,
         cardFunding: p.cardFunding,
+        cardTerminalLines: p.cardTerminalLines,
       };
     }
     return {
@@ -198,6 +203,7 @@ export function settlePayments(args: {
       changeGiven: null,
       reference: p.reference,
       cardFunding: p.cardFunding,
+      cardTerminalLines: p.cardTerminalLines,
     };
   });
 

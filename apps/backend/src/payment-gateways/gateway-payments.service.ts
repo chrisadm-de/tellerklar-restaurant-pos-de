@@ -23,6 +23,20 @@ import {
 } from './adapters/adapter';
 import { getAdapter } from './adapters/registry';
 import { fromMinor, toMinor } from './money';
+import { cardTerminalLines } from './card-terminal-lines';
+
+/** Parses the stored JSON line array, tolerating malformed rows. */
+function safeLines(json: string | null): string[] | undefined {
+  if (!json) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!Array.isArray(parsed)) return undefined;
+    const lines = parsed.filter((l): l is string => typeof l === 'string');
+    return lines.length > 0 ? lines : undefined;
+  } catch {
+    return undefined;
+  }
+}
 import type { RefundDto } from '@tellerklar-restaurant/types';
 import { PaymentGatewaysService } from './payment-gateways.service';
 
@@ -418,6 +432,17 @@ export class GatewayPaymentsService {
         appliedAt: new Date(),
         providerPaymentId,
         ...(remote?.cardFunding ? { cardFunding: remote.cardFunding } : {}),
+        ...(remote?.cardTerminal
+          ? {
+              cardTerminalLines: JSON.stringify(
+                cardTerminalLines(
+                  remote.cardTerminal,
+                  fromMinor(p.amountMinor, p.currency).toFixed(2) +
+                    ' ' + p.currency,
+                ),
+              ),
+            }
+          : {}),
       },
     });
     if (claimed.count === 0) {
@@ -497,6 +522,12 @@ export class GatewayPaymentsService {
                 120,
               ),
             cardFunding: remote?.cardFunding ?? undefined,
+            cardTerminalLines: remote?.cardTerminal
+              ? cardTerminalLines(
+                  remote.cardTerminal,
+                  booked.toFixed(2) + ' ' + p.currency,
+                )
+              : undefined,
           },
         ],
         allowPartial: true,
@@ -815,6 +846,7 @@ export class GatewayPaymentsService {
           amount: input.amount,
           method: 'CARD',
           cardFunding: p.cardFunding ?? undefined,
+          cardTerminalLines: safeLines(p.cardTerminalLines),
           reason: input.reason
             ? `${input.reason} (via ${adapter.name})`
             : `Refunded via ${adapter.name}`,
