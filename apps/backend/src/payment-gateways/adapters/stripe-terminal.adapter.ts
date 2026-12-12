@@ -249,27 +249,25 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
         | {
             id: string;
             created?: number | null;
-            payment_method_details?:
-              | {
-                  card?: {
-                    funding?: string;
-                    brand?: string;
-                    description?: string | null;
-                    last4?: string;
-                  } | null;
-                  card_present?: {
-                    funding?: string;
-                    brand?: string;
-                    description?: string | null;
-                    last4?: string;
-                    network?: string;
-                    reader?: string | null;
-                    receipt?: {
-                      authorization_code?: string | null;
-                    } | null;
-                  } | null;
-                }
-              | null;
+            payment_method_details?: {
+              card?: {
+                funding?: string;
+                brand?: string;
+                description?: string | null;
+                last4?: string;
+              } | null;
+              card_present?: {
+                funding?: string;
+                brand?: string;
+                description?: string | null;
+                last4?: string;
+                network?: string;
+                reader?: string | null;
+                receipt?: {
+                  authorization_code?: string | null;
+                } | null;
+              } | null;
+            } | null;
           }
         | null;
     }>(
@@ -320,9 +318,7 @@ export const stripeTerminalAdapter: PaymentGatewayAdapter = {
         ? (p.latest_charge.payment_method_details ?? null)
         : null;
     const cardFunding =
-      details?.card?.funding ??
-      details?.card_present?.funding ??
-      null;
+      details?.card?.funding ?? details?.card_present?.funding ?? null;
     // Terminal readers collect card_present charges; the physical-card block
     // (brand, last4, authorisation, reading reader) is what the fiscal
     // receipt's pay-item lines need. Null when it is not a card charge.

@@ -438,7 +438,8 @@ export class GatewayPaymentsService {
                 cardTerminalLines(
                   remote.cardTerminal,
                   fromMinor(p.amountMinor, p.currency).toFixed(2) +
-                    ' ' + p.currency,
+                    ' ' +
+                    p.currency,
                 ),
               ),
             }

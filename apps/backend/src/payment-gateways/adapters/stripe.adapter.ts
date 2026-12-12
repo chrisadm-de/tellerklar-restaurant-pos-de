@@ -132,17 +132,15 @@ export const stripeAdapter: PaymentGatewayAdapter = {
               | string
               | {
                   created?: number | null;
-                  payment_method_details?:
-                    | {
-                        card?: {
-                          funding?: string;
-                          brand?: string;
-                          description?: string | null;
-                          last4?: string;
-                          network?: string;
-                        } | null;
-                      }
-                    | null;
+                  payment_method_details?: {
+                    card?: {
+                      funding?: string;
+                      brand?: string;
+                      description?: string | null;
+                      last4?: string;
+                      network?: string;
+                    } | null;
+                  } | null;
                 }
               | null;
           }

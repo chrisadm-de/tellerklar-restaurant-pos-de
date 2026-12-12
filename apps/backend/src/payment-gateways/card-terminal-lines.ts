@@ -29,9 +29,7 @@ export function cardTerminalLines(
   amount: string,
 ): string[] {
   if (!d.last4) return [];
-  const lines = [
-    `${networkLabel(d.network)} XXXXXXXXXXXX${d.last4}`,
-  ];
+  const lines = [`${networkLabel(d.network)} XXXXXXXXXXXX${d.last4}`];
   if (d.description) lines.push(d.description);
   if (d.authorizationCode) lines.push(`Auth.-Code: ${d.authorizationCode}`);
   if (d.readerId) lines.push(`Terminal: ${d.readerId}`);
