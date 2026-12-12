@@ -120,7 +120,7 @@ jobs:
             runner: ubuntu-24.04-arm
             slug: arm64
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -148,7 +148,7 @@ jobs:
           mkdir -p /tmp/digests
           digest="${{ steps.build.outputs.digest }}"
           touch "/tmp/digests/${digest#sha256:}"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: digests-${{ matrix.image }}-${{ matrix.slug }}
           path: /tmp/digests/*
@@ -163,7 +163,7 @@ jobs:
       matrix:
         image: [tellerklar-backend, tellerklar-web, tellerklar-updater]
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           path: /tmp/digests
           pattern: digests-${{ matrix.image }}-*

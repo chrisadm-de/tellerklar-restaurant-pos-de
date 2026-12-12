@@ -102,7 +102,7 @@ jobs:
       # web sources; a miss falls back to the newest cache for the same lockfile, which Next.js revalidates itself.
       - name: Restore Next.js build cache
         id: next-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: apps/web/.next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/**/*.ts', 'apps/web/**/*.tsx', 'apps/web/**/*.css', 'packages/types/src/**') }}
@@ -128,7 +128,7 @@ jobs:
           STAFF_URL=http://127.0.0.1:3055 SHOTS="$RUNNER_TEMP/csp-shots" node apps/web/e2e/csp-nonce.mjs
       - name: CSP browser evidence
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: csp-browser-evidence
           path: |
@@ -137,7 +137,7 @@ jobs:
           if-no-files-found: ignore
       - name: Save Next.js build cache (master only)
         if: github.ref == 'refs/heads/master' && steps.next-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: apps/web/.next/cache
           key: ${{ steps.next-cache.outputs.cache-primary-key }}
@@ -208,7 +208,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 22 }
+        with: { node-version: 24 }
       - run: node --test mobile/www/pos/lib/*.test.mjs updater/*.test.mjs
       # Real-IndexedDB regressions (numbering counters, retry-safe stock, backups) run in the runner's Chrome.
       - name: Real IndexedDB tests (headless Chrome)
