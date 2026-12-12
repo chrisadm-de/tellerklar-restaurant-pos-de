@@ -60,6 +60,7 @@ import {
   GERMAN_VAT_RATES,
   chargeItemCase,
   payItemCase,
+  payMethodLabel,
 } from './fiskaltrust-de.constants';
 
 type Tx = Prisma.TransactionClient;
@@ -465,7 +466,7 @@ export class FiskaltrustDeService {
     }
     const payItems: FtPayItem[] = [
       {
-        Description: String(method),
+        Description: payMethodLabel(method),
         Amount: chargeSum,
         Position: 1,
         ftPayItemCase: payItemCase(method) | ITEM_RETURN_FLAG,
@@ -554,7 +555,7 @@ export class FiskaltrustDeService {
     );
     const payItems: FtPayItem[] = [
       {
-        Description: 'Cash',
+        Description: payMethodLabel('CASH'),
         Amount: net,
         Position: 1,
         ftPayItemCase: payItemCase('CASH'),
@@ -819,7 +820,7 @@ export class FiskaltrustDeService {
     });
 
     const payItems: FtPayItem[] = order.payments.map((pay, idx) => ({
-      Description: String(pay.method),
+      Description: payMethodLabel(pay.method),
       Amount: round2(Number(pay.amount)),
       Position: idx + 1,
       ftPayItemCase: payItemCase(pay.method),

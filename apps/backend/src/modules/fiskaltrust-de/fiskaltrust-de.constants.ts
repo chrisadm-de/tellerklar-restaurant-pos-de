@@ -111,6 +111,24 @@ export const PAY_CASE_BY_METHOD = new Map<string, bigint>([
 // Source: general/reference-tables — ChargeItem/PayItem flags (gggg = 0002).
 export const ITEM_RETURN_FLAG = 0x0000000000020000n;
 
+/**
+ * PaymentMethod (our enum) → German label for the pay item Description.
+ *
+ * The Description is what the printed Beleg and the DSFinV-K export show as
+ * "Zahlungsart", so it must be German. The enum values themselves are stable
+ * API identifiers (CASH/CARD) and must not leak into the fiscal payload.
+ */
+export const PAY_LABEL_DE_BY_METHOD = new Map<string, string>([
+  ['CASH', 'BAR'],
+  ['CARD', 'KARTE'],
+  ['UPI', 'UPI'],
+  ['WALLET', 'WALLET'],
+  ['BANK_TRANSFER', 'UEBERWEISUNG'],
+  ['GIFT_CARD', 'GESCHENKKARTE'],
+  ['STORE_CREDIT', 'GUTHABEN'],
+  ['OTHER', 'SONSTIGES'],
+]);
+
 /** ftChargeItemCase for a German VAT percentage, or undefined when unmapped. */
 export function chargeItemCase(vatRate: number): bigint | undefined {
   const code = VAT_CODE_BY_RATE.get(vatRate);
@@ -120,4 +138,12 @@ export function chargeItemCase(vatRate: number): bigint | undefined {
 /** ftPayItemCase for one of our PaymentMethod values. */
 export function payItemCase(method: string): bigint {
   return PAY_CASE_BY_METHOD.get(method) ?? PAY_OTHER_BANK;
+}
+
+/**
+ * German Description for a PaymentMethod, falling back to the raw value for
+ * methods added upstream that have no label yet (never an empty Description).
+ */
+export function payMethodLabel(method: string): string {
+  return PAY_LABEL_DE_BY_METHOD.get(method) ?? method;
 }

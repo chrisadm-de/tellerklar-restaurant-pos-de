@@ -24,6 +24,7 @@ import {
   PAY_TIP,
   chargeItemCase,
   payItemCase,
+  payMethodLabel,
 } from './fiskaltrust-de.constants';
 import { FiskaltrustDeService } from './fiskaltrust-de.service';
 
@@ -96,6 +97,16 @@ describe('fiskaltrust DE case values', () => {
     expect(payItemCase('CARD')).toBe(PAY_EC_CARD); // EC/Debit, not credit
     expect(payItemCase('UNKNOWN_METHOD')).toBeTruthy(); // falls back, never throws
   });
+
+  // The Description is the "Zahlungsart" on the printed Beleg and in the
+  // DSFinV-K export; the raw enum (CASH/CARD) is an API identifier, not a
+  // German receipt label.
+  it('labels pay items in German, not with the raw enum value', () => {
+    expect(payMethodLabel('CASH')).toBe('BAR');
+    expect(payMethodLabel('CARD')).toBe('KARTE');
+    expect(payMethodLabel('BANK_TRANSFER')).toBe('UEBERWEISUNG');
+    expect(payMethodLabel('UNKNOWN_METHOD')).toBe('UNKNOWN_METHOD'); // never empty
+  });
 });
 
 // ─── Money invariants ────────────────────────────────────────────────────────
@@ -134,6 +145,17 @@ describe('buildItems', () => {
     expect(sum(chargeItems)).toBe(36);
     expect(sum(payItems)).toBe(36);
     expect(chargeItems.some((ci) => ci.Amount < 0)).toBe(true);
+  });
+
+  it('writes German payment descriptions on the pay items', () => {
+    const { payItems } = service().buildItems({
+      ...baseOrder,
+      payments: [
+        { method: 'CASH', amount: 20 },
+        { method: 'CARD', amount: 20 },
+      ],
+    });
+    expect(payItems.map((pi) => pi.Description)).toEqual(['BAR', 'KARTE']);
   });
 
   it('folds a tip in as a negative pay item so the totals still match', () => {
@@ -285,7 +307,7 @@ describe('sendPending', () => {
       },
     ]),
     payItems: JSON.stringify([
-      { Description: 'CASH', Amount: 40, Position: 1, ftPayItemCase: '0' },
+      { Description: 'BAR', Amount: 40, Position: 1, ftPayItemCase: '0' },
     ]),
     totalAmount: 40,
     cbReceiptMoment: new Date('2026-11-27T10:00:00Z'),
