@@ -146,10 +146,11 @@ export function useGatewayActions() {
 /** Collecting a bill online from the POS. */
 export function useCreateGatewayPayment(branchId: string) {
   return useMutation({
-    mutationFn: (v: { orderId: string; customerPhone?: string; customerName?: string }) =>
+    mutationFn: (v: { orderId: string; customerPhone?: string; customerName?: string; amount?: number }) =>
       api.post<GatewayPaymentRow>(`/orders/${v.orderId}/gateway-payments?branchId=${branchId}`, {
         customerPhone: v.customerPhone || undefined,
         customerName: v.customerName || undefined,
+        amount: v.amount,
         origin: typeof window === "undefined" ? undefined : window.location.origin,
       }),
   });

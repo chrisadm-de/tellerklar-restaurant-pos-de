@@ -36,7 +36,18 @@ function openPaymentPage(url: string) {
 // The amount is worked out by the server; this only asks for a link, shows it
 // and re-checks its status. "Paid" here is whatever the server says after it
 // has asked the provider itself, never what the customer's browser reports.
-export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string; branchId: string | null; disabled?: boolean }) {
+export function OnlinePayment({
+  orderId,
+  branchId,
+  disabled,
+  amount,
+}: {
+  orderId: string;
+  branchId: string | null;
+  disabled?: boolean;
+  /** Split-pay share to charge; omitted means the whole remaining balance. */
+  amount?: number;
+}) {
   const fmt = useStaffFormat();
   const { t: translate } = useI18n();
   const { data: active } = useActiveGateway();
@@ -69,7 +80,7 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
   const start = () => {
     setError(null);
     create.mutate(
-      { orderId, customerPhone: phone },
+      { orderId, customerPhone: phone, amount },
       { onSuccess: setPay, onError: (e) => setError(e instanceof ApiError ? e.message : translate("Could not create the payment link")) },
     );
   };
@@ -81,7 +92,7 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
       onError: (e) => setError(e instanceof ApiError ? e.message : translate("Could not simulate the card")),
     });
   };
-  const amount = pay ? fmt.currency(fromMinorUnits(pay.amountMinor, pay.currency), pay.currency) : "";
+  const chargedAmount = pay ? fmt.currency(fromMinorUnits(pay.amountMinor, pay.currency), pay.currency) : "";
 
   return (
     <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4" aria-label={translate("Pay online with {name}", { name: active.name })}>
@@ -96,7 +107,9 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
       {!pay || pay.status === "EXPIRED" || pay.status === "FAILED" ? (
         <>
           <p className="text-xs text-muted-foreground">{translate("Creates a {name} page for the amount still due on this bill, or sends it to the card terminal when Stripe Terminal is active. Card details never reach TellerKlar.", { name: active.name })}</p>
-          <p className="text-xs text-warning">{translate("This link always charges the full remaining balance of the bill, not the amount in the field above.")}</p>
+          <p className="text-xs text-warning">{amount !== undefined
+            ? translate("This link charges the amount filled in above; leave the field empty for the full remaining balance.")
+            : translate("This link charges the full remaining balance of the bill. Fill in an amount above to charge only that share.")}</p>
           {active.requiresCustomerPhone && (
             <div className="flex flex-col gap-1">
               <Label htmlFor="gw-phone" className="text-xs">{translate("Customer phone (required by {name})", { name: active.name })}</Label>
@@ -134,7 +147,7 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
       {pay?.status === "CREATED" && pay.checkoutUrl && (
         <div className="flex flex-col items-center gap-2 rounded-lg bg-white p-3">
           <QRCodeSVG value={pay.checkoutUrl} size={168} level="M" marginSize={1} />
-          <p className="text-xs font-medium text-[#17251d]">{translate("Scan to pay {amount}", { amount })}</p>
+          <p className="text-xs font-medium text-[#17251d]">{translate("Scan to pay {amount}", { amount: chargedAmount })}</p>
           <div className="flex gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => openPaymentPage(pay.checkoutUrl!)}>
               <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden /> {translate("Open")}
@@ -151,8 +164,8 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
         <p className="flex items-start gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm text-success" role="status">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           {pay.mode === "TEST"
-            ? translate("Test payment of {amount} worked. No real money moved and the bill is still unpaid.", { amount })
-            : translate("Paid {amount} online.", { amount })}
+            ? translate("Test payment of {amount} worked. No real money moved and the bill is still unpaid.", { amount: chargedAmount })
+            : translate("Paid {amount} online.", { amount: chargedAmount })}
         </p>
       )}
       {pay?.status === "NEEDS_REVIEW" && (

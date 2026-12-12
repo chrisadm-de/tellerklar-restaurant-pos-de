@@ -81,7 +81,13 @@ export class GatewayPaymentsService {
     branchId: string,
     orderId: string,
     userId: string,
-    input: { customerPhone?: string; customerName?: string; origin?: string },
+    input: {
+      customerPhone?: string;
+      customerName?: string;
+      origin?: string;
+      /** Optional split-pay share requested by the cashier; capped below. */
+      amount?: number;
+    },
   ) {
     const branch = await this.prisma.branch.findFirst({
       where: { id: branchId, restaurantId },
@@ -108,7 +114,9 @@ export class GatewayPaymentsService {
       );
     }
 
-    // The amount is ours, from the server-side bill. The client never supplies it.
+    // The ceiling is ours, from the server-side bill. An explicit `amount` is
+    // only ever accepted as a part of that remaining balance (split pay):
+    // a link can never charge more than the bill still owes.
     const bill = await this.orders.previewBill(branchId, orderId, {});
     const balance = Number(bill.balanceDue);
     const restaurant = await this.prisma.restaurant.findUniqueOrThrow({
@@ -116,7 +124,13 @@ export class GatewayPaymentsService {
       select: { currency: true, name: true },
     });
     const currency = restaurant.currency.toUpperCase();
-    const amountMinor = toMinor(balance, currency);
+    const requested = input.amount !== undefined ? round2(input.amount) : null;
+    if (requested !== null && requested > balance) {
+      throw new BadRequestException(
+        `The link can charge at most the remaining balance (${balance}); ${requested} was requested`,
+      );
+    }
+    const amountMinor = toMinor(requested ?? balance, currency);
 
     if (adapter.requiresCustomerPhone && !input.customerPhone) {
       throw new BadRequestException(

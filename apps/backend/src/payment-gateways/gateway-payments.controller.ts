@@ -33,6 +33,10 @@ const createSchema = z.object({
     .regex(/^\+?[0-9 ()-]{6,20}$/)
     .optional(),
   customerName: z.string().trim().max(80).optional(),
+  // Optional split-pay share: the amount the cashier actually wants this link
+  // to charge. The server caps it at the bill's remaining balance; omitted
+  // means the whole balance, as before.
+  amount: z.number().positive().max(1_000_000).optional(),
   // Only honoured if it is one of the server's own CORS origins.
   origin: z.string().url().max(200).optional(),
 });

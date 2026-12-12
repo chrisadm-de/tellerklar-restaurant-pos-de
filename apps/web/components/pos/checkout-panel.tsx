@@ -729,7 +729,7 @@ export function CheckoutPanel({
               bill meant to be paid in cash — the money would be taken twice.
               Gate it on the selected method, not just on a remaining balance. */}
           {method === "CARD" && remainingDue > 0 && (
-            <OnlinePayment orderId={order.id} branchId={branchId} />
+            <OnlinePayment orderId={order.id} branchId={branchId} amount={plan.valid && entered !== null && plan.applied > 0 && plan.applied < remainingDue ? plan.applied : undefined} />
           )}
 
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
